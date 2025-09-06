@@ -1,0 +1,139 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/* Theme variables */
+:root {
+  --ui-radius: 0.5rem;
+  --ui-container: 95vw;
+  --ui-background: #1d1d1d;
+  --ui-card-bg: rgba(30, 30, 30, 0.9);
+  --ui-accent: #2563eb;
+  --ui-accent-hover: #1d4ed8;
+  --ui-text-primary: #f5f5f5;
+  --ui-text-secondary: #b0b0b0;
+}
+
+/* Global reset and safe-area support */
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--ui-background);
+  font-family: 'Inter', sans-serif;
+  color: var(--ui-text-primary);
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  width: 100%;
+  max-width: var(--ui-container);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+p, span, a {
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* Cards (wallet sections, balances) */
+.card {
+  background: var(--ui-card-bg);
+  border-radius: var(--ui-radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Wallet numbers, balances */
+.balance{
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.8rem;
+  color: var(--ui-text-primary);
+}
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: var(--ui-radius);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  border: none;
+}
+
+.btn-primary {
+  background: var(--ui-accent);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--ui-accent-hover);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--ui-accent);
+  border: 1px solid var(--ui-accent);
+}
+
+.btn-secondary:hover {
+  background: rgba(37, 99, 235, 0.1);
+}
+
+/* Inputs */
+.input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--ui-radius);
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--ui-text-primary);
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+.input::placeholder {
+  color: var(--ui-text-secondary);
+}
+
+/* Scroll container */
+.scroll-area {
+  overflow-y: auto;
+  flex: 1;
+  padding-right: 0.5rem; /* scrollbar space */
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+  .app {
+    padding: 0.5rem;
+  }
+  .card {
+    padding: 1rem;
+  }
+  .balance {
+    font-size: 1.125rem;
+  }
+  .btn {
+    padding: 0.5rem;
+  }
+}
