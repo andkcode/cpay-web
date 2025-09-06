@@ -1,7 +1,7 @@
 <template>
     <div class="app">
     <UApp>  
-        <Header class="h-[4vh] flex-shrink-0"/>
+        <Header v-if="$route.path === '/'" class="h-[4vh] flex-shrink-0"/>
         <main class="flex-1 overflow-auto">
             <slot/>
         </main>
