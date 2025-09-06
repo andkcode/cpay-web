@@ -30,7 +30,7 @@
     <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
       <div>
         <p class="font-semibold">{{ coin.symbol }}</p>
-        <p class="text-gray-400 text-xs">{{ coin.name }}</p>
+        <p class="text-gray-400 text-[0.8rem]">{{ coin.name }}</p>
       </div>
       <svg
         class="w-5 h-5 text-gray-500"
