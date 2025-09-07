@@ -65,7 +65,8 @@ onMounted(async () => {
 
   // 2️⃣ Fetch balances using JWT
   const res = await getBalances()
-  balances.value = await getBalances()
+  
+  balances.value = res.data
 })
 
 const props = defineProps<{

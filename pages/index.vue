@@ -75,7 +75,7 @@ onMounted(async () => {
   const res = await getBalances()
   
   balances.value = res.data
-}),
+})
 
 // Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {
