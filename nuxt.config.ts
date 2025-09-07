@@ -2,6 +2,16 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+  runtimeConfig: {
+    public: {
+      apiBase: process.env.API_BASE || 'http://localhost:8080/api/v1', // proxy by default
+    }
+  },
+  botToken: process.env.BOT_TOKEN || 'some_test_token',
+
+  routeRules: {
+    '/api/**': { proxy: 'http://localhost:8080/api/**' } // dev proxy
+  },
   pages: true,
   app: {
     head: {

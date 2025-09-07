@@ -14,22 +14,30 @@
         :key="asset.symbol"
         class="flex items-center"
       >
-        <!-- Left: Icon (no border) -->
-        <img :src="asset.icon" alt="icon" class="w-10 h-10 mr-4" />
+        <!-- Left: Icon (placeholder until you hook into price/icon API) -->
+        <img
+          :src="asset.icon"
+          alt="icon"
+          class="w-10 h-10 mr-4"
+        />
 
-        <!-- Right: Everything else WITH border -->
-        <div class="flex flex-1 items-center justify-between border-b border-[#313131] py-2">
+        <!-- Right -->
+        <div
+          class="flex flex-1 items-center justify-between border-b border-[#313131] py-2"
+        >
           <div>
-            <p class="font-semibold">{{ asset.name }}</p>
+            <p class="font-semibold">{{ asset.symbol }}</p>
             <div class="flex flex-row gap-2">
-              <p class="text-sm text-gray-300">${{ asset.price }}</p>
-              <p class="text-sm text-green-600">+1.24%</p>
-              <p class="text-sm text-red-600">-1.24%</p>
+              <p class="text-sm text-gray-300">Available: {{ asset.available }}</p>
+              <p class="text-sm text-gray-300">Locked: {{ asset.locked }}</p>
             </div>
           </div>
+
           <div class="text-right">
-            <p class="font-semibold">{{ showBalance ? asset.balanceCurrency : hidedBalance }} {{ showBalance ? asset.symbol : '' }}</p>
-            <p class="text-sm text-gray-300">{{ showBalance ? '$' : ''}} {{ showBalance ? props.balance : hidedBalance }}</p>
+            <p class="font-semibold">
+              {{ showBalance ? asset.available : hidedBalance }}
+              {{ showBalance ? asset.symbol : "" }}
+            </p>
           </div>
         </div>
       </li>
@@ -38,31 +46,68 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from "vue"
+import { ref, computed, onMounted } from "vue"
 import BalanceButton from "./BalanceButton.vue"
+import { useBalanceApi } from "~/composables/useBalanceApi"
+import type { BalanceResponse } from "~/types/api"
 
 const showSmallBalances = ref(false)
+import { useAuthApi } from '~/composables/useAuthApi'
 
-interface CryptoAsset {
-  name: string
-  price: number
+const { issueJwt } = useAuthApi()
+const { getBalances } = useBalanceApi()
+
+
+onMounted(async () => {
+
+  // 1️⃣ Issue JWT for the Telegram user
+  await issueJwt(1329188988)
+
+  // 2️⃣ Fetch balances using JWT
+  const res = await getBalances()
+  balances.value = await getBalances()
+})
+
+const props = defineProps<{
+  showBalance: boolean
+  hidedBalance: string
+}>()
+
+// Raw API data
+const balances = ref<BalanceResponse | null>(null)
+
+// Fetch balances from API
+
+// Transform API response into an asset list
+interface Asset {
   symbol: string
-  balanceCurrency: number
+  available: number
+  locked: number
   icon: string
 }
 
-const props = defineProps<{ showBalance: boolean, hidedBalance: string, balance?: bigint }>()
+const allAssets = computed<Asset[]>(() => {
+  if (!balances.value) return []
 
-// Example data
-const assets: CryptoAsset[] = [
-  { name: "Bitcoin", price: 110.50312, balanceCurrency: 0.523, symbol: "BTC", icon: "/icons/btc.png" },
-  { name: "Ethereum", price: 12312, balanceCurrency: 2.1, symbol: "ETH", icon: "/icons/eth.png" },
-  { name: "Tether", price: 12312, balanceCurrency: 1200, symbol: "USDT", icon: "/icons/usdt.png" },
-]
+  // Merge available + locked balances into unified asset list
+  const symbols = new Set([
+    ...Object.keys(balances.value.available || {}),
+    ...Object.keys(balances.value.locked || {}),
+  ])
 
+  return Array.from(symbols).map(symbol => ({
+    symbol,
+    available: Number(balances.value?.available[symbol] ?? 0),
+    locked: Number(balances.value?.locked[symbol] ?? 0),
+    // placeholder icon — later fetch from CoinGecko or your DB
+    icon: `/icons/${symbol.toLowerCase()}.png`,
+  }))
+})
+
+// Apply small-balance filter
 const filteredAssets = computed(() => {
   return showSmallBalances.value
-    ? assets.filter(asset => Number(props.balance) > 10)
-    : assets
+    ? allAssets.value.filter(asset => asset.available > 10)
+    : allAssets.value
 })
 </script>
