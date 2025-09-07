@@ -22,6 +22,7 @@
     "@nuxtjs/seo": "^3.1.0",
     "@pinia/nuxt": "^0.11.2",
     "@tailwindcss/vite": "^4.1.13",
+    "axios": "^1.11.0",
     "nuxt": "^4.1.0",
     "nuxt-cron": "^1.8.0",
     "nuxt-security": "^2.4.0",

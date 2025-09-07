@@ -28,8 +28,7 @@
           <div>
             <p class="font-semibold">{{ asset.symbol }}</p>
             <div class="flex flex-row gap-2">
-              <p class="text-sm text-gray-300">Available: {{ asset.available }}</p>
-              <p class="text-sm text-gray-300">Locked: {{ asset.locked }}</p>
+              <p class="text-sm text-gray-300">${{ asset.available }}</p>
             </div>
           </div>
 
@@ -65,7 +64,7 @@ onMounted(async () => {
 
   // 2️⃣ Fetch balances using JWT
   const res = await getBalances()
-  
+
   balances.value = res.data
 })
 
