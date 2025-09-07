@@ -5,6 +5,7 @@
       <UButton 
         icon="solar:code-scan-outline" 
         class="cursor-pointer h-full hover:bg-blue-600 active:bg-blue-600 rounded-full transition-all p-2 duration-200 ease-in-out text-gray-300 bg-[#313131]"
+        to="/scanqrcode"
       />
     </div>
 
