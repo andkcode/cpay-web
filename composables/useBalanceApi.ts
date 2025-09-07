@@ -1,9 +1,8 @@
 import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
 
-const config = useRuntimeConfig()
-
 export function useBalanceApi() {
+  const config = useRuntimeConfig()
   const { getToken } = useAuthApi() 
 
   const getBalances = async () => {
