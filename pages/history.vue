@@ -1,46 +1,45 @@
 <template>
-  <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
+  <div class="flex flex-col items-center justify-center w-full">
 
-    <section class="flex flex-col items-center w-full mb-4">
-      <h2 class="text-base font-bold self-start text-[#8b8b8b] py-4">DEPOSIT HISTORY</h2>
+    <section class="flex flex-col items-center justify-center text-center w-full">
+      <h2 class="text-base font-bold self-start text-[#8b8b8b] py-4">TRANSACTION HISTORY</h2>
     </section>
 
-    <!-- Deposit List -->
-    <section class="flex flex-col w-full overflow-y-auto max-h-[400px]">
-      <div v-if="loading" class="text-gray-400 text-center py-4">Loading deposits...</div>
+    <section class="flex flex-col w-full">
+      <div v-if="loading" class="text-gray-400 text-center py-4">Loading history...</div>
       <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
       <div v-else>
         <UButton
-          v-for="deposit in deposits"
-          :key="deposit.id"
-          class="flex bg-transparent hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center gap-3 mb-2 px-0 rounded-lg cursor-pointer transition-colors"
+          v-for="tx in history"
+          :key="tx.id + tx.type"
+          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
         >
           <span
             class="w-12 h-12 flex items-center justify-center rounded-full"
-            :class="deposit.status === 'pending' ? 'bg-yellow-600' : 'bg-green-600'"
+            :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-green-600'"
           >
             <UIcon
-              :name="deposit.status === 'pending' ? 'iconamoon:clock-fill' : 'iconamoon:check-fill'"
+              :name="tx.status === 'pending' ? 'iconamoon:clock-fill' : 'iconamoon:check-fill'"
               class="text-white text-[1.8rem]"
             />
           </span>
 
-          <div class="flex flex-1 items-center justify-between py-2">
-            <div class="flex flex-col items-start space-y-1">
-              <h1 class="font-bold text-white">{{ deposit.tokenSymbol }}</h1>
-              <h1 class="text-[0.9rem] text-gray-400">{{ formatDate(deposit.date) }}</h1>
+          <div class="flex w-full items-center justify-between">
+            <div class="flex flex-col items-start justify-center space-y-1">
+              <h1 class="text-sm text-gray-400">{{ tx.address }}</h1>
+              <h1 class="font-bold text-white">{{ tx.tokenSymbol }} ({{ tx.type.toUpperCase() }})</h1>
+              <h1 class="text-[0.9rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
             </div>
             <div class="text-right space-y-1">
               <h1 class="font-semibold text-white">
-                +{{ deposit.amount }} {{ deposit.tokenSymbol }}
+                {{ tx.amount }} {{ tx.tokenSymbol }}
               </h1>
-              <h1 class="text-sm text-gray-400">${{ deposit.usdAmount.toFixed(4) }}</h1>
-              <h1 class="text-xs text-gray-500 capitalize">{{ deposit.status }}</h1>
+              <h1 class="text-sm text-gray-400">${{ tx.usdAmount.toFixed(4) }}</h1>
             </div>
           </div>
         </UButton>
 
-        <div v-if="deposits.length === 0" class="text-gray-400 text-center py-4">No deposits found.</div>
+        <div v-if="history.length === 0" class="text-gray-400 text-center py-4">No transactions found.</div>
       </div>
     </section>
 
@@ -51,52 +50,79 @@
 import { ref, onMounted } from 'vue'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 
-interface DepositUI {
+interface TransactionUI {
   id: number
   amount: number
   tokenSymbol: string
   usdAmount: number
   date: string
   status: string
+  address: string
+  type: 'deposit' | 'withdrawal'
 }
 
-const deposits = ref<DepositUI[]>([])
+const history = ref<TransactionUI[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 
-const { getUserDeposits } = useDepositHistoryApi()
+const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
-  return d.toLocaleString()
+  const day = d.getDate()
+  const month = d.toLocaleString('en-US', { month: 'short' })
+  const hours = d.getHours().toString().padStart(2, '0')
+  const minutes = d.getMinutes().toString().padStart(2, '0')
+  return `${day} ${month} ${hours}:${minutes}`
 }
 
-async function fetchDeposits() {
+async function fetchHistory() {
   loading.value = true
   error.value = null
 
   try {
-    const response = await getUserDeposits()
-    if (response.status !== 'success') throw new Error(response.message || 'Failed to fetch deposits')
+    // Fetch deposits
+    const depositsResponse = await getUserDeposits()
+    if (depositsResponse.status !== 'success') throw new Error(depositsResponse.message || 'Failed to fetch deposits')
 
-    deposits.value = response.data.map((d: any) => ({
+    const deposits: TransactionUI[] = depositsResponse.data.map((d: any) => ({
       id: d.id,
       amount: d.amount,
       tokenSymbol: d.tokenSymbol,
       usdAmount: d.usdValue ?? 0,
       date: d.createdAt,
       status: d.status.toLowerCase(),
+      address: d.depositAddress,
+      type: 'deposit',
     }))
+
+    // Fetch withdrawals
+    const withdrawalsResponse = await getUserWithdrawals()
+    if (withdrawalsResponse.status !== 'success') throw new Error(withdrawalsResponse.message || 'Failed to fetch withdrawals')
+
+    const withdrawals: TransactionUI[] = withdrawalsResponse.data.map((w: any) => ({
+      id: w.id,
+      amount: w.amount,
+      tokenSymbol: w.tokenSymbol,
+      usdAmount: w.usdValue ?? 0,
+      date: w.createdAt,
+      status: w.status.toLowerCase(),
+      address: w.toAddress,
+      type: 'withdrawal',
+    }))
+
+    // Merge and sort by date descending
+    history.value = [...deposits, ...withdrawals].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   } catch (err: any) {
-    console.error('Deposit fetch error:', err)
-    error.value = err.message || 'Error fetching deposits'
+    console.error('Transaction fetch error:', err)
+    error.value = err.message || 'Error fetching transaction history'
   } finally {
     loading.value = false
   }
 }
 
 onMounted(() => {
-  fetchDeposits()
+  fetchHistory()
 })
 </script>
 

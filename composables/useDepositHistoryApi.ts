@@ -29,7 +29,7 @@ export function useDepositHistoryApi() {
     if (status) params.status = status
     if (token) params.token = token
 
-    return await fetchWithAuth<{ id: number; amount: number; tokenSymbol: string; chainName: string; status: string; createdAt: string }[]>(
+    return await fetchWithAuth<{ id: number; amount: number; tokenSymbol: string; chainName: string; status: string; createdAt: string; depositAddress: string }[]>(
       `${config.public.apiBase}/deposits/user`,
       {
         method: 'GET',
@@ -38,16 +38,54 @@ export function useDepositHistoryApi() {
     )
   }
 
+  const getUserWithdrawals = async (status?: string, token?: string) => {
+    const params: Record<string, string> = {}
+    if (status) params.status = status
+    if (token) params.token = token
+
+    return await fetchWithAuth<
+      {
+        id: number
+        amount: number
+        tokenSymbol: string
+        chainName: string
+        status: string
+        createdAt: string
+        toAddress: string
+      }[]
+    >(`${config.public.apiBase}/withdrawals/user`, {
+      method: 'GET',
+      params,
+    })
+  }
+  
+
   /** Get deposit by ID */
   const getDepositById = async (id: number) => {
-    return await fetchWithAuth<{ id: number; amount: number; tokenSymbol: string; chainName: string; status: string; createdAt: string }>(
+    return await fetchWithAuth<{ id: number; amount: number; tokenSymbol: string; chainName: string; status: string; createdAt: string; depositAddress: string }>(
       `${config.public.apiBase}/deposits/${id}`,
       { method: 'GET' }
     )
   }
 
+  const getWithdrawalById = async (id: number) => {
+    return await fetchWithAuth<{
+      id: number
+      amount: number
+      tokenSymbol: string
+      chainName: string
+      status: string
+      createdAt: string
+      toAddress: string
+    }>(`${config.public.apiBase}/withdrawals/${id}`, {
+      method: 'GET',
+    })
+  }
+
   return {
     getUserDeposits,
     getDepositById,
+    getUserWithdrawals,
+    getWithdrawalById,
   }
 }

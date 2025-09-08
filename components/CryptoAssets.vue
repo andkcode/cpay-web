@@ -1,5 +1,5 @@
 <template>
-  <section class="w-full max-w-2xl mx-auto p-4">
+  <section class="w-full">
     <div class="flex flex-row justify-between items-center">
       <h2 class="text-base font-bold mb-4 text-gray-300">ASSETS</h2>
       <BalanceButton
