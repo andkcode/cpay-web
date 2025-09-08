@@ -1,71 +1,176 @@
 <template>
-  <div class="flex flex-col items-center justify-start w-full p-4 bg-black min-h-screen text-white">
-    <!-- Top Section with Logo and Amount -->
-    <div class="flex flex-col items-center justify-center py-6 w-full bg-gray-900 rounded-xl shadow-md">
-      <div class="w-16 h-16 flex items-center justify-center rounded-full bg-yellow-500 mb-4">
-        <!-- Binance logo -->
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" class="w-8 h-8 text-white">
-          <path fill="currentColor" d="M...Z"/>
-        </svg>
-      </div>
-      <h2 class="text-lg font-bold mb-1">Paid an invoice</h2>
-      <h1 class="text-2xl font-bold mb-1">{{ selectedTx.amount }} {{ selectedTx.token }}</h1>
-      <p class="text-gray-400">{{ selectedTx.usdAmount }} ₽</p>
-    </div>
+  <div class="flex flex-col w-full">
+    <!-- Loading -->
+    <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
+
+    <!-- Error -->
+    <div v-else-if="error" class="text-center text-red-500">{{ error }}</div>
 
     <!-- Transaction Details -->
-    <div class="flex flex-col w-full mt-6 space-y-4">
-      <div class="flex justify-between bg-gray-800 p-4 rounded-lg shadow">
-        <div class="flex flex-col">
-          <span class="text-gray-400 text-sm">ID</span>
-          <span class="text-white font-bold">{{ selectedTx.id }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-gray-400 text-sm">Date</span>
-          <span class="text-white font-bold">{{ formatDate(selectedTx.date) }}</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="text-gray-400 text-sm">To</span>
-          <span class="text-white font-bold">{{ selectedTx.address }}</span>
-        </div>
-      </div>
-    </div>
+    <div v-else-if="transaction" class="flex flex-col w-full">
+      <!-- Icon / Type -->
+      <section class="flex flex-col mt-8 mb-4 justify-center items-center w-full">
+        <span
+          class="text-base font-bold w-20 h-20 flex items-center justify-center bg-blue-600 text-white rounded-full"
+        >
+          {{ transaction.type === 'deposit' ? 'D' : 'W' }}
+        </span>
+      </section>
 
-    <button class="mt-8 w-full py-3 bg-red-600 text-white rounded-lg font-bold" @click="$router.back()">Back</button>
+      <!-- Summary -->
+      <section class="flex flex-col space-y-2 justify-center items-center w-full">
+        <h1 class="text-base font-semibold">
+          {{ transaction.type === 'deposit' ? 'Received' : 'Paid an invoice' }}
+        </h1>
+        <h1 class="text-2xl font-bold text-white">
+          {{ transaction.amount }} {{ transaction.token }}
+        </h1>
+      </section>
+
+      <!-- Details Buttons -->
+      <section class="flex flex-col space-y-2 mt-2 w-full">
+        <!-- ID -->
+        <UButton
+          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
+        >
+          <span class="w-11 h-11 flex items-center justify-center rounded-full bg-blue-600">
+            <UIcon name="gravity-ui:hashtag" class="text-white text-[1.5rem]" />
+          </span>
+          <div class="flex w-full items-center pl-1 justify-between">
+            <div class="flex flex-col items-start justify-center space-y-0.5">
+              <h1 class="text-[0.8rem] font-bold text-gray-400">ID</h1>
+              <h1 class="text-sm text-white">{{ transaction.id }}</h1>
+            </div>
+          </div>
+        </UButton>
+
+        <!-- Date -->
+        <UButton
+          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
+        >
+          <span class="w-11 h-11 flex items-center justify-center rounded-full bg-blue-600">
+            <UIcon name="lets-icons:date-today" class="text-white text-[1.5rem]" />
+          </span>
+          <div class="flex w-full items-center pl-1 justify-between">
+            <div class="flex flex-col items-start justify-center space-y-0.5">
+              <h1 class="text-[0.8rem] font-bold text-gray-400">Date</h1>
+              <h1 class="text-sm text-white">{{ formatDate(transaction.date) }}</h1>
+            </div>
+          </div>
+        </UButton>
+
+        <!-- Address / To -->
+        <UButton
+          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
+        >
+          <span class="w-11 h-11 flex items-center justify-center rounded-full bg-blue-600">
+            <UIcon name="bitcoin-icons:send-filled" class="text-white text-[1.5rem]" />
+          </span>
+          <div class="flex w-full items-center pl-1 justify-between">
+            <div class="flex flex-col items-start justify-center space-y-0.5">
+              <h1 class="text-[0.8rem] font-bold text-gray-400">
+                {{ transaction.type === 'deposit' ? 'From' : 'To' }}
+              </h1>
+              <h1 class="text-sm text-white">{{ transaction.address }}</h1>
+            </div>
+          </div>
+        </UButton>
+      </section>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 
 interface TransactionUI {
-  id: string
-  amount: string
+  id: number
+  amount: number
   token: string
-  usdAmount: string
+  usdAmount: number
   date: string
+  status: string
   address: string
+  type: 'deposit' | 'withdrawal'
 }
 
-// Example selected transaction (replace with your API data)
-const selectedTx = ref<TransactionUI>({
-  id: '#IV31947429',
-  amount: '-0.00005905',
-  token: 'BNB',
-  usdAmount: '4.28',
-  date: '2025-08-18T21:12:00Z',
-  address: 'Bughouse Waxwing App'
-})
+const route = useRoute()
+const transaction = ref<TransactionUI | null>(null)
+const loading = ref(true)
+const error = ref<string | null>(null)
+
+const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
   const day = d.getDate()
-  const month = d.toLocaleString('en-US', { month: 'short' })
+  const month = d.toLocaleString('en-US', { month: 'long' }) // full month name
   const hours = d.getHours().toString().padStart(2, '0')
   const minutes = d.getMinutes().toString().padStart(2, '0')
-  return `${day} ${month} ${hours}:${minutes}`
+  return `${day} ${month} at ${hours}:${minutes}`
 }
+
+async function fetchTransaction() {
+  loading.value = true
+  error.value = null
+
+  try {
+    const id = Number(route.params.id)
+    if (!id) throw new Error('Transaction ID not found')
+
+    // Try deposit first
+    let res = await getDepositById(id)
+    if (res.status === 'success' && res.data) {
+      transaction.value = {
+        id: res.data.id,
+        amount: res.data.amount,
+        token: res.data.token,
+        usdAmount: res.data.usdValue ?? 0,
+        date: res.data.createdAt,
+        status: res.data.status.toLowerCase(),
+        address: res.data.depositAddress,
+        type: 'deposit',
+      }
+      return
+    }
+
+    // Try withdrawal
+    res = await getWithdrawalById(id)
+    if (res.status === 'success' && res.data) {
+      transaction.value = {
+        id: res.data.id,
+        amount: res.data.amount,
+        token: res.data.token,
+        usdAmount: res.data.usdValue ?? 0,
+        date: res.data.createdAt,
+        status: res.data.status.toLowerCase(),
+        address: res.data.destinationAddress,
+        type: 'withdrawal',
+      }
+      return
+    }
+
+    throw new Error('Transaction not found')
+  } catch (err: any) {
+    error.value = err.message || 'Failed to fetch transaction'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  fetchTransaction()
+})
 </script>
 
 <style scoped>
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+}
 </style>
