@@ -15,26 +15,25 @@
           class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
         >
           <span
-            class="w-12 h-12 flex items-center justify-center rounded-full"
-            :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-green-600'"
+            class="w-11 h-11 flex items-center justify-center rounded-full"
+            :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
           >
             <UIcon
-              :name="tx.status === 'pending' ? 'iconamoon:clock-fill' : 'iconamoon:check-fill'"
+              :name="tx.type === 'deposit' ? 'bitcoin-icons:receive-filled' : 'bitcoin-icons:send-filled'"
               class="text-white text-[1.8rem]"
             />
           </span>
 
-          <div class="flex w-full items-center justify-between">
-            <div class="flex flex-col items-start justify-center space-y-1">
-              <h1 class="text-sm text-gray-400">{{ tx.address }}</h1>
-              <h1 class="font-bold text-white">{{ tx.tokenSymbol }} ({{ tx.type.toUpperCase() }})</h1>
-              <h1 class="text-[0.9rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
+          <div class="flex w-full items-center pl-1 justify-between">
+            <div class="flex flex-col items-start justify-center space-y-0.5">
+              <h1 class="text-sm font-bold text-white">{{ tx.address }}</h1>
+              <h1 class="text-[0.8rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
             </div>
-            <div class="text-right space-y-1">
-              <h1 class="font-semibold text-white">
-                {{ tx.amount }} {{ tx.tokenSymbol }}
+            <div class="flex flex-col items-center justify-center">
+              <h1 class="font-bold text-sm" :class="tx.type === 'deposit' ? 'text-green-500' : 'text-white'" 
+                  v-html="(tx.type === 'deposit' ? '+' : '-') + tx.amount + ' ' + tx.token">
               </h1>
-              <h1 class="text-sm text-gray-400">${{ tx.usdAmount.toFixed(4) }}</h1>
+              <!-- <h1 class="text-sm text-gray-400">${{ tx.usdAmount.toFixed(4) }}</h1> -->
             </div>
           </div>
         </UButton>
@@ -53,7 +52,7 @@ import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 interface TransactionUI {
   id: number
   amount: number
-  tokenSymbol: string
+  token: string
   usdAmount: number
   date: string
   status: string
@@ -88,7 +87,7 @@ async function fetchHistory() {
     const deposits: TransactionUI[] = depositsResponse.data.map((d: any) => ({
       id: d.id,
       amount: d.amount,
-      tokenSymbol: d.tokenSymbol,
+      token: d.token,
       usdAmount: d.usdValue ?? 0,
       date: d.createdAt,
       status: d.status.toLowerCase(),
@@ -103,11 +102,11 @@ async function fetchHistory() {
     const withdrawals: TransactionUI[] = withdrawalsResponse.data.map((w: any) => ({
       id: w.id,
       amount: w.amount,
-      tokenSymbol: w.tokenSymbol,
+      token: w.token,
       usdAmount: w.usdValue ?? 0,
       date: w.createdAt,
       status: w.status.toLowerCase(),
-      address: w.toAddress,
+      address: w.destinationAddress,
       type: 'withdrawal',
     }))
 

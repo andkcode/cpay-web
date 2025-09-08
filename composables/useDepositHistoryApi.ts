@@ -29,7 +29,7 @@ export function useDepositHistoryApi() {
     if (status) params.status = status
     if (token) params.token = token
 
-    return await fetchWithAuth<{ id: number; amount: number; tokenSymbol: string; chainName: string; status: string; createdAt: string; depositAddress: string }[]>(
+    return await fetchWithAuth<{ id: number; amount: number; token: string; chainName: string; status: string; createdAt: string; depositAddress: string }[]>(
       `${config.public.apiBase}/deposits/user`,
       {
         method: 'GET',
@@ -47,11 +47,11 @@ export function useDepositHistoryApi() {
       {
         id: number
         amount: number
-        tokenSymbol: string
+        token: string
         chainName: string
         status: string
         createdAt: string
-        toAddress: string
+        destinationAddress: string
       }[]
     >(`${config.public.apiBase}/withdrawals/user`, {
       method: 'GET',
@@ -62,7 +62,7 @@ export function useDepositHistoryApi() {
 
   /** Get deposit by ID */
   const getDepositById = async (id: number) => {
-    return await fetchWithAuth<{ id: number; amount: number; tokenSymbol: string; chainName: string; status: string; createdAt: string; depositAddress: string }>(
+    return await fetchWithAuth<{ id: number; amount: number; token: string; chainName: string; status: string; createdAt: string; depositAddress: string }>(
       `${config.public.apiBase}/deposits/${id}`,
       { method: 'GET' }
     )
@@ -72,11 +72,11 @@ export function useDepositHistoryApi() {
     return await fetchWithAuth<{
       id: number
       amount: number
-      tokenSymbol: string
+      token: string
       chainName: string
       status: string
       createdAt: string
-      toAddress: string
+      destinationAddress: string
     }>(`${config.public.apiBase}/withdrawals/${id}`, {
       method: 'GET',
     })
