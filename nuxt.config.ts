@@ -5,9 +5,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase: process.env.API_BASE || 'http://localhost:8080/api/v1', // proxy by default
+      botSecret: process.env.BOT_SECRET || 'some_test_token', // must match backend
     }
   },
-  botToken: process.env.BOT_TOKEN || 'some_test_token',
 
   routeRules: {
     '/api/**': { proxy: 'http://localhost:8080/api/**' } // dev proxy

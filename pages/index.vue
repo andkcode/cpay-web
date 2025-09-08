@@ -67,16 +67,10 @@ const { getBalances } = useBalanceApi()
 const balances = ref(null)
 
 onMounted(async () => {
-
-  // 1️⃣ Issue JWT for the Telegram user
-  await issueJwt(1329188988)
-
-  // 2️⃣ Fetch balances using JWT
+  await issueJwt()
   const res = await getBalances()
-  
   balances.value = res.data
 })
-
 // Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {
   if (!balances.value) return 0
@@ -88,7 +82,7 @@ const totalBalanceUsd = computed(() => {
     (acc, val) => acc + Number(val),
     0
   )
-  return available + locked
+  return available
 })
 
 function toggleShowBalance() {

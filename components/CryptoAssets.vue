@@ -60,7 +60,7 @@ const { getBalances } = useBalanceApi()
 onMounted(async () => {
 
   // 1️⃣ Issue JWT for the Telegram user
-  await issueJwt(1329188988)
+  await issueJwt(549368505)
 
   // 2️⃣ Fetch balances using JWT
   const res = await getBalances()
