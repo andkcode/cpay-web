@@ -12,6 +12,7 @@
         <UButton
           v-for="tx in history"
           :key="tx.id + tx.type"
+          :to="`/history/${tx.id}`"
           class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
         >
           <span
