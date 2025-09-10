@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
-    <BackButton />
+    <!-- <BackButton /> -->
 
     <section class="w-full p-4 rounded-lg flex flex-col gap-4">
       <!-- Header -->

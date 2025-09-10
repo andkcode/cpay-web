@@ -1,6 +1,6 @@
 <template>
     <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
-        <BackButton/>
+        <!-- <BackButton/> -->
 
       <!-- Search Bar -->
       <section class="flex flex-col items-center w-full mb-4">

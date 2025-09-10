@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full ">
-    <BackButton/>
+    <!-- <BackButton/> -->
 
     <div class="rounded-lg w-full">
       <h2 class="text-xl font-bold text-white mb-4">Crypto Bot</h2>

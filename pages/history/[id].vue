@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col w-full">
-    <BackButton/>
+    <!-- <BackButton/> -->
     <!-- Loading -->
     <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
 
