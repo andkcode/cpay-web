@@ -97,16 +97,28 @@
   const balances = ref(null)
   // Fetch tokens on mount
   onMounted(async () => {
-    // 1️⃣ Issue JWT
-    await issueJwt()
+    try {
+      // 1️⃣ Issue JWT
+      await issueJwt()
   
-    // 2️⃣ Fetch balances
-    const balanceRes = await getBalances()
-    balances.value = balanceRes.data?.available || {}
+      // 2️⃣ Fetch balances
+      const balanceRes = await getBalances()
+      balances.value = balanceRes.data?.available || {}
   
-    // 3️⃣ Fetch tokens
-    tokens.value = await getAllTokens()
-    console.log(tokens.value)
+      // 3️⃣ Fetch tokens and remove duplicates
+      const allTokens = await getAllTokens()
+      const uniqueTokens = allTokens.reduce((acc, current) => {
+        const exists = acc.find(token => token.symbol === current.symbol)
+        if (!exists) {
+          acc.push(current)
+        }
+        return acc
+      }, [])
+      
+      tokens.value = uniqueTokens
+    } catch (error) {
+      console.error('Failed to fetch data:', error)
+    }
   })
   
   interface Asset {
@@ -150,4 +162,3 @@
     border-radius: 4px;
   }
   </style>
-  
