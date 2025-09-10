@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col w-full mt-4 gap-4 justify-center overflow-hidden ">
+  <div class="flex flex-col w-full mt-4 space-y-4 justify-center overflow-hidden">
     <div class="flex flex-col justify-between items-center">
     <CustomButton text="Settings" icon="carbon:settings" link="/settings"/>
     <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>

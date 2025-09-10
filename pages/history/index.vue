@@ -1,6 +1,6 @@
 <template>
 
-  <div class="flex flex-col items-center justify-center w-full">
+  <div class="flex flex-col items-center justify-center w-full mt-4">
     <!-- <BackButton/> -->
 
     <section class="flex flex-col items-center justify-center text-center w-full">
