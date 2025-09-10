@@ -1,11 +1,6 @@
 <template>
-<<<<<<< HEAD
-  <div class="flex flex-col mt-4 w-full">
-=======
   <div class="flex flex-col w-full">
-    
     <BackButton/>
->>>>>>> cc9d3b2f8612976a7f76ff16dbbbc1221315a250
     <!-- Loading -->
     <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
 
