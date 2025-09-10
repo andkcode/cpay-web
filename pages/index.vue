@@ -69,6 +69,7 @@ const balances = ref(null)
 onMounted(async () => {
   await issueJwt()
   const res = await getBalances()
+  console.log(res.data)
   balances.value = res.data
 })
 // Compute total balance (available + locked)

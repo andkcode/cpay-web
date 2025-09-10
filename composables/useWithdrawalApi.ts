@@ -2,6 +2,16 @@
 import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
 
+export interface Token {
+  symbol: string
+  available: number
+  locked: number
+  icon: string
+  withdrawalFee: number
+  minWithdrawal: number
+  decimals: number
+}
+
 export function useWithdrawalApi() {
   const config = useRuntimeConfig()
   const { getToken } = useAuthApi()
