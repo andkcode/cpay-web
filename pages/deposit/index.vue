@@ -20,12 +20,12 @@
       <!-- Coin List -->
       <section class="flex flex-col w-full overflow-y-auto max-h-[400px]">
         <div
-          v-for="token in availableTokens"
+          v-for="token in tokens"
           :key="token.symbol"
           class="flex items-center gap-3 px-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
           @click="handleTokenSelect(token)"
         >
-        <img :src="token.icon" alt="" class="w-10 h-10 rounded-full" />
+        <img :src="token.imageDataUrl" alt="" class="w-10 h-10 rounded-full" />
   
           <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
             <div>
@@ -106,15 +106,7 @@
   
     // 3️⃣ Fetch tokens
     tokens.value = await getAllTokens()
-    availableTokens.value = Object.entries(balances.value).map(([symbol, available]) => {
-      const token = tokens.value.find(t => t.symbol === symbol)
-      return {
-        symbol,
-        available,
-        locked: 0, // Since locked balance is not provided in the data
-        icon: token?.imageDataUrl || '' // Get icon from matching token, fallback to empty string
-      }
-    })
+    console.log(tokens.value)
   })
   
   interface Asset {
