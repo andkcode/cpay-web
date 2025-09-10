@@ -1,18 +1,27 @@
 <template>
-    <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
+    <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
       <!-- Header -->
       <!-- <BackButton/> -->
 
       <section class="flex flex-col items-center w-full mb-4">
-        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] py-4">CHOOSE NETWORK</h2>
+        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">CHOOSE NETWORK</h2>
+        <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
+          <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
+          <input
+            v-model="search"
+            type="text"
+            placeholder="Search network"
+            class="w-full text-white py-3 outline-none"
+          />
+        </div>
       </section>
   
       <!-- Chain List -->
-      <section class="flex flex-col w-full overflow-y-auto max-h-[400px]">
+      <section class="flex flex-col w-full overflow-y-auto ">
         <div
-          v-for="chain in chains"
+          v-for="chain in filteredChains"
           :key="chain.id"
-          class="flex items-center gap-3 px-3 rounded-lg hover:bg-blue-400/20 active:bg-blue-400/20 cursor-pointer transition-colors"
+          class="flex items-center gap-3 rounded-lg hover:bg-blue-400/20 active:bg-blue-400/20 cursor-pointer transition-colors"
           @click="selectChain(chain)"
         >
           <!-- Add chain icon -->
@@ -58,6 +67,7 @@
   const token = ref('')
   const chains = ref([])
   const error = ref('')
+  const search = ref('')
   
   onMounted(async () => {
     const tokenSymbol = route.query.token as string
@@ -86,6 +96,12 @@
       }
     })
   }
+
+  const filteredChains = computed(() =>
+  chains.value.filter(chain =>
+    chain.name.toLowerCase().includes(search.value.toLowerCase())
+  )
+)
   </script>
   
   <style scoped>
