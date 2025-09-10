@@ -1,10 +1,10 @@
 <template>
-    <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
+    <div class="flex flex-col items-center justify-center w-full mt-4">
         <!-- <BackButton/> -->
 
       <!-- Search Bar -->
       <section class="flex flex-col items-center w-full mb-4">
-        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] py-4">WITHDRAW CURRENCY</h2>
+        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">WITHDRAW CURRENCY</h2>
         
         <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
           <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
@@ -22,7 +22,7 @@
         <div
           v-for="token in filteredTokens"
           :key="token.symbol"
-          class="flex items-center gap-3 px-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
+          class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
           @click="selectToken(token)"
         >
           <img :src="token.icon" alt="" class="w-10 h-10 rounded-full" />

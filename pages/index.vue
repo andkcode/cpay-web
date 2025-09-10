@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col mx-auto items-center">
+  <div class="flex flex-col mx-auto justify-center items-center">
     <!-- Top balance -->
     <section class="flex flex-col items-center justify-center w-full my-6">
       <div class="balance flex items-center justify-center">
@@ -39,6 +39,15 @@
             class="bg-blue-600 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
           />
           <p class="mt-1 text-blue-600 font-semibold">Withdraw</p>
+        </button>
+
+        <button class="cursor-pointer flex flex-col items-center justify-center">
+          <UButton
+            icon="material-symbols-light:history-rounded"
+            to="/history"
+            class="bg-blue-600 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
+          />
+          <p class="mt-1 text-blue-600 font-semibold">History</p>
         </button>
       </div>
     </section>
