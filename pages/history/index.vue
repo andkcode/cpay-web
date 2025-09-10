@@ -1,8 +1,8 @@
 <template>
-  <div class="flex flex-col items-center justify-center w-full">
+  <div class="flex flex-col items-center mt-4 justify-center w-full">
 
     <section class="flex flex-col items-center justify-center text-center w-full">
-      <h2 class="text-base font-bold self-start text-[#8b8b8b] py-4">TRANSACTION HISTORY</h2>
+      <h2 class="text-base font-bold self-start text-[#8b8b8b] pb-4">TRANSACTION HISTORY</h2>
     </section>
 
     <section class="flex flex-col w-full">

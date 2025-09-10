@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col w-full">
+  <div class="flex flex-col mt-4 w-full">
     <!-- Loading -->
     <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
 
@@ -9,7 +9,7 @@
     <!-- Transaction Details -->
     <div v-else-if="transaction" class="flex flex-col w-full">
       <!-- Icon / Type -->
-      <section class="flex flex-col mt-8 mb-4 justify-center items-center w-full">
+      <section class="flex flex-col mb-4 justify-center items-center w-full">
         <span
           class="text-base font-bold w-20 h-20 flex items-center justify-center bg-blue-600 text-white rounded-full"
         >
