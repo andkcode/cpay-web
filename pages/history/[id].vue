@@ -1,5 +1,7 @@
 <template>
   <div class="flex flex-col w-full">
+    
+    <BackButton/>
     <!-- Loading -->
     <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
 
@@ -71,8 +73,14 @@
               <h1 class="text-[0.8rem] font-bold text-gray-400">
                 {{ transaction.type === 'deposit' ? 'From' : 'To' }}
               </h1>
-              <h1 class="text-sm text-white">{{ transaction.address }}</h1>
+              <h1 class="text-sm text-white">{{ truncateAddress(transaction.address) }}</h1>
             </div>
+            <button 
+              @click.stop="copyToClipboard(transaction.address)"
+              class="p-2 text-gray-400 hover:text-white transition-colors"
+            >
+              <UIcon name="ph:copy" class="text-[1.2rem]" />
+            </button>
           </div>
         </UButton>
       </section>
@@ -101,6 +109,12 @@ const transaction = ref<TransactionUI | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
+const truncateAddress = (address: string) => {
+  if (!address) return ''
+  if (address.length <= 12) return address
+  return `${address.slice(0, 6)}...${address.slice(-6)}`
+}
+
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 
 function formatDate(dateStr: string) {
@@ -110,6 +124,17 @@ function formatDate(dateStr: string) {
   const hours = d.getHours().toString().padStart(2, '0')
   const minutes = d.getMinutes().toString().padStart(2, '0')
   return `${day} ${month} at ${hours}:${minutes}`
+}
+
+const copyToClipboard = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    // You could add a toast notification here
+    alert('Address copied to clipboard!')
+  } catch (err) {
+    console.error('Failed to copy:', err)
+    alert('Failed to copy address')
+  }
 }
 
 async function fetchTransaction() {

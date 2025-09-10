@@ -1,0 +1,99 @@
+<template>
+    <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
+      <!-- Header -->
+      <BackButton/>
+
+      <section class="flex flex-col items-center w-full mb-4">
+        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] py-4">CHOOSE NETWORK</h2>
+      </section>
+  
+      <!-- Chain List -->
+      <section class="flex flex-col w-full overflow-y-auto max-h-[400px]">
+        <div
+          v-for="chain in chains"
+          :key="chain.id"
+          class="flex items-center gap-3 px-3 rounded-lg hover:bg-blue-400/20 active:bg-blue-400/20 cursor-pointer transition-colors"
+          @click="selectChain(chain)"
+        >
+          <!-- Add chain icon -->
+          <img 
+            :src="chain.imageDataUrl || '/images/default-chain.png'" 
+            :alt="chain.name"
+            class="w-10 h-10 rounded-full"
+          />
+
+          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
+            <div>
+              <p class="font-semibold">{{ chain.name }}</p>
+              <div class="flex flex-col gap-1">
+                <p class="text-gray-400 text-[0.8rem]">
+                </p>
+              </div>
+            </div>
+            <svg
+              class="w-5 h-5 text-gray-500"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        </div>
+      </section>
+    </div>
+  </template>
+  
+  <script setup lang="ts">
+  import { ref, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
+  import { useTokenApi } from '~/composables/useTokenApi'
+
+  const route = useRoute()
+  const router = useRouter()
+  const { getChainsForToken } = useWithdrawalApi()
+  
+  const token = ref('')
+  const chains = ref([])
+  const error = ref('')
+  
+  onMounted(async () => {
+    const tokenSymbol = route.query.token as string
+    if (!tokenSymbol) {
+      router.push('/deposit')
+      return
+    }
+  
+    token.value = tokenSymbol
+    const response = await getChainsForToken(tokenSymbol)
+    
+    if (response.status === 'success') {
+      chains.value = response.data
+      console.log(chains.value)
+    } else {
+      error.value = response.message || 'Failed to fetch chains'
+    }
+  })
+  
+  const selectChain = (chain) => {
+    router.push({
+      path: '/deposit/address',
+      query: {
+        token: token.value,
+        chain: chain.name
+      }
+    })
+  }
+  </script>
+  
+  <style scoped>
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #444;
+    border-radius: 4px;
+  }
+  </style>

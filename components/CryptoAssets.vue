@@ -14,12 +14,9 @@
         :key="asset.symbol"
         class="flex items-center"
       >
-        <!-- Left: Icon (placeholder until you hook into price/icon API) -->
-        <img
-          :src="asset.icon"
-          alt="icon"
-          class="w-10 h-10 mr-4"
-        />
+        <!-- Left: Icon -->
+        <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-4"/>
+
 
         <!-- Right -->
         <div
@@ -44,41 +41,37 @@
   </section>
 </template>
 
-<script lang="ts" setup>
-import { ref, computed, onMounted } from "vue"
-import BalanceButton from "./BalanceButton.vue"
-import { useBalanceApi } from "~/composables/useBalanceApi"
-import type { BalanceResponse } from "~/types/api"
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import BalanceButton from './BalanceButton.vue'
+import { useBalanceApi } from '~/composables/useBalanceApi'
+import { useTokenApi, type Token } from '~/composables/useTokenApi'
+import { useAuthApi } from '~/composables/useAuthApi'
 
 const showSmallBalances = ref(false)
-import { useAuthApi } from '~/composables/useAuthApi'
+const showBalance = ref(true)
+const hidedBalance = '•••'
 
 const { issueJwt } = useAuthApi()
 const { getBalances } = useBalanceApi()
+const { getAllTokens } = useTokenApi()
 
+const balances = ref<Record<string, number>>({})
+const tokens = ref<Token[]>([])
 
 onMounted(async () => {
+  // 1️⃣ Issue JWT
+  await issueJwt()
 
-  // 1️⃣ Issue JWT for the Telegram user
-  await issueJwt(549368505)
+  // 2️⃣ Fetch balances
+  const balanceRes = await getBalances()
+  balances.value = balanceRes.data?.available || {}
 
-  // 2️⃣ Fetch balances using JWT
-  const res = await getBalances()
-
-  balances.value = res.data
+  // 3️⃣ Fetch tokens
+  tokens.value = await getAllTokens()
 })
 
-const props = defineProps<{
-  showBalance: boolean
-  hidedBalance: string
-}>()
-
-// Raw API data
-const balances = ref<BalanceResponse | null>(null)
-
-// Fetch balances from API
-
-// Transform API response into an asset list
+// Merge balances and tokens
 interface Asset {
   symbol: string
   available: number
@@ -87,21 +80,15 @@ interface Asset {
 }
 
 const allAssets = computed<Asset[]>(() => {
-  if (!balances.value) return []
-
-  // Merge available + locked balances into unified asset list
-  const symbols = new Set([
-    ...Object.keys(balances.value.available || {}),
-    ...Object.keys(balances.value.locked || {}),
-  ])
-
-  return Array.from(symbols).map(symbol => ({
-    symbol,
-    available: Number(balances.value?.available[symbol] ?? 0),
-    locked: Number(balances.value?.locked[symbol] ?? 0),
-    // placeholder icon — later fetch from CoinGecko or your DB
-    icon: `/icons/${symbol.toLowerCase()}.png`,
-  }))
+  return Object.entries(balances.value).map(([symbol, available]) => {
+    const token = tokens.value.find(t => t.symbol === symbol)
+    return {
+      symbol,
+      available,
+      locked: 0, // Since locked balance is not provided in the data
+      icon: token?.imageDataUrl || '' // Get icon from matching token, fallback to empty string
+    }
+  })
 })
 
 // Apply small-balance filter

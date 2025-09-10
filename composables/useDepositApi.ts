@@ -41,25 +41,33 @@ export function useFullDepositApi() {
     })
   }
 
-  /**
-   * Full flow: get all tokens -> pick first chain for token -> get deposit address
-   * @param {string} tokenSymbol
-   */
-  const getDepositForToken = async (tokenSymbol) => {
-    const chainsResponse = await getChainsForToken(tokenSymbol)
-    if (chainsResponse.status !== 'success' || !chainsResponse.data?.length) {
-      return { status: 'error', message: 'No chains found for token' }
-    }
+  /** Get QR code image for a deposit */
+  const getDepositQr = async (chainName, tokenSymbol, address) => {
+    // Use responseType 'blob' to get the image
+    const blob = await fetchWithAuth(`${config.public.apiBase}/deposits/qr`, {
+      method: 'GET',
+      params: { chainName, tokenSymbol, address },
+    })
+    return blob.data ? `data:image/png;base64,${blob.data}` : null
+  }
 
-    // Pick first chain (or implement custom logic)
-    const chainName = chainsResponse.data[0].name || chainsResponse.data[0].symbol
-    return await getDepositAddress(chainName)
+  /** Full flow: get deposit + QR */
+  const getDepositWithQr = async (chainName, tokenSymbol) => {
+    const depositResponse = await getDepositAddress(chainName)
+    if (depositResponse.status !== 'success') return depositResponse
+
+    const address = depositResponse.data
+    const qrDataUrl = await getDepositQr(chainName, tokenSymbol, address)
+    console.log('QR Data URL:', qrDataUrl)
+
+    return { status: 'success', data: { address, qrDataUrl } }
   }
 
   return {
     getAllTokens,
     getChainsForToken,
     getDepositAddress,
-    getDepositForToken,
+    getDepositQr,
+    getDepositWithQr,
   }
 }

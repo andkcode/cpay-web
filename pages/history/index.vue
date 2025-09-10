@@ -1,5 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full">
+    <BackButton/>
 
     <section class="flex flex-col items-center justify-center text-center w-full">
       <h2 class="text-base font-bold self-start text-[#8b8b8b] py-4">TRANSACTION HISTORY</h2>
@@ -9,46 +10,57 @@
       <div v-if="loading" class="text-gray-400 text-center py-4">Loading history...</div>
       <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
       <div v-else>
-        <UButton
-          v-for="tx in history"
-          :key="tx.id + tx.type"
-          :to="`/history/${tx.id}`"
-          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
-        >
-          <span
-            class="w-11 h-11 flex items-center justify-center rounded-full"
-            :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
+        <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
+          <!-- Date Header -->
+          <h3 class="text-[0.8rem] font-semibold text-[#8b8b8b] mb-2">
+            {{ group.displayDate }}
+          </h3>
+
+          <!-- Transactions for this date -->
+          <UButton
+            v-for="tx in group.transactions"
+            :key="tx.id + tx.type"
+            :to="`/history/${tx.id}`"
+            class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors mb-2"
           >
-            <UIcon
-              :name="tx.type === 'deposit' ? 'bitcoin-icons:receive-filled' : 'bitcoin-icons:send-filled'"
-              class="text-white text-[1.8rem]"
-            />
-          </span>
+            <span
+              class="w-11 h-11 flex items-center justify-center rounded-full"
+              :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
+            >
+              <UIcon
+                :name="tx.type === 'deposit' ? 'bitcoin-icons:receive-filled' : 'bitcoin-icons:send-filled'"
+                class="text-white text-[1.8rem]"
+              />
+            </span>
 
-          <div class="flex w-full items-center pl-1 justify-between">
-            <div class="flex flex-col items-start justify-center space-y-0.5">
-              <h1 class="text-sm font-bold text-white">{{ tx.address }}</h1>
-              <h1 class="text-[0.8rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
+            <div class="flex w-full items-center pl-1 justify-between">
+              <div class="flex flex-col items-start justify-center space-y-0.5">
+                <h1 class="text-sm font-bold text-white">{{ truncateAddress(tx.address) }}</h1>
+                <h1 class="text-[0.8rem] text-gray-400">{{ formatTime(tx.date) }}</h1>
+              </div>
+              <div class="flex flex-col items-center justify-center">
+                <h1 
+                  class="font-bold text-sm" 
+                  :class="tx.type === 'deposit' ? 'text-green-500' : 'text-white'"
+                  v-html="(tx.type === 'deposit' ? '+' : '-') + tx.amount + ' ' + tx.token"
+                />
+              </div>
             </div>
-            <div class="flex flex-col items-center justify-center">
-              <h1 class="font-bold text-sm" :class="tx.type === 'deposit' ? 'text-green-500' : 'text-white'" 
-                  v-html="(tx.type === 'deposit' ? '+' : '-') + tx.amount + ' ' + tx.token">
-              </h1>
-              <!-- <h1 class="text-sm text-gray-400">${{ tx.usdAmount.toFixed(4) }}</h1> -->
-            </div>
-          </div>
-        </UButton>
+          </UButton>
+        </div>
 
-        <div v-if="history.length === 0" class="text-gray-400 text-center py-4">No transactions found.</div>
+        <div v-if="history.length === 0" class="text-gray-400 text-center py-4">
+          No transactions found.
+        </div>
       </div>
     </section>
-
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
+import { useTransactionGroups } from '~/composables/useTransactionGroups'
 
 interface TransactionUI {
   id: number
@@ -66,6 +78,22 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 
 const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
+const { groupByDate } = useTransactionGroups()
+
+// Group transactions by date
+const transactionGroups = computed(() => {
+  return groupByDate(history.value)
+})
+
+// Format time only (for transaction rows)
+const formatTime = (dateStr: string) => {
+  const date = new Date(dateStr)
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  })
+}
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
@@ -74,6 +102,12 @@ function formatDate(dateStr: string) {
   const hours = d.getHours().toString().padStart(2, '0')
   const minutes = d.getMinutes().toString().padStart(2, '0')
   return `${day} ${month} ${hours}:${minutes}`
+}
+
+const truncateAddress = (address: string) => {
+  if (!address) return ''
+  if (address.length <= 12) return address
+  return `${address.slice(0, 6)}...${address.slice(-6)}`
 }
 
 async function fetchHistory() {

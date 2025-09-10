@@ -5,10 +5,17 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase: process.env.API_BASE || 'http://localhost:8080/api/v1', // proxy by default
+      tokenImagesBase: '/api/images/tokens/', // frontend proxy
       botSecret: process.env.BOT_SECRET || 'some_test_token', // must match backend
     }
   },
-
+  vite: {
+    server: {
+      proxy: {
+        '/api/images/tokens/': 'http://localhost:8080/images/tokens/'
+      }
+    }
+  },
   routeRules: {
     '/api/**': { proxy: 'http://localhost:8080/api/**' } // dev proxy
   },
