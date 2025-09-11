@@ -64,6 +64,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
 import { useBalanceApi } from "~/composables/useBalanceApi"
+import { useTokenApi } from "~/composables/useTokenApi"
 import { useAuthApi } from '~/composables/useAuthApi'
 
 const showBalance = ref(true)
@@ -72,26 +73,40 @@ const hidedBalance = "•••"
 
 const { issueJwt } = useAuthApi()
 const { getBalances } = useBalanceApi()
+const { getAllTokens } = useTokenApi()
 
 const balances = ref(null)
+const tokens = ref(null)
 
 onMounted(async () => {
   await issueJwt()
   const res = await getBalances()
   console.log(res.data)
   balances.value = res.data
+  tokens.value = await getAllTokens()
 })
 // Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {
-  if (!balances.value) return 0
-  const available = Object.values(balances.value.available).reduce(
-    (acc, val) => acc + Number(val),
+  if (!balances.value || !tokens.value) return 0
+
+  const available = Object.entries(balances.value.available).reduce(
+    (acc, [symbol, val]) => {
+      const token = tokens.value.find(t => t.symbol === symbol)
+      const price = token?.price || 0
+      return acc + (Number(val) * price)
+    }, 
     0
   )
-  const locked = Object.values(balances.value.locked).reduce(
-    (acc, val) => acc + Number(val),
+
+  const locked = Object.entries(balances.value.locked).reduce(
+    (acc, [symbol, val]) => {
+      const token = tokens.value.find(t => t.symbol === symbol)
+      const price = token?.price || 0
+      return acc + (Number(val) * price)
+    },
     0
   )
+
   return available
 })
 
