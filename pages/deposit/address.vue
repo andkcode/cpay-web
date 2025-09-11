@@ -36,7 +36,7 @@
               <p class="mt-2 border-t-1 border-b-1 py-3 text-center border-gray-700">
                 Min deposit: <span class="text-white font-bold">1 {{ token }}</span>
               </p>
-              <UButton class="w-full font-bold text-center flex items-center justify-center pb-3 pt-3 cursor-pointer text-gray-400 hover:text-white px-0 bg-transparent hover:bg-transparent active:bg-transparent" @click="shareAddress">
+              <UButton class="w-full text-blue-600 font-bold text-center flex items-center justify-center pb-3 pt-3 cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent" @click="shareAddress">
                 <UIcon name="uil:share" class="w-4 h-4" />
                 Share this Address
               </UButton>
@@ -45,8 +45,8 @@
 
           <!-- Address Section -->
           <div class="w-full flex flex-col justify-center items-center max-w-[30rem]">
-            <span class="text-white flex flex-row font-bold text-center">{{ token }} ({{ chain }}) | <NuxtLink class="pl-1 gap-1 flex items-center justify-center flex-row">Deposit Address<UIcon name="entypo:link" class="w-3 h-3" /></NuxtLink></span>
-            <div class="rounded gap-1 text-center flex items-center justify-center">
+            <span class="text-white flex flex-row font-bold text-center">{{ token }} ({{ chain }}) | <NuxtLink class="pl-1 gap-1 text-blue-600 flex items-center justify-center flex-row">Deposit Address<UIcon name="entypo:link" class="w-3 h-3" /></NuxtLink></span>
+            <div class="rounded gap-1 text-center flex items-center justify-center pt-2">
               <p class="text-white font-mono break-all">{{ depositAddress }}</p>
               <UButton @click="copyToClipboard" class="flex items-center text-center justify-center text-gray-400 hover:text-white px-0 py-0 bg-transparent hover:bg-transparent active:bg-transparent">
                 <UIcon name="mi:copy" class="w-5 h-5" />
@@ -57,6 +57,10 @@
           <!-- Action Buttons -->
           <div class="flex flex-col w-full gap-3 max-w-[30rem]">
             <UButton @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800">
+              <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
+              Deposit from TON Wallet
+            </UButton>
+            <UButton @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-transparent text-blue-600 hover:text-blue-800 hover:bg-transparent active:text-blue-800 active:bg-transparent">
               <UIcon name="basil:add-outline" class="w-5 h-5" />
               Generate New Address
             </UButton>
