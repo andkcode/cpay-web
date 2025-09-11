@@ -7,7 +7,7 @@
         <div v-else-if="error" class="text-red-500">{{ error }}</div>
         <div v-else class="flex flex-col items-center gap-6">
           <!-- QR Code -->
-          <div class="flex flex-col items-center space-y-4 bg-[#29323e] py-4 rounded-lg">
+          <div class="flex flex-col items-center space-y-4 bg-[#29323e] pt-4 rounded-lg">
             <img :src="qrDataUrl" alt="Deposit QR" class="w-64 h-64 p-2 bg-white rounded-lg" />
 
             <div class="text-center text-sm max-w-[20rem] text-gray-400">
@@ -33,44 +33,32 @@
                 </span>
               </div>
 
-              <p class="mt-2">
+              <p class="mt-2 border-t-1 border-b-1 py-3 text-center border-gray-700">
                 Min deposit: <span class="text-white font-bold">1 {{ token }}</span>
               </p>
+              <UButton class="w-full font-bold text-center flex items-center justify-center pb-3 pt-3 cursor-pointer text-gray-400 hover:text-white px-0 bg-transparent hover:bg-transparent active:bg-transparent" @click="shareAddress">
+                <UIcon name="uil:share" class="w-4 h-4" />
+                Share this Address
+              </UButton>
             </div>
           </div>
 
           <!-- Address Section -->
-          <div class="w-full">
-            <div class="flex items-center justify-between gap-2 p-3 rounded">
+          <div class="w-full flex justify-center items-center max-w-[30rem]">
+            <div class="rounded gap-1 text-center flex items-center justify-center">
               <p class="text-white font-mono break-all">{{ depositAddress }}</p>
-              <button @click="copyToClipboard" class="text-gray-400 hover:text-white">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-              </button>
+              <UButton @click="copyToClipboard" class="flex items-center text-center justify-center text-gray-400 hover:text-white px-0 py-0 bg-transparent hover:bg-transparent active:bg-transparent">
+                <UIcon name="mi:copy" class="w-5 h-5" />
+              </UButton>
             </div>
           </div>
 
           <!-- Action Buttons -->
-          <div class="flex flex-col w-full gap-3">
-            <button 
-              @click="shareAddress" 
-              class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 rounded text-white font-medium flex items-center justify-center gap-2"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              Share this address
-            </button>
-            <button 
-              @click="generateNewAddress" 
-              class="w-full py-2 px-4 bg-[#1f2937] hover:bg-[#263445] rounded text-white font-medium flex items-center justify-center gap-2"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
+          <div class="flex flex-col w-full gap-3 max-w-[30rem]">
+            <UButton @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800">
+              <UIcon name="basil:add-outline" class="w-5 h-5" />
               Generate New Address
-            </button>
+            </UButton>
           </div>
         </div>
       </div>
