@@ -8,31 +8,37 @@
       />
     </div>
 
-    <ul>
+    <ul class="space-y-4">
       <li
         v-for="asset in filteredAssets"
         :key="asset.symbol"
         class="flex items-center"
       >
         <!-- Left: Icon -->
-        <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-4"/>
-
+        <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-4 rounded-full"/>
 
         <!-- Right -->
-        <div
-          class="flex flex-1 items-center justify-between border-b border-[#313131] py-2"
-        >
+        <div class="flex flex-1 items-center justify-between border-b border-[#313131] py-2">
           <div>
-            <p class="font-semibold">{{ asset.symbol }}</p>
-            <div class="flex flex-row gap-2">
-              <p class="text-sm text-gray-300">${{ asset.available }}</p>
+            <p class="font-semibold">{{ asset.name }}</p>
+            <div class="flex flex-row items-center gap-2">
+              <span class="text-sm text-gray-400">${{ formatPrice(asset.price) }}</span>
+              <span 
+                :class="asset.changePrice >= 0 ? 'text-green-500' : 'text-red-500'"
+                class="text-sm"
+              >
+                {{ asset.changePrice }}%
+              </span>
             </div>
           </div>
 
           <div class="text-right">
             <p class="font-semibold">
-              {{ showBalance ? asset.available : hidedBalance }}
+              {{ showBalance ? formatBalance(asset.available) : hidedBalance }}
               {{ showBalance ? asset.symbol : "" }}
+            </p>
+            <p class="text-sm text-gray-400">
+              ${{ formatPrice(asset.available * asset.price) }}
             </p>
           </div>
         </div>
@@ -42,59 +48,78 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import BalanceButton from './BalanceButton.vue'
-import { useBalanceApi } from '~/composables/useBalanceApi'
-import { useTokenApi, type Token } from '~/composables/useTokenApi'
-import { useAuthApi } from '~/composables/useAuthApi'
+import { useTokenApi } from "../composables/useTokenApi"
+import { useBalanceApi } from "~/composables/useBalanceApi"
+
+// Add interface for Token type
+
+const { getAllTokens } = useTokenApi()
+const { getBalances } = useBalanceApi()
+
+const tokens = ref(null)
 
 const showSmallBalances = ref(false)
 const showBalance = ref(true)
+const balances = ref(true)
+
 const hidedBalance = '•••'
 
-const { issueJwt } = useAuthApi()
-const { getBalances } = useBalanceApi()
-const { getAllTokens } = useTokenApi()
-
-const balances = ref<Record<string, number>>({})
-const tokens = ref<Token[]>([])
-
-onMounted(async () => {
-  // 1️⃣ Issue JWT
-  await issueJwt()
-
-  // 2️⃣ Fetch balances
-  const balanceRes = await getBalances()
-  balances.value = balanceRes.data?.available || {}
-
-  // 3️⃣ Fetch tokens
+onMounted(async () =>{
   tokens.value = await getAllTokens()
-})
+  const balancesResp = await getBalances()
+  balances.value = balancesResp.data?.available || {}
+  console.log(balances.value)
+}
+);
 
-// Merge balances and tokens
-interface Asset {
-  symbol: string
-  available: number
-  locked: number
-  icon: string
+// Format helpers
+const formatPrice = (price: number) => {
+  return price.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
 }
 
-const allAssets = computed<Asset[]>(() => {
-  return Object.entries(balances.value).map(([symbol, available]) => {
-    const token = tokens.value.find(t => t.symbol === symbol)
-    return {
-      symbol,
-      available,
-      locked: 0, // Since locked balance is not provided in the data
-      icon: token?.imageDataUrl || '' // Get icon from matching token, fallback to empty string
-    }
+const formatChange = (change: number) => {
+  return change.toFixed(2)
+}
+
+const formatBalance = (balance: number) => {
+  return balance.toLocaleString('en-US', {
+    maximumFractionDigits: 8
   })
-})
+}
 
 // Apply small-balance filter
 const filteredAssets = computed(() => {
-  return showSmallBalances.value
-    ? allAssets.value.filter(asset => asset.available > 1)
-    : allAssets.value
+  if (!tokens.value) return []
+  
+  // Create a Map to store unique tokens by symbol
+  const uniqueTokens = tokens.value.reduce((acc, token) => {
+    if (!acc.has(token.symbol)) {
+      acc.set(token.symbol, {
+        ...token,
+        available: balances.value[token.symbol] || 0,
+        price: token.price || 0,
+        icon: token.imageDataUrl || '',
+        changePrice: token.changePrice || 0
+      })
+    }
+    return acc
+  }, new Map())
+
+  // Convert Map back to array
+  const filtered = Array.from(uniqueTokens.values())
+
+  if (showSmallBalances.value) {
+    return filtered.filter(token => {
+      const valueInUsd = token.available * token.price
+      return valueInUsd >= 1
+    })
+  }
+
+  return filtered
 })
 </script>

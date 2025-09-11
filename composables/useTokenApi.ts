@@ -4,7 +4,11 @@ import { useAuthApi } from './useAuthApi'
 export interface Token {
   id: number
   symbol: string
+  name: string
   decimals: number
+  minDeposit: number
+  price: number
+  changePrice: number
   withdrawalFee: number
   imageBase64?: string
   imageType?: string

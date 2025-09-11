@@ -56,7 +56,6 @@
     <CryptoAssets
       :showBalance="showBalance"
       :hidedBalance="hidedBalance"
-      :balances="balances"
     />
   </div>
 </template>
@@ -79,35 +78,31 @@ const balances = ref(null)
 const tokens = ref(null)
 
 onMounted(async () => {
-  await issueJwt()
-  const res = await getBalances()
-  console.log(res.data)
-  balances.value = res.data
-  tokens.value = await getAllTokens()
+  try {
+    await issueJwt()
+    const [balanceRes, tokenRes] = await Promise.all([
+      getBalances(),
+      getAllTokens()
+    ])
+    
+    balances.value = balanceRes.data
+    tokens.value = tokenRes
+  } catch (error) {
+    console.error('Failed to fetch data:', error)
+  }
 })
+
 // Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {
   if (!balances.value || !tokens.value) return 0
 
-  const available = Object.entries(balances.value.available).reduce(
-    (acc, [symbol, val]) => {
-      const token = tokens.value.find(t => t.symbol === symbol)
-      const price = token?.price || 0
-      return acc + (Number(val) * price)
-    }, 
-    0
-  )
-
-  const locked = Object.entries(balances.value.locked).reduce(
-    (acc, [symbol, val]) => {
-      const token = tokens.value.find(t => t.symbol === symbol)
-      const price = token?.price || 0
-      return acc + (Number(val) * price)
-    },
-    0
-  )
-
-  return available
+  return tokens.value.reduce((acc, token) => {
+    const availableBalance = balances.value.available[token.symbol] || 0
+    const lockedBalance = balances.value.locked[token.symbol] || 0
+    const totalTokenBalance = Number(availableBalance) + Number(lockedBalance)
+    
+    return acc + (totalTokenBalance * (token.price || 0))
+  }, 0)
 })
 
 function toggleShowBalance() {

@@ -34,7 +34,7 @@
               </div>
 
               <p class="mt-2 border-t-1 border-b-1 py-3 text-center border-gray-700">
-                Min deposit: <span class="text-white font-bold">1 {{ token }}</span>
+                Min deposit: <span class="text-white font-bold">{{ minDeposit }} {{ token }}</span>
               </p>
               <UButton class="w-full text-blue-600 font-bold text-center flex items-center justify-center pb-3 pt-3 cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent" @click="shareAddress">
                 <UIcon name="uil:share" class="w-4 h-4" />
@@ -80,6 +80,7 @@ const route = useRoute()
 const router = useRouter()
 
 const tokenImage = ref('')
+const minDeposit = ref('')
 const chainImage = ref('')
 const token = ref('')
 const chain = ref('')
@@ -111,8 +112,11 @@ onMounted(async () => {
 
     if (tokenImageParam) {
       tokenImage.value = tokenImageParam
+      console.log(electedToken?.minDeposit + " MIN DEPOSIT")
+      minDeposit.value = selectedToken?.minDeposit || ''
     } else if (selectedToken?.imageBase64 && selectedToken?.imageType) {
       tokenImage.value = `data:${selectedToken.imageType};base64,${selectedToken.imageBase64}`
+      minDeposit.value = selectedToken?.minDeposit || ''
     }
 
     // --- 2. Load chain image for this token ---
