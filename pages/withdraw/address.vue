@@ -59,17 +59,21 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
+import { useTokenApi } from '~/composables/useTokenApi'
 import { useBalanceApi } from '~/composables/useBalanceApi'
 
 const route = useRoute()
 const router = useRouter()
 const { createWithdrawal } = useWithdrawalApi()
+const { getAllTokens } = useTokenApi()
 const { getBalances } = useBalanceApi()
 
 
 const token = ref('')
 const chain = ref('')
 const withdrawAmount = ref('')
+const minWithdrawal = ref(0)
+const withdrawalFee = ref(0)
 const toAddress = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
@@ -110,22 +114,42 @@ onMounted(async () => {
   token.value = route.query.token as string
   chain.value = route.query.chain as string
 
-  if (!token.value || !chain.value) {
+    if (!token.value || !chain.value) {
     router.push('/withdraw')
     return
   }
 
-  // Fetch balance
   try {
-    const balanceRes = await getBalances()
+    // Fetch all tokens to get the image
+    const tokens = await getAllTokens()
+    const tokenData = tokens.find(t => t.symbol === token.value)
 
+    if (tokenData) {
+      withdrawalFee.value = tokenData.withdrawalFee || 0
+      minWithdrawal.value = tokenData.minWithdrawal || 0
+    }
+
+    // Fetch balances
+    const balanceRes = await getBalances()
     if (balanceRes.status === 'success') {
-       
       balance.value = balanceRes.data.available[token.value] || 0
+      // Example: set fee and minWithdraw (replace with actual API if available)
+    } else {
+      errorMessage.value = 'Failed to fetch balances'
     }
   } catch (err) {
-    errorMessage.value = 'Failed to fetch balance'
+    errorMessage.value = 'Failed to fetch data'
   }
+
+    if(balance.value < minWithdrawal.value + withdrawalFee.value){
+    router.push({
+      path: '/withdraw/not-enough-balance',
+      query: {
+        token: token.value,
+        chain: chain.value
+        }
+      })
+    }
 })
 
 async function submitWithdrawal() {
