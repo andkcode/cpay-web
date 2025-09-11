@@ -60,7 +60,7 @@
               <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
               Deposit from TON Wallet
             </UButton>
-            <UButton @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-transparent text-blue-600 hover:text-blue-800 hover:bg-transparent active:text-blue-800 active:bg-transparent">
+            <UButton @click="generateNewAddress" class="py-2 font-bold cursor-pointer rounded-sm w-full flex items-center justify-center bg-transparent text-blue-600 hover:text-blue-800 hover:bg-transparent active:text-blue-800 active:bg-transparent">
               <UIcon name="basil:add-outline" class="w-5 h-5" />
               Generate New Address
             </UButton>
