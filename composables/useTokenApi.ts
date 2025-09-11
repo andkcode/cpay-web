@@ -8,6 +8,7 @@ export interface Token {
   withdrawalFee: number
   imageBase64?: string
   imageType?: string
+  minWithdrawal: number
 }
 
 export function useTokenApi() {
