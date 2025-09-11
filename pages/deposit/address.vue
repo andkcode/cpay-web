@@ -44,7 +44,8 @@
           </div>
 
           <!-- Address Section -->
-          <div class="w-full flex justify-center items-center max-w-[30rem]">
+          <div class="w-full flex flex-col justify-center items-center max-w-[30rem]">
+            <span class="text-white flex flex-row font-bold text-center">{{ token }} ({{ chain }}) | <NuxtLink class="pl-1 gap-1 flex items-center justify-center flex-row">Deposit Address<UIcon name="entypo:link" class="w-3 h-3" /></NuxtLink></span>
             <div class="rounded gap-1 text-center flex items-center justify-center">
               <p class="text-white font-mono break-all">{{ depositAddress }}</p>
               <UButton @click="copyToClipboard" class="flex items-center text-center justify-center text-gray-400 hover:text-white px-0 py-0 bg-transparent hover:bg-transparent active:bg-transparent">
