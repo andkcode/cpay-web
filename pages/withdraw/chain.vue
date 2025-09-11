@@ -66,7 +66,7 @@ const { getChainsForToken } = useWithdrawalApi()
 const token = ref('')
 const chains = ref([])
 const error = ref('')
-  const search = ref('')
+const search = ref('')
 
 onMounted(async () => {
   const tokenSymbol = route.query.token as string
