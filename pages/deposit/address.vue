@@ -56,7 +56,7 @@
 
           <!-- Action Buttons -->
           <div class="flex flex-col w-full gap-3 max-w-[30rem]">
-            <UButton @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800">
+            <UButton v-if="token === 'TON'" @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800">
               <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
               Deposit from TON Wallet
             </UButton>
