@@ -27,7 +27,7 @@
                 :class="asset.changePrice >= 0 ? 'text-green-500' : 'text-red-500'"
                 class="text-sm"
               >
-                {{ asset.changePrice }}%
+                {{ formatPrice(asset.changePrice) }}%
               </span>
             </div>
           </div>
