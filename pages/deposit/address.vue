@@ -1,33 +1,47 @@
 <template>
-  <div class="flex flex-col items-center justify-center w-full ">
-    <!-- <BackButton/> -->
-
+  <div class="flex flex-col mt-4 items-center justify-center w-full ">
     <div class="rounded-lg w-full">
-      <h2 class="text-xl font-bold text-white mb-4">Crypto Bot</h2>
-
       <!-- QR and Address Section -->
-      <div class="rounded-lg p-6">
+      <div class="rounded-lg">
         <div v-if="loading" class="text-gray-400">Loading deposit details...</div>
         <div v-else-if="error" class="text-red-500">{{ error }}</div>
         <div v-else class="flex flex-col items-center gap-6">
           <!-- QR Code -->
-          <div class="flex flex-col items-center gap-4 bg-[#29323e] px-4 py-8 rounded-lg">
+          <div class="flex flex-col items-center gap-4 bg-[#29323e] py-8 px-4 rounded-lg">
             <img :src="qrDataUrl" alt="Deposit QR" class="w-64 h-64 p-2 bg-white rounded-lg" />
 
-            <!-- Warning Text -->
-            <div class="text-center text-sm">
-              <p class="text-gray-400">
-                Send only {{ token }} via {{ chain }} to this address, 
-                otherwise coins will be lost.
-              </p>
-              <p class="text-gray-400 mt-2">
+            <div class="text-center text-sm max-w-[20rem] text-gray-400">
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                <span>Send only</span>
+
+                <!-- Token -->
+                <div class="flex items-center gap-1">
+                  <img v-if="tokenImage" :src="tokenImage" class="w-5 h-5 rounded-full" />
+                  <span class="text-white">{{ token }}</span>
+                  <span>via</span>
+                </div>
+
+                <!-- Chain -->
+                <div class="flex items-center gap-1">
+                  <img v-if="chainImage" :src="chainImage" class="w-5 h-5 rounded-full" />
+                  <span class="text-white">{{ chain }}</span>
+                </div>
+
+                <!-- Final Text -->
+                <span class="whitespace-normal">
+                  to this address, otherwise coins will be lost.
+                </span>
+              </div>
+
+              <p class="mt-2">
                 Min deposit: <span class="text-white">1 {{ token }}</span>
               </p>
             </div>
           </div>
+
           <!-- Address Section -->
           <div class="w-full">
-            <div class="flex items-center justify-between gap-2  p-3 rounded">
+            <div class="flex items-center justify-between gap-2 p-3 rounded">
               <p class="text-white font-mono break-all">{{ depositAddress }}</p>
               <button @click="copyToClipboard" class="text-gray-400 hover:text-white">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -72,6 +86,8 @@ import { useFullDepositApi } from '~/composables/useDepositApi'
 const route = useRoute()
 const router = useRouter()
 
+const tokenImage = ref('')
+const chainImage = ref('')
 const token = ref('')
 const chain = ref('')
 const depositAddress = ref('')
@@ -80,16 +96,49 @@ const loading = ref(true)
 const error = ref('')
 
 const { getDepositWithQr } = useFullDepositApi()
+const { getAllTokens, getChainsForToken } = useTokenApi()
 
 onMounted(async () => {
   const tokenParam = route.query.token as string
   const chainParam = route.query.chain as string
+  const tokenImageParam = route.query.tokenImage as string
+
   if (!tokenParam) {
     router.push('/deposit')
     return
   }
+
   token.value = tokenParam
   chain.value = chainParam || 'Default'
+
+  try {
+    // --- 1. Load token image ---
+    const tokens = await getAllTokens()
+    const selectedToken = tokens.find(t => t.symbol === tokenParam)
+
+    if (tokenImageParam) {
+      tokenImage.value = tokenImageParam
+    } else if (selectedToken?.imageBase64 && selectedToken?.imageType) {
+      tokenImage.value = `data:${selectedToken.imageType};base64,${selectedToken.imageBase64}`
+    }
+
+    // --- 2. Load chain image for this token ---
+  if (chainParam) {
+    const chains = await getChainsForToken(tokenParam)
+    if (chains?.status === 'success' && Array.isArray(chains.data)) {
+      const selectedChain = chains.data.find(
+        c => c.symbol === chainParam || c.name === chainParam || c.id.toString() === chainParam
+      )
+      if (selectedChain?.imageBase64 && selectedChain?.imageType) {
+        chainImage.value = `data:${selectedChain.imageType};base64,${selectedChain.imageBase64}`
+      }
+    }
+  }
+  } catch (err) {
+    console.error('Failed to load token/chain images', err)
+  }
+
+  // --- 3. Deposit address + QR ---
   try {
     const response = await getDepositWithQr(chainParam, tokenParam)
     if (response.status === 'success') {
