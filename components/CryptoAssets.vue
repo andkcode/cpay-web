@@ -22,7 +22,7 @@
           <div>
             <p class="font-semibold">{{ asset.name }}</p>
             <div class="flex flex-row items-center gap-2">
-              <span class="text-sm text-gray-400">${{ formatPrice(asset.price) }}</span>
+              <span class="text-sm text-gray-400">${{ formatTwoDigits(asset.price) }}</span>
               <span 
                 :class="asset.changePrice >= 0 ? 'text-green-500' : 'text-red-500'"
                 class="text-sm"
@@ -38,7 +38,7 @@
               {{ showBalance ? asset.symbol : "" }}
             </p>
             <p class="text-sm text-gray-400">
-              ${{ formatPrice(asset.available * asset.price) }}
+              ${{ formatTwoDigits(asset.available * asset.price) }}
             </p>
           </div>
         </div>
@@ -76,14 +76,20 @@ onMounted(async () =>{
 
 // Format helpers
 const formatPrice = (price: number) => {
-  return price.toLocaleString('en-US', {
+ 
+  const priceNumber = formatTwoDigits(price);
+  let priceString = priceNumber;
+  if(priceNumber > 0) {
+    priceString = "+" + priceNumber
+  }
+  return priceString
+}
+
+const formatTwoDigits = (num: number) => {
+  return num.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })
-}
-
-const formatChange = (change: number) => {
-  return change.toFixed(2)
 }
 
 const formatBalance = (balance: number) => {

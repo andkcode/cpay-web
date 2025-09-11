@@ -43,7 +43,7 @@ export function useAuthApi() {
   
     // fallback for dev/local testing
     telegramUser.value = {
-      id: 1329188988,
+      id: 549368505,
       first_name: 'Dev',
       last_name: 'User',
       username: 'dev_user',
