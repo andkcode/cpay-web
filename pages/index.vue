@@ -96,12 +96,15 @@ onMounted(async () => {
 const totalBalanceUsd = computed(() => {
   if (!balances.value || !tokens.value) return 0
 
-  return tokens.value.reduce((acc, token) => {
-    const availableBalance = balances.value.available[token.symbol] || 0
-    const lockedBalance = balances.value.locked[token.symbol] || 0
-    const totalTokenBalance = Number(availableBalance) + Number(lockedBalance)
-    
-    return acc + (totalTokenBalance * (token.price || 0))
+  // Deduplicate tokens by symbol
+  const uniqueTokens = Array.from(
+    new Map(tokens.value.map(t => [t.symbol, t])).values()
+  )
+
+  return uniqueTokens.reduce((acc, token) => {
+    const availableBalance = Number(balances.value.available[token.symbol] || 0)
+    const price = Number(token.price || 0)
+    return acc + (availableBalance * price)
   }, 0)
 })
 
