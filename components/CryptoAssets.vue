@@ -27,7 +27,7 @@
               :class="{
                 'text-green-500': asset.changePrice > 0,
                 'text-red-500': asset.changePrice < 0,
-                'text-gray-400': asset.changePrice === 0
+                'text-gray-400': Number(formatTwoDigits(asset.changePrice)) === 0
               }"
               class="text-sm"
             >
@@ -90,7 +90,6 @@ const formatTwoDigits = (num: number) => {
     maximumFractionDigits: 2
   });
 }
-
 
 const formatBalance = (balance: number) => {
   return balance.toLocaleString('en-US', {
