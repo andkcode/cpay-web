@@ -1,5 +1,5 @@
 <template>
-  <section class="w-full">
+  <section class="w-full mt-6">
     <div class="flex flex-row justify-between items-center">
       <h2 class="text-base font-bold mb-4 text-gray-300">ASSETS</h2>
       <BalanceButton
@@ -94,7 +94,7 @@ const allAssets = computed<Asset[]>(() => {
 // Apply small-balance filter
 const filteredAssets = computed(() => {
   return showSmallBalances.value
-    ? allAssets.value.filter(asset => asset.available > 10)
+    ? allAssets.value.filter(asset => asset.available > 1)
     : allAssets.value
 })
 </script>
