@@ -33,7 +33,10 @@
 
           <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
             <div>
-              <p class="font-semibold">{{ chain.name }}</p>
+                <div>
+                <p class="font-semibold">{{ chain.name }}</p>
+                <p class="text-gray-400 text-[0.8rem]">{{ chain.fullName }}</p>
+                </div>
               <div class="flex flex-col gap-1">
                 <p class="text-gray-400 text-[0.8rem]">
                 </p>
