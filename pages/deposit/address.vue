@@ -7,7 +7,7 @@
         <div v-else-if="error" class="text-red-500">{{ error }}</div>
         <div v-else class="flex flex-col items-center gap-6">
           <!-- QR Code -->
-          <div class="flex flex-col items-center gap-4 bg-[#29323e] py-8 px-4 rounded-lg">
+          <div class="flex flex-col items-center space-y-4 bg-[#29323e] py-4 rounded-lg">
             <img :src="qrDataUrl" alt="Deposit QR" class="w-64 h-64 p-2 bg-white rounded-lg" />
 
             <div class="text-center text-sm max-w-[20rem] text-gray-400">
@@ -17,14 +17,14 @@
                 <!-- Token -->
                 <div class="flex items-center gap-1">
                   <img v-if="tokenImage" :src="tokenImage" class="w-5 h-5 rounded-full" />
-                  <span class="text-white">{{ token }}</span>
+                  <span class="text-white font-bold">{{ token }}</span>
                   <span>via</span>
                 </div>
 
                 <!-- Chain -->
                 <div class="flex items-center gap-1">
                   <img v-if="chainImage" :src="chainImage" class="w-5 h-5 rounded-full" />
-                  <span class="text-white">{{ chain }}</span>
+                  <span class="text-white font-bold">{{ chain }}</span>
                 </div>
 
                 <!-- Final Text -->
@@ -34,7 +34,7 @@
               </div>
 
               <p class="mt-2">
-                Min deposit: <span class="text-white">1 {{ token }}</span>
+                Min deposit: <span class="text-white font-bold">1 {{ token }}</span>
               </p>
             </div>
           </div>
