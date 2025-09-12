@@ -1,8 +1,5 @@
 <template>
-
   <div class="flex flex-col items-center justify-center w-full mt-4">
-    <!-- <BackButton/> -->
-
     <section class="flex flex-col items-center justify-center text-center w-full">
       <h2 class="text-base font-bold self-start text-[#8b8b8b] pb-4">TRANSACTION HISTORY</h2>
     </section>
@@ -12,12 +9,10 @@
       <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
       <div v-else>
         <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
-          <!-- Date Header -->
           <h3 class="text-[0.8rem] font-semibold text-[#8b8b8b] mb-2">
             {{ group.displayDate }}
           </h3>
 
-          <!-- Transactions for this date -->
           <UButton
             v-for="tx in group.transactions"
             :key="tx.id + tx.type"
@@ -29,7 +24,7 @@
               :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
             >
               <UIcon
-                :name="tx.type === 'deposit' ? 'bitcoin-icons:receive-filled' : 'bitcoin-icons:send-filled'"
+                :name="tx.typeIcon"
                 class="text-white text-[1.8rem]"
               />
             </span>
@@ -37,13 +32,13 @@
             <div class="flex w-full items-center pl-1 justify-between">
               <div class="flex flex-col items-start justify-center space-y-0.5">
                 <h1 class="text-sm font-bold text-white">{{ truncateAddress(tx.address) }}</h1>
-                <h1 class="text-[0.8rem] text-gray-400">{{ formatTime(tx.date) }}</h1>
+                <h1 class="text-[0.8rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
               </div>
               <div class="flex flex-col items-center justify-center">
                 <h1 
                   class="font-bold text-sm" 
-                  :class="tx.type === 'deposit' ? 'text-green-500' : 'text-white'"
-                  v-html="(tx.type === 'deposit' ? '+' : '-') + tx.amount + ' ' + tx.token"
+                  :class="tx.type === 'deposit' || tx.type === 'invoice' || tx.type === 'check' ? 'text-green-500' : 'text-white'"
+                  v-html="(tx.type === 'withdrawal' ? '-' : '+') + tx.amount + ' ' + tx.token"
                 />
               </div>
             </div>
@@ -62,16 +57,19 @@
 import { ref, onMounted, computed } from 'vue'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 import { useTransactionGroups } from '~/composables/useTransactionGroups'
+import { useInvoiceApi } from '~/composables/useInvoiceApi'
+import { useCheckApi } from '~/composables/useCheckApi'
 
 interface TransactionUI {
-  id: number
+  id: number | string
   amount: number
   token: string
-  usdAmount: number
+  usdAmount?: number
   date: string
   status: string
   address: string
-  type: 'deposit' | 'withdrawal'
+  type: 'deposit' | 'withdrawal' | 'invoice' | 'check'
+  typeIcon: string
 }
 
 const history = ref<TransactionUI[]>([])
@@ -79,22 +77,11 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 
 const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
+const { getUserInvoices } = useInvoiceApi()
+const { getUserChecks } = useCheckApi()
 const { groupByDate } = useTransactionGroups()
 
-// Group transactions by date
-const transactionGroups = computed(() => {
-  return groupByDate(history.value)
-})
-
-// Format time only (for transaction rows)
-const formatTime = (dateStr: string) => {
-  const date = new Date(dateStr)
-  return date.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  })
-}
+const transactionGroups = computed(() => groupByDate(history.value))
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
@@ -116,38 +103,65 @@ async function fetchHistory() {
   error.value = null
 
   try {
-    // Fetch deposits
-    const depositsResponse = await getUserDeposits()
-    if (depositsResponse.status !== 'success') throw new Error(depositsResponse.message || 'Failed to fetch deposits')
-
-    const deposits: TransactionUI[] = depositsResponse.data.map((d: any) => ({
+    const depositsResp = await getUserDeposits()
+    if (depositsResp.status !== 'success') throw new Error(depositsResp.message || 'Failed to fetch deposits')
+    const deposits: TransactionUI[] = depositsResp.data.map(d => ({
       id: d.id,
       amount: d.amount,
       token: d.token,
-      usdAmount: d.usdValue ?? 0,
+      usdAmount: d.usdAmount ?? 0,
       date: d.createdAt,
       status: d.status.toLowerCase(),
       address: d.depositAddress,
       type: 'deposit',
+      typeIcon: 'bitcoin-icons:receive-filled'
     }))
 
-    // Fetch withdrawals
-    const withdrawalsResponse = await getUserWithdrawals()
-    if (withdrawalsResponse.status !== 'success') throw new Error(withdrawalsResponse.message || 'Failed to fetch withdrawals')
-
-    const withdrawals: TransactionUI[] = withdrawalsResponse.data.map((w: any) => ({
+    const withdrawalsResp = await getUserWithdrawals()
+    if (withdrawalsResp.status !== 'success') throw new Error(withdrawalsResp.message || 'Failed to fetch withdrawals')
+    const withdrawals: TransactionUI[] = withdrawalsResp.data.map(w => ({
       id: w.id,
       amount: w.amount,
       token: w.token,
-      usdAmount: w.usdValue ?? 0,
+      usdAmount: w.usdAmount ?? 0,
       date: w.createdAt,
       status: w.status.toLowerCase(),
       address: w.destinationAddress,
       type: 'withdrawal',
+      typeIcon: 'bitcoin-icons:send-filled'
     }))
 
-    // Merge and sort by date descending
-    history.value = [...deposits, ...withdrawals].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    const invoicesResp = await getUserInvoices()
+    if (invoicesResp.status !== 'success') throw new Error(invoicesResp.message || 'Failed to fetch invoices')
+    const invoices: TransactionUI[] = invoicesResp.data.map(inv => ({
+      id: inv.publicId,
+      amount: inv.amount,
+      token: inv.tokenSymbol,
+      usdAmount: inv.usdAmount ?? 0,
+      date: inv.createdAt,
+      status: inv.status.toLowerCase(),
+      address: inv.publicId,
+      type: 'invoice',
+      typeIcon: 'material-symbols:invoice-outline'
+    }))
+
+    const checksResp = await getUserChecks()
+    if (checksResp.status !== 'success') throw new Error(checksResp.message || 'Failed to fetch checks')
+    const checks: TransactionUI[] = checksResp.data.map(ch => ({
+      id: ch.publicId,
+      amount: ch.amount,
+      token: ch.tokenSymbol,
+      usdAmount: ch.usdAmount ?? 0,
+      date: ch.createdAt,
+      status: ch.status.toLowerCase(),
+      address: ch.publicId,
+      type: 'check',
+      typeIcon: 'material-symbols:receipt-long-outline'
+    }))
+
+    history.value = [...deposits, ...withdrawals, ...invoices, ...checks]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+
   } catch (err: any) {
     console.error('Transaction fetch error:', err)
     error.value = err.message || 'Error fetching transaction history'
@@ -156,9 +170,7 @@ async function fetchHistory() {
   }
 }
 
-onMounted(() => {
-  fetchHistory()
-})
+onMounted(fetchHistory)
 </script>
 
 <style scoped>
