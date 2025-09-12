@@ -18,9 +18,9 @@
       </section>
   
       <!-- Coin List -->
-      <section class="flex flex-col w-full overflow-y-auto max-h-[400px]">
+      <section class="flex flex-col w-full overflow-y-auto">
         <div
-          v-for="token in tokens"
+          v-for="token in filteredAssets"
           :key="token.symbol"
           class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
           @click="selectToken(token)"
@@ -28,19 +28,14 @@
           <img :src="token.imageDataUrl" alt="token" class="w-10 h-10 rounded-full" />
   
           <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
-            <div>
+            <div class="flex flex-col">
               <p class="font-semibold">{{ token.symbol }}</p>
-              <p class="text-gray-400 text-[0.8rem]">{{ token.name }}</p>
+              <p class="text-gray-400 text-sm">{{ token.name }}</p>
             </div>
-            <svg
-              class="w-5 h-5 text-gray-500"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+            <div class="flex flex-col items-end">
+              <p class="font-semibold">{{ balances?.[token.symbol] || 0 }} {{ token.symbol }}</p>
+              <p class="text-gray-400 text-sm">${{ formatTwoDigits((balances?.[token.symbol] || 0) * token.price) }}</p>
+            </div>
           </div>
         </div>
       </section>
@@ -110,27 +105,50 @@
   const tokens = ref<Token[]>([])
 
 
-  onMounted(async () => {
-    try {
-      await issueJwt()
-  
-      const balanceRes = await getBalances()
-      balances.value = balanceRes.data?.available || {}
-  
-      const allTokens = await getAllTokens()
-      const uniqueTokens = allTokens.reduce((acc, current) => {
-        const exists = acc.find(token => token.symbol === current.symbol)
-        if (!exists) {
-          acc.push(current)
-        }
-        return acc
-      }, [])
-      
-      tokens.value = uniqueTokens
-    } catch (error) {
-      console.error('Failed to fetch data:', error)
+onMounted(async () => {
+  try {
+    await issueJwt()
+
+    const balanceRes = await getBalances()
+    balances.value = balanceRes.data?.available || {}
+
+    const allTokens = await getAllTokens()
+    tokens.value = allTokens || []  // no need for manual deduplication
+  } catch (error) {
+    console.error('Failed to fetch data:', error)
+  }
+})
+
+const filteredAssets = computed(() => {
+  if (!tokens.value) return []
+
+  // Deduplicate by symbol, merge balances + metadata
+  const uniqueTokens = tokens.value.reduce((acc, token) => {
+    if (!acc.has(token.symbol)) {
+      acc.set(token.symbol, {
+        ...token,
+        available: balances.value[token.symbol] || 0,
+        price: token.price || 0,
+        icon: token.imageDataUrl || '',
+        changePrice: token.changePrice || 0
+      })
     }
-  })
+    return acc
+  }, new Map())
+
+  let filtered = Array.from(uniqueTokens.values())
+
+  filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
+
+  return filtered
+})
+
+  const formatTwoDigits = (num: number) => {
+  return num.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
   
   interface Asset {
     symbol: string

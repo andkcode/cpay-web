@@ -31,11 +31,11 @@
             class="w-10 h-10 rounded-full"
           />
 
-          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
+          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
             <div>
                 <div>
                     <p class="font-semibold">{{ chain.name }}</p>
-                    <p class="text-gray-400 text-[0.8rem]">{{ chain.fullName }}</p>
+                    <p class="text-gray-400 text-[0.8rem]">{{ chain.name }}</p>
                 </div>              
                 <div class="flex flex-col gap-1">
                 <p class="text-gray-400 text-[0.8rem]">
