@@ -25,9 +25,9 @@
               <span class="text-sm text-gray-400">${{ formatTwoDigits(asset.price) }}</span>
               <span 
               :class="{
-                'text-green-500': asset.changePrice > 0.00,
-                'text-red-500': asset.changePrice < 0.00,
-                'text-gray-400': Number(formatTwoDigits(asset.changePrice)) === 0.00
+                'text-green-500': Number(asset.changePrice.toFixed(2)) > 0.00,
+                'text-red-500': Number(asset.changePrice.toFixed(2)) < 0.00,
+                'text-gray-400': Number(formatTwoDigits(asset.changePrice.toFixed(2))) === 0.00
               }"
               class="text-sm"
             >
@@ -82,10 +82,12 @@ onMounted(async () => {
 );
 
 const formatPrice = (price: number) => {
-  const priceNumber = formatTwoDigits(price);
-  if (price > 0) return "+" + priceNumber;
-  return priceNumber; // 0 or negative will be displayed without +
-}
+  const rounded = Number(price.toFixed(2));
+  const priceNumber = formatTwoDigits(rounded);
+
+  if (rounded > 0) return "+" + priceNumber;
+  return priceNumber;
+};
 
 const formatTwoDigits = (num: number) => {
   return num.toLocaleString('en-US', {
@@ -119,14 +121,16 @@ const filteredAssets = computed(() => {
   }, new Map())
 
   // Convert Map back to array
-  const filtered = Array.from(uniqueTokens.values())
+  let filtered = Array.from(uniqueTokens.values())
 
   if (showSmallBalances.value) {
-    return filtered.filter(token => {
+    filtered = filtered.filter(token => {
       const valueInUsd = token.available * token.price
       return valueInUsd >= 1
     })
   }
+
+  filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
 
   return filtered
 })
