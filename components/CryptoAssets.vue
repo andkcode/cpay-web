@@ -1,14 +1,14 @@
 <template>
   <section class="w-full mt-6">
     <div class="flex flex-row justify-between items-center">
-      <h2 class="text-base font-bold mb-4 text-gray-300">ASSETS</h2>
+      <h2 class="text-base font-bold mb-2 text-gray-300">ASSETS</h2>
       <BalanceButton
         :show="showSmallBalances"
         @toggle="showSmallBalances = !showSmallBalances"
       />
     </div>
 
-    <ul class="space-y-4">
+    <ul class="space-y-0">
       <li
         v-for="asset in filteredAssets"
         :key="asset.symbol"
@@ -25,9 +25,9 @@
               <span class="text-sm text-gray-400">${{ formatTwoDigits(asset.price) }}</span>
               <span 
               :class="{
-                'text-green-500': asset.changePrice > 0,
-                'text-red-500': asset.changePrice < 0,
-                'text-gray-400': Number(formatTwoDigits(asset.changePrice)) === 0
+                'text-green-500': asset.changePrice > 0.00,
+                'text-red-500': asset.changePrice < 0.00,
+                'text-gray-400': Number(formatTwoDigits(asset.changePrice)) === 0.00
               }"
               class="text-sm"
             >
@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, props } from 'vue'
+import { ref, computed, defineProps } from 'vue'
 import BalanceButton from './BalanceButton.vue'
 import { useTokenApi } from "../composables/useTokenApi"
 import { useBalanceApi } from "~/composables/useBalanceApi"
