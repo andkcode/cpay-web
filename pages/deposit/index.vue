@@ -20,7 +20,7 @@
       <!-- Coin List -->
       <section class="flex flex-col w-full overflow-y-auto">
         <div
-          v-for="token in tokens"
+          v-for="token in filteredTokens"
           :key="token.symbol"
           class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
           @click="handleTokenSelect(token)"
@@ -124,14 +124,14 @@
   }
   
   // Filter tokens by search
-  const filteredTokens = computed(() => {
-    if (!search.value) return availableTokens.value;
-    return availableTokens.value.filter(
-      (t) =>
-        t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
-        t.name.toLowerCase().includes(search.value.toLowerCase())
-    );
-  });
+const filteredTokens = computed(() => {
+  if (!search.value) return tokens.value;
+  return tokens.value.filter(
+    (t) =>
+      t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
+      t.name.toLowerCase().includes(search.value.toLowerCase())
+  );
+});
   
   
   const selectToken = async (token) => {

@@ -138,6 +138,13 @@ const filteredAssets = computed(() => {
 
   let filtered = Array.from(uniqueTokens.values())
 
+  if(search.value) {
+    const query = search.value.toLowerCase()
+    filtered = filtered.filter(
+      t => t.symbol.toLowerCase().includes(query) || t.name.toLowerCase().includes(query)
+    )
+  }
+
   filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
 
   return filtered
