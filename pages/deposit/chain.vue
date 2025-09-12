@@ -1,7 +1,7 @@
 <template>
     <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
       <!-- Header -->
-      <!-- <BackButton/> -->
+      <BackButton/>
 
       <section class="flex flex-col items-center w-full mb-4">
         <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">CHOOSE NETWORK</h2>

@@ -1,5 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
+    <back-button/>
     <section class="flex flex-col items-center justify-center text-center w-full">
       <h2 class="text-base font-bold self-start text-[#8b8b8b] pb-4">TRANSACTION HISTORY</h2>
     </section>

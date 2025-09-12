@@ -1,6 +1,8 @@
 <template>
   <div class="flex flex-col mx-auto justify-center items-center">
     <!-- Top balance -->
+    <back-button/>
+
     <section class="flex flex-col items-center justify-center w-full my-6">
       <div class="text-3xl font-bold flex items-center justify-center">
         <UIcon name="pepicons-pop:dollar" class="text-gray-300" />
