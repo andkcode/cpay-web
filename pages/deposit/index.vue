@@ -27,7 +27,7 @@
         >
         <img :src="token.imageDataUrl" alt="" class="w-10 h-10 rounded-full" />
   
-          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
+          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
             <div>
               <p class="font-semibold">{{ token.symbol }}</p>
               <p class="text-gray-400 text-[0.8rem]">{{ token.name }}</p>

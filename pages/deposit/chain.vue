@@ -5,6 +5,7 @@
 
       <section class="flex flex-col items-center w-full mb-4">
         <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">CHOOSE NETWORK</h2>
+
         <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
           <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
           <input
@@ -17,7 +18,7 @@
       </section>
   
       <!-- Chain List -->
-      <section class="flex flex-col w-full overflow-y-auto ">
+      <section class="flex flex-col w-full overflow-y-auto">
         <div
           v-for="chain in filteredChains"
           :key="chain.id"
@@ -31,16 +32,10 @@
             class="w-10 h-10 rounded-full"
           />
 
-          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
+          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
             <div>
-                <div>
-                <p class="font-semibold">{{ chain.name }}</p>
-                <p class="text-gray-400 text-[0.8rem]">{{ chain.fullName }}</p>
-                </div>
-              <div class="flex flex-col gap-1">
-                <p class="text-gray-400 text-[0.8rem]">
-                </p>
-              </div>
+              <p class="font-semibold">{{ chain.name }}</p>
+              <p class="text-gray-400 text-[0.8rem]">{{ chain.name }}</p>
             </div>
             <svg
               class="w-5 h-5 text-gray-500"
@@ -54,7 +49,7 @@
           </div>
         </div>
       </section>
-    </div>
+      </div>
   </template>
   
   <script setup lang="ts">
