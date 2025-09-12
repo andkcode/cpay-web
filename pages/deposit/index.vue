@@ -68,10 +68,8 @@
   <script setup lang="ts">
   import { ref, onMounted } from 'vue'
   import { useRouter } from 'vue-router'
-  // ...existing imports...
   
   const router = useRouter()
-  // ...existing refs and code.
   const tokens = ref([])
   const selectedToken = ref(null)
   const depositAddress = ref('')
@@ -98,14 +96,11 @@
   // Fetch tokens on mount
   onMounted(async () => {
     try {
-      // 1️⃣ Issue JWT
       await issueJwt()
   
-      // 2️⃣ Fetch balances
       const balanceRes = await getBalances()
       balances.value = balanceRes.data?.available || {}
   
-      // 3️⃣ Fetch tokens and remove duplicates
       const allTokens = await getAllTokens()
       const uniqueTokens = allTokens.reduce((acc, current) => {
         const exists = acc.find(token => token.symbol === current.symbol)
@@ -129,14 +124,14 @@
   }
   
   // Filter tokens by search
-  const filteredTokens = computed(() => {
-    if (!search.value) return availableTokens.value;
-    return availableTokens.value.filter(
-      (t) =>
-        t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
-        t.name.toLowerCase().includes(search.value.toLowerCase())
-    );
-  });
+  // const filteredTokens = computed(() => {
+  //   if (!search.value) return availableTokens.value;
+  //   return availableTokens.value.filter(
+  //     (t) =>
+  //       t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
+  //       t.name.toLowerCase().includes(search.value.toLowerCase())
+  //   );
+  // });
   
   
   const selectToken = async (token) => {

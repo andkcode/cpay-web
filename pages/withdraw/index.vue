@@ -20,14 +20,14 @@
       <!-- Coin List -->
       <section class="flex flex-col w-full overflow-y-auto max-h-[400px]">
         <div
-          v-for="token in filteredTokens"
+          v-for="token in tokens"
           :key="token.symbol"
           class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
           @click="selectToken(token)"
         >
-          <img :src="token.icon" alt="" class="w-10 h-10 rounded-full" />
+          <img :src="token.imageDataUrl" alt="token" class="w-10 h-10 rounded-full" />
   
-          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-4">
+          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
             <div>
               <p class="font-semibold">{{ token.symbol }}</p>
               <p class="text-gray-400 text-[0.8rem]">{{ token.name }}</p>
@@ -100,7 +100,6 @@
   const errorMessage = ref('');
   const successMessage = ref('');
   
-  // Initialize availableTokens as ref to avoid undefined errors
   const availableTokens = ref<Token[]>([]);
   
   const { createWithdrawal } = useWithdrawalApi();
@@ -109,40 +108,27 @@
   const { getBalances } = useBalanceApi()
   const balances = ref(null)
   const tokens = ref<Token[]>([])
-  // Fetch tokens on mount
+
+
   onMounted(async () => {
-    // 1️⃣ Issue JWT
-    await issueJwt()
+    try {
+      await issueJwt()
   
-    // 2️⃣ Fetch balances
-    const balanceRes = await getBalances()
-    balances.value = balanceRes.data?.available || {}
+      const balanceRes = await getBalances()
+      balances.value = balanceRes.data?.available || {}
   
-    // 3️⃣ Fetch tokens
-    tokens.value = await getAllTokens()
-    availableTokens.value = Object.entries(balances.value).map(([symbol, available]) => {
-      const token = tokens.value.find(t => t.symbol === symbol)
-      return {
-        symbol,
-        available,
-        locked: 0,
-        icon: token?.imageDataUrl || '',
-        withdrawalFee: token?.withdrawalFee || 0,
-        minWithdrawal: token?.minWithdrawal || 0,
-        decimals: token?.decimals || 18
-      }
-    })
-  })
-  
-  // Add validation for withdrawal amount
-  watch(withdrawAmount, (newAmount) => {
-    if (!selectedToken.value) return
-  
-    const amount = parseFloat(newAmount)
-    if (amount < selectedToken.value.minWithdrawal) {
-      errorMessage.value = `Minimum withdrawal amount is ${selectedToken.value.minWithdrawal} ${selectedToken.value.symbol}`
-    } else {
-      errorMessage.value = ''
+      const allTokens = await getAllTokens()
+      const uniqueTokens = allTokens.reduce((acc, current) => {
+        const exists = acc.find(token => token.symbol === current.symbol)
+        if (!exists) {
+          acc.push(current)
+        }
+        return acc
+      }, [])
+      
+      tokens.value = uniqueTokens
+    } catch (error) {
+      console.error('Failed to fetch data:', error)
     }
   })
   
@@ -154,14 +140,14 @@
   }
   
   // Filter tokens by search
-  const filteredTokens = computed(() => {
-    if (!search.value) return availableTokens.value;
-    return availableTokens.value.filter(
-      (t) =>
-        t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
-        t.name.toLowerCase().includes(search.value.toLowerCase())
-    );
-  });
+  // const filteredTokens = computed(() => {
+  //   if (!search.value) return availableTokens.value;
+  //   return availableTokens.value.filter(
+  //     (t) =>
+  //       t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
+  //       t.name.toLowerCase().includes(search.value.toLowerCase())
+  //   );
+  // });
   
   // Select token and navigate to chain selection
   async function selectToken(token: Token) {
@@ -171,34 +157,6 @@
     })
   }
   
-  // Reset fields when token changes
-  watch(selectedToken, () => {
-    selectedChain.value = null;
-    withdrawAmount.value = '';
-    toAddress.value = '';
-    errorMessage.value = '';
-    successMessage.value = '';
-  });
-  
-  // Submit withdrawal
-  async function submitWithdrawal() {
-    if (!selectedToken.value || !selectedChain.value) return;
-  
-    const res = await createWithdrawal(
-      selectedToken.value.symbol,
-      selectedChain.value,
-      withdrawAmount.value,
-      toAddress.value
-    );
-  
-    if (res.status === 'success') {
-      successMessage.value = 'Withdrawal submitted successfully!';
-      errorMessage.value = '';
-    } else {
-      errorMessage.value = res.message || 'Withdrawal failed';
-      successMessage.value = '';
-    }
-  }
   </script>
   
   <style scoped>
