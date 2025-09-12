@@ -83,10 +83,10 @@ onMounted(async () => {
 
 const formatPrice = (price: number) => {
   const rounded = Number(price.toFixed(2));
-  const priceNumber = formatTwoDigits(rounded);
 
-  if (rounded > 0) return "+" + priceNumber;
-  return priceNumber;
+  if (rounded > 0) return "+" + rounded.toFixed(2);
+  if (rounded < 0) return rounded.toFixed(2); // preserves minus
+  return "0.00";
 };
 
 const formatTwoDigits = (num: number) => {
