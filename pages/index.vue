@@ -2,7 +2,7 @@
   <div class="flex flex-col mx-auto justify-center items-center">
     <!-- Top balance -->
     <section class="flex flex-col items-center justify-center w-full my-6">
-      <div class="balance flex items-center justify-center">
+      <div class="text-3xl font-bold flex items-center justify-center">
         <UIcon name="pepicons-pop:dollar" class="text-gray-300" />
         <h1>
           {{ showBalance ? totalBalanceUsd.toFixed(2) : hidedBalance }}
