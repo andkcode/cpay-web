@@ -70,7 +70,7 @@ const balances = ref(true)
 
 const hidedBalance = '•••'
 
-onMounted(async () =>{
+onMounted(async () => {
   tokens.value = await getAllTokens()
   const balancesResp = await getBalances()
   balances.value = balancesResp.data?.available || {}

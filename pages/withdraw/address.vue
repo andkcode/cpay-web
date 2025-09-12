@@ -1,57 +1,94 @@
 <template>
-  <div class="flex flex-col mx-auto items-center justify-center w-full max-w-md p-4">
+  <div class="flex flex-col items-center justify-center mt-4 w-full">
     <!-- <BackButton /> -->
 
-    <section class="w-full p-4 rounded-lg flex flex-col gap-4">
+    <section class="w-full rounded-lg flex flex-col space-y-4">
       <!-- Header -->
-      <div class="border-b border-gray-700 pb-4">
-        <h3 class="text-white font-bold">Withdraw {{ token }}</h3>
-        <p class="text-gray-400 text-sm mt-1">Chain: {{ chain }}</p>
-      </div>
+      <UButton class="flex bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent px-0 py-0 text-white flex-row items-center justify-between w-full" to="/withdraw">
+        <div class="flex flex-row items-start justify-center">
+            <img :src="tokenImage" :alt="tokenImage" class="w-10 rounded-full h-10 mr-4"/>
+          <div class="flex flex-col space-y-0.5 items-start justify-center">
+            <h3 class="text-white font-bold">{{ name }} ({{ token }})</h3>
+            <p class="text-blue-600 text-sm justify-center flex items-center">Change asset<UIcon name="mingcute:right-line" /></p>
+          </div>
+        </div>
+        <div class="flex flex-col space-y-0.5 items-end justify-center">
+          <p>{{ balance }} {{ token }} </p>
+          <p class="text-gray-400">  ${{ formatTwoDigits(balance * tokenPrice) }}</p>
+        </div>
+      </UButton>
 
-      <!-- Balance Info -->
-      <div class="flex justify-between text-sm">
-        <span class="text-gray-400">Available Balance:</span>
-        <span class="text-white">{{ balance }} {{ token }}</span>
-      </div>
+      <UButton class="flex px-0 py-0 bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent text-white flex-row items-center justify-between w-full" :to="`/withdraw/chain?token=${token}`">
+        <div class="flex flex-row items-center justify-center">
+            <img :src="chainImage" :alt="chainImage" class="w-10 rounded-full h-10 mr-4"/>
+          <div class="flex flex-col space-y-0.5 items-start justify-center">
+            <h3 class="text-white font-bold">{{ chain }}</h3>
+            <p class="text-blue-600 text-sm justify-center flex items-center">Change network<UIcon name="mingcute:right-line" /></p>
+          </div>
+        </div>
+        <div class="flex flex-col space-y-0.5 items-end justify-center">
+          <p>{{ withdrawalFee }} {{ token }} </p>
+          <p class="text-gray-400">Fee</p>
+        </div>
+      </UButton>
 
-      <!-- Amount Input -->
-      <div class="flex flex-col gap-1">
-        <input
-          v-model="withdrawAmount"
-          type="text"
-          placeholder="Amount to withdraw"
-          class="w-full p-3 rounded border-b border-gray-600 text-white"
-          :class="{ 'border-red-500': amountError }"
-          @input="validateAmount"
-        />
-        <p v-if="amountError" class="text-red-500 text-xs">{{ amountError }}</p>
-      </div>
-
-      <!-- Address Input -->
-      <div class="flex flex-col gap-1">
+      <div class="space-y-6 mt-2 mb-2">
+        <!-- Address input -->
         <input
           v-model="toAddress"
           type="text"
-          placeholder="Destination address"
-          class="w-full p-3 rounded border-b border-gray-600 text-white"
+          placeholder="Address"
+          class="w-full p-2.5 rounded-sm border border-gray-600 text-white"
         />
+
+        <!-- Amount input with button -->
+        <div class="relative w-full space-y-6">
+          <div class="relative w-full flex items-center justify-center">
+          <input
+            v-model="withdrawAmount"
+            type="text"
+            :placeholder="`Amount ${token}`"
+            class="w-full p-2.5 border rounded-sm border-gray-600 text-white"
+            :class="{ 'border-red-500': amountError }"
+            @input="validateAmount"
+          />
+          <!-- Max Button inside input -->
+          <UButton
+            type="button"
+            @click="withdrawAmount = balance.toString()"
+            class="absolute cursor-pointer right-2 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
+          >
+            Max
+          </UButton>
+          </div>
+          <input
+            v-model="toAddress"
+            v-if="toggleComment"
+            type="text"
+            placeholder="Address"
+            class="w-full p-2.5 rounded-sm border border-gray-600 text-white"
+          /> 
+        </div>
+        <!-- Error -->
+        <p v-if="amountError" class="text-red-500 text-xs">{{ amountError }}</p>
       </div>
 
-      <!-- Submit Button -->
-      <button
-        @click="submitWithdrawal"
-        class="w-full p-3 bg-blue-600 hover:bg-blue-700 rounded text-white font-bold transition-colors"
-        :disabled="!isValid"
-        :class="{ 'opacity-50 cursor-not-allowed': !isValid }"
-      >
-        Withdraw
-      </button>
+        <UButton @click="addComment" v-if="!toggleComment && chain === 'TON'" class="w-full cursor-pointer text-blue-600 bg-transparent hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transaparent text-sm rounded-sm">
+            + Add comment
+        </UButton>
 
       <!-- Messages -->
       <p v-if="errorMessage" class="text-red-500 text-sm">{{ errorMessage }}</p>
       <p v-if="successMessage" class="text-green-500 text-sm">{{ successMessage }}</p>
     </section>
+          <button
+        @click="submitWithdrawal"
+        class="bottom-2 w-[calc(100%-2rem)] fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+        :disabled="!isValid"
+        :class="{ 'opacity-50 cursor-not-allowed': !isValid }"
+      >
+        Withdraw
+      </button>
   </div>
 </template>
 
@@ -65,20 +102,32 @@ import { useBalanceApi } from '~/composables/useBalanceApi'
 const route = useRoute()
 const router = useRouter()
 const { createWithdrawal } = useWithdrawalApi()
-const { getAllTokens } = useTokenApi()
+const { getAllTokens, getChainsForToken } = useTokenApi()
 const { getBalances } = useBalanceApi()
 
 
 const token = ref('')
+const name = ref('')
+const tokenPrice = ref(0)
 const chain = ref('')
+const tokenImage = ref('')
+const chainImage = ref('')
 const withdrawAmount = ref('')
 const minWithdrawal = ref(0)
 const withdrawalFee = ref(0)
 const toAddress = ref('')
+const toggleComment = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 const balance = ref(0)
 const amountError = ref('')
+
+const formatTwoDigits = (num: number) => {
+  return num.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
 
 // Validation computed property
 const isValid = computed(() => {
@@ -110,30 +159,57 @@ const validateAmount = () => {
   amountError.value = ''
 }
 
+const addComment = () => {
+  toggleComment.value = !toggleComment.value
+}
+
 onMounted(async () => {
   token.value = route.query.token as string
   chain.value = route.query.chain as string
 
-    if (!token.value || !chain.value) {
+  if (!token.value || !chain.value) {
     router.push('/withdraw')
     return
   }
 
   try {
-    // Fetch all tokens to get the image
+    // --- 1. Load token data (price included) ---
     const tokens = await getAllTokens()
     const tokenData = tokens.find(t => t.symbol === token.value)
 
     if (tokenData) {
-      withdrawalFee.value = tokenData.withdrawalFee || 0
-      minWithdrawal.value = tokenData.minWithdrawal || 0
+      // ✅ Set token price from API
+      tokenPrice.value = tokenData.price || 0
+
+      if (tokenData?.imageBase64 && tokenData?.imageType) {
+        tokenImage.value = `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
+      } else {
+        tokenImage.value = tokenData?.imageDataUrl || ''
+      }
+
+      withdrawalFee.value = tokenData?.withdrawalFee || 0
+      minWithdrawal.value = tokenData?.minWithdrawal || 0
+      name.value = tokenData?.name || ''
     }
 
-    // Fetch balances
+    // --- 2. Load chain image ---
+    const chains = await getChainsForToken(token.value)
+    if (chains?.status === 'success' && Array.isArray(chains.data)) {
+      const selectedChain = chains.data.find(
+        c => c.symbol === chain.value || c.name === chain.value || c.id.toString() === chain.value
+      )
+      if (selectedChain) {
+        chain.value = selectedChain.name
+        if (selectedChain.imageBase64 && selectedChain.imageType) {
+          chainImage.value = `data:${selectedChain.imageType};base64,${selectedChain.imageBase64}`
+        }
+      }
+    }
+
+    // --- 3. Balances ---
     const balanceRes = await getBalances()
     if (balanceRes.status === 'success') {
       balance.value = balanceRes.data.available[token.value] || 0
-      // Example: set fee and minWithdraw (replace with actual API if available)
     } else {
       errorMessage.value = 'Failed to fetch balances'
     }
@@ -141,15 +217,12 @@ onMounted(async () => {
     errorMessage.value = 'Failed to fetch data'
   }
 
-    if(balance.value < minWithdrawal.value + withdrawalFee.value){
+  if (balance.value < minWithdrawal.value + withdrawalFee.value) {
     router.push({
       path: '/withdraw/not-enough-balance',
-      query: {
-        token: token.value,
-        chain: chain.value
-        }
-      })
-    }
+      query: { token: token.value, chain: chain.value }
+    })
+  }
 })
 
 async function submitWithdrawal() {
