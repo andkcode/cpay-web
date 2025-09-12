@@ -18,7 +18,7 @@
         <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-4 rounded-full"/>
 
         <!-- Right -->
-        <div class="flex flex-1 items-center justify-between border-b border-[#313131] py-2">
+        <div class="flex flex-1 items-center justify-between border-b border-[#313131] py-3">
           <div>
             <p class="font-semibold">{{ asset.name }}</p>
             <div class="flex flex-row items-center gap-2">
