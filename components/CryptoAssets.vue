@@ -42,7 +42,7 @@
               {{ showBalance ? asset.symbol : "" }}
             </p>
             <p class="text-sm text-gray-400">
-              ${{ formatTwoDigits(asset.available * asset.price) }}
+              {{ showBalance ? "$" + formatTwoDigits(asset.available * asset.price) : hidedBalance }}
             </p>
           </div>
         </div>
@@ -52,12 +52,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, props } from 'vue'
 import BalanceButton from './BalanceButton.vue'
 import { useTokenApi } from "../composables/useTokenApi"
 import { useBalanceApi } from "~/composables/useBalanceApi"
 
 // Add interface for Token type
+
+const props = defineProps<{
+  showBalance: boolean
+}>()
 
 const { getAllTokens } = useTokenApi()
 const { getBalances } = useBalanceApi()
@@ -65,10 +69,9 @@ const { getBalances } = useBalanceApi()
 const tokens = ref(null)
 
 const showSmallBalances = ref(false)
-const showBalance = ref(true)
+const hidedBalance = "•••"
 const balances = ref(true)
 
-const hidedBalance = '•••'
 
 onMounted(async () => {
   tokens.value = await getAllTokens()

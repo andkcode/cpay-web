@@ -55,7 +55,6 @@
     <!-- Asset list -->
     <CryptoAssets
       :showBalance="showBalance"
-      :hidedBalance="hidedBalance"
     />
   </div>
 </template>
