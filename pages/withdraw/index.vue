@@ -82,7 +82,8 @@
   
   <script setup lang="ts">
   import { ref, computed, onMounted, watch } from 'vue';
-  import { useWithdrawalApi, Token } from '~/composables/useWithdrawalApi';
+  import { useWithdrawalApi } from '~/composables/useWithdrawalApi';
+  import type { Token } from '~/composables/useTokenApi'
   import { useRouter } from 'vue-router';
   
   const router = useRouter();

@@ -35,11 +35,14 @@
                 <h1 class="text-[0.8rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
               </div>
               <div class="flex flex-col items-center justify-center">
-                <h1 
-                  class="font-bold text-sm" 
-                  :class="tx.type === 'deposit' || tx.type === 'invoice' || tx.type === 'check' ? 'text-green-500' : 'text-white'"
-                  v-html="(tx.type === 'withdrawal' ? '-' : '+') + tx.amount + ' ' + tx.token"
-                />
+                <h1
+                  class="font-bold text-sm"
+                  :class="[
+                    (tx.type === 'deposit' || tx.type === 'invoice' || tx.type === 'check') ? 'text-green-500' : 'text-white'
+                  ]"
+                >
+                  {{ (tx.type === 'withdrawal' ? '-' : '+') + tx.amount + ' ' + tx.token }}
+                </h1>
               </div>
             </div>
           </UButton>
