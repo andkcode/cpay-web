@@ -38,6 +38,14 @@ export default defineNuxtConfig({
                 connect-src 'self' https:;
               `.replace(/\s+/g, ' ').trim()
         }
+      ],
+      script: [
+        {
+          src: 'https://telegram.org/js/telegram-web-app.js',
+          defer: true,
+          crossorigin: 'anonymous',
+          nonce: 'telegram-web-app' // Optional: add if you want to use nonces
+        }
       ]
     },
   },
@@ -68,6 +76,30 @@ export default defineNuxtConfig({
       contentSecurityPolicy: {
         'default-src': ["'self'"],
         'img-src': ["'self'", 'https:', 'https://posterjack.ca', 'https://picsum.photos', 'https://www.rapid7.com'],
+        'script-src': [
+          "'self'",
+          "'unsafe-inline'",
+          "'unsafe-eval'",
+          "https://telegram.org",
+          "'strict-dynamic'",
+          // Add your existing SHA hashes
+          "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
+          "'sha256-U7Ck5OOpn2fKAHIExiQ2/mUvRedZlnQvl+e+w1Nly4w='",
+          "'sha256-b8qZf/iQ/9JAlpcskaHU/0myEMDVCVyxhEhh47brXgo='",
+          "'sha256-xNlbub9bMRDeKFcl/FY44xnYqsJ487WsoPkVD3bQSmA='",
+          "'sha384-yD/yGBkRU5rzbi3r3UCMKughqmXxmFyucAL+DdkkUAdi4k0MAPYFZH42ak4Tlq/U'",
+          "'sha384-J7z54U7Jw2KEmnZ/Crk2VWlvpXmQWwEOW4tdPAlZXxsFc5CeyYoq+e1trr8fc2B/'",
+          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='"
+        ],
+        'script-src-elem': [
+          "'self'",
+          "'unsafe-inline'",
+          "https://telegram.org",
+          "'strict-dynamic'"
+        ],
+        'style-src': ["'self'", "'unsafe-inline'"],
+        'img-src': ["'self'", "data:", "https:"],
+        'connect-src': ["'self'", "https:"]
       }
     }
   },
@@ -83,8 +115,6 @@ export default defineNuxtConfig({
       { code: 'fr', language: 'fr-FR' }
     ],
     defaultLocale: 'en',
-  },
-  security: {
   },
   cron: {
     jobs: [
