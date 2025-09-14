@@ -49,6 +49,7 @@ export function useAuthApi() {
 
     const user = webApp.value?.initDataUnsafe?.user
     if (!user) {
+      console.log("No Telegram user data found in WebApp initData")
       return null
     }
 
@@ -59,6 +60,7 @@ export function useAuthApi() {
       username: user.username,
       language_code: user.language_code,
     }
+    console.log('Detected Telegram user:', telegramUser.value)
 
     return telegramUser.value
   }

@@ -25,6 +25,20 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
       ],
+      meta: [
+        {
+          'http-equiv': 'Content-Security-Policy',
+          content: process.env.NODE_ENV === 'development' 
+            ? "default-src * 'unsafe-inline' 'unsafe-eval'"
+            : `
+                default-src 'self';
+                script-src 'self' https://telegram.org 'unsafe-inline' 'unsafe-eval';
+                style-src 'self' 'unsafe-inline';
+                img-src 'self' data: https:;
+                connect-src 'self' https:;
+              `.replace(/\s+/g, ' ').trim()
+        }
+      ]
     },
   },
   modules: [
