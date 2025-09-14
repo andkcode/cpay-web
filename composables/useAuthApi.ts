@@ -52,44 +52,27 @@ export function useAuthApi() {
   const issueJwt = async () => {
     const user = detectTelegramUser()
     if (!user) throw new Error('No Telegram user available')
-  
-    if (isTelegramWebApp()) {
-      // ✅ Telegram flow
+
+    try {
+      // Use initData from vue-tg webApp
       const res = await $fetch<BaseResponse<IssueResponse>>(
         `${config.public.apiBase}/auth/tg-jwt`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: { initData: window.Telegram.WebApp.initData },
+          body: { initData: initDataUnsafe }
         }
       )
+  
       if (res.success && res.data?.bearer) {
         jwt.value = res.data.bearer
         localStorage.setItem('jwt', res.data.bearer)
       }
       return res
-    } else {
-      // ✅ Fallback secure-jwt for local testing
-      const timestamp = Date.now()
-      console.log(config.public.botSecret)
-      const signature = await generateSignature(user.id, timestamp, config.public.botSecret)
   
-      const res = await $fetch<BaseResponse<IssueResponse>>(
-        `${config.public.apiBase}/auth/secure-jwt`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: {
-            telegramId: user.id,
-            timestamp,
-            signature,
-          },
-        }
-      )
-      jwt.value = res.data.bearer
-      localStorage.setItem('jwt', res.data.bearer)
-      
-      return res
+    } catch (error) {
+      console.error('Failed to issue JWT:', error)
+      throw error
     }
   }
   
