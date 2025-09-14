@@ -1,21 +1,21 @@
 <template>
   <section class="w-full mt-6">
     <div class="flex flex-row justify-between items-center">
-      <h2 class="text-base font-bold mb-2 text-gray-300">ASSETS</h2>
+      <h2 class="text-base font-bold  text-gray-300">ASSETS</h2>
       <BalanceButton
         :show="showSmallBalances"
         @toggle="showSmallBalances = !showSmallBalances"
       />
     </div>
 
-    <ul class="space-y-0">
+    <ul class="space-y-0 mt-3">
       <li
         v-for="asset in filteredAssets"
         :key="asset.symbol"
         class="flex items-center"
       >
         <!-- Left: Icon -->
-        <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-4 rounded-full"/>
+        <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-3 rounded-full"/>
 
         <!-- Right -->
         <div class="flex flex-1 items-center justify-between border-b border-[#313131] py-3">
