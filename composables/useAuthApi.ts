@@ -1,7 +1,5 @@
 import { ref } from 'vue'
 import { useRuntimeConfig } from '#app'
-const { useWebApp } = await import('vue-tg');
-const {initDataUnsafe} = useWebApp();
 
 interface IssueResponse {
   bearer: string
@@ -24,58 +22,73 @@ interface TelegramUser {
   is_premium?: boolean
 }
 
-
 export function useAuthApi() {
   const config = useRuntimeConfig()
   const jwt = ref<string | null>(null)
   const telegramUser = ref<TelegramUser | null>(null)
-
-  // ✅ Detect Telegram WebApp user
-  const detectTelegramUser = () => {
-
-    const id = initDataUnsafe.user?.id
-    const username = initDataUnsafe.user?.username;
-    const name = initDataUnsafe.user?.name;
   
-    // fallback for dev/local testing
-    telegramUser.value = {
-      id: id,
-      first_name: name,
-      last_name: 'User',
-      username: username,
-      language_code: 'en',
+  // Add ref for webApp
+  const webApp = ref<any>(null)
+
+  // Initialize webApp
+  const initWebApp = async () => {
+    try {
+      const { useWebApp } = await import('vue-tg')
+      webApp.value = useWebApp()
+      return true
+    } catch (error) {
+      console.error('Failed to initialize Telegram WebApp:', error)
+      return false
     }
+  }
+
+  const detectTelegramUser = async () => {
+    if (!webApp.value) {
+      await initWebApp()
+    }
+
+    const user = webApp.value?.initDataUnsafe?.user
+    if (!user) {
+      return null
+    }
+
+    telegramUser.value = {
+      id: user.id,
+      first_name: user.first_name,
+      last_name: user.last_name,
+      username: user.username,
+      language_code: user.language_code,
+    }
+
     return telegramUser.value
   }
-  
 
   const issueJwt = async () => {
-    const user = detectTelegramUser()
+    const user = await detectTelegramUser()
     if (!user) throw new Error('No Telegram user available')
 
     try {
-      // Use initData from vue-tg webApp
       const res = await $fetch<BaseResponse<IssueResponse>>(
         `${config.public.apiBase}/auth/tg-jwt`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: { initData: initDataUnsafe }
+          body: { initData: webApp.value?.initDataUnsafe }
         }
       )
-  
+
       if (res.success && res.data?.bearer) {
         jwt.value = res.data.bearer
         localStorage.setItem('jwt', res.data.bearer)
       }
       return res
-  
+
     } catch (error) {
       console.error('Failed to issue JWT:', error)
       throw error
     }
   }
-  
+
   const generateSignature = async (telegramId: number, timestamp: number, secret: string) => {
     const encoder = new TextEncoder()
     const key = await crypto.subtle.importKey(
@@ -95,8 +108,6 @@ export function useAuthApi() {
   
     return base64
   }
-  
-  
 
   // ✅ Get stored token
   const getToken = () => jwt.value || localStorage.getItem('jwt')
@@ -111,5 +122,12 @@ export function useAuthApi() {
     })
   }
 
-  return { issueJwt, getToken, fetchWithJwt, jwt, telegramUser, detectTelegramUser }
+  return { 
+    issueJwt, 
+    getToken, 
+    fetchWithJwt, 
+    jwt, 
+    telegramUser, 
+    detectTelegramUser 
+  }
 }
