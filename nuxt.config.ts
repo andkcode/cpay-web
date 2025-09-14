@@ -24,6 +24,10 @@ export default defineNuxtConfig({
     head: {
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
+        }
       ],
       meta: [
         {
@@ -89,7 +93,8 @@ export default defineNuxtConfig({
           "'sha256-xNlbub9bMRDeKFcl/FY44xnYqsJ487WsoPkVD3bQSmA='",
           "'sha384-yD/yGBkRU5rzbi3r3UCMKughqmXxmFyucAL+DdkkUAdi4k0MAPYFZH42ak4Tlq/U'",
           "'sha384-J7z54U7Jw2KEmnZ/Crk2VWlvpXmQWwEOW4tdPAlZXxsFc5CeyYoq+e1trr8fc2B/'",
-          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='"
+          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='",
+          "'sha256-oQCcPzyqVBIOQQEiApo2HoS8tKZ0fxVBT9iMyMU4D4Y='" // New hash for inline script
         ],
         'script-src-elem': [
           "'self'",
@@ -97,8 +102,23 @@ export default defineNuxtConfig({
           "https://telegram.org",
           "'strict-dynamic'"
         ],
-        'style-src': ["'self'", "'unsafe-inline'"],
-        'img-src': ["'self'", "data:", "https:"],
+        'style-src': [
+          "'self'",
+          "'unsafe-inline'",
+          "https://fonts.googleapis.com"
+        ],
+        'font-src': [
+          "'self'",
+          "https://fonts.gstatic.com"
+        ],
+        'img-src': [
+          "'self'",
+          "data:",
+          "https:",
+          "https://posterjack.ca",
+          "https://picsum.photos",
+          "https://www.rapid7.com"
+        ],
         'connect-src': ["'self'", "https:"]
       }
     }
