@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 import { useRuntimeConfig } from '#app'
+const { useWebApp } = await import('vue-tg');
+const {initDataUnsafe} = useWebApp();
 
 interface IssueResponse {
   bearer: string
@@ -22,11 +24,6 @@ interface TelegramUser {
   is_premium?: boolean
 }
 
-const isTelegramWebApp = () =>
-  typeof window !== 'undefined' &&
-  window.Telegram?.WebApp &&
-  Boolean(window.Telegram.WebApp.initData)
-
 
 export function useAuthApi() {
   const config = useRuntimeConfig()
@@ -35,18 +32,17 @@ export function useAuthApi() {
 
   // ✅ Detect Telegram WebApp user
   const detectTelegramUser = () => {
-    if (isTelegramWebApp()) {
-      const tg = window.Telegram.WebApp
-      telegramUser.value = tg.initDataUnsafe?.user || null
-      return telegramUser.value
-    }
+
+    const id = initDataUnsafe.user?.id
+    const username = initDataUnsafe.user?.username;
+    const name = initDataUnsafe.user?.name;
   
     // fallback for dev/local testing
     telegramUser.value = {
-      id: 549368505,
-      first_name: 'Dev',
+      id: id,
+      first_name: name,
       last_name: 'User',
-      username: 'dev_user',
+      username: username,
       language_code: 'en',
     }
     return telegramUser.value
