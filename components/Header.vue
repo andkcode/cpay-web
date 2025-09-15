@@ -39,8 +39,7 @@ const userInfo = ref<TelegramUser>({
 })
 
 // Default avatar if user has no photo
-const defaultAvatar = 'https://www.gravatar.com/avatar/?d=mp&s=64'
-
+const defaultAvatar = `https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&s=64`
 // Load Telegram user data on mount
 onMounted(() => {
   const tg = window.Telegram?.WebApp

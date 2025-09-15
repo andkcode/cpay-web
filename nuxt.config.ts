@@ -84,13 +84,21 @@ export default defineNuxtConfig({
           "'self'",
           "data:",
           "https:",
-          "https://api.iconify.design"
+          "https://api.iconify.design",
+          "https://www.gravatar.com",
+          "https://*.netlify.app"
         ]
       }
     }
   },
   image: {
-    domains: ['www.rapid7.com']
+    domains: [
+      'www.rapid7.com',
+      'www.gravatar.com'
+    ],
+    netlify: {
+      baseURL: process.env.NUXT_PUBLIC_SITE_URL
+    }
   },
   i18n: {
     bundle: {
