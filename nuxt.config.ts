@@ -53,7 +53,20 @@ export default defineNuxtConfig({
     headers: {
       contentSecurityPolicy: {
         'default-src': ["'self'"],
-        'img-src': ["'self'", 'https:', 'https://posterjack.ca', 'https://picsum.photos', 'https://www.rapid7.com'],
+        'connect-src': [
+          "'self'",
+          "https:",
+          "https://api.iconify.design",
+          "wss:",
+          "ws:"
+        ],
+        'img-src': [
+          "'self'", 
+          'https:', 
+          'https://posterjack.ca', 
+          'https://picsum.photos', 
+          'https://www.rapid7.com'
+        ],
         'script-src': [
           "'self'",
           "'unsafe-inline'",
