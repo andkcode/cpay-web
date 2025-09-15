@@ -9,6 +9,7 @@
         class="ml-[0.2rem]" 
         :src="userInfo.photoUrl || defaultAvatar"
         alt="User avatar"
+        loading="lazy"
       />
       
       <p class="text-sm font-semibold flex text-center px-2 mr-1">
@@ -39,7 +40,9 @@ const userInfo = ref<TelegramUser>({
 })
 
 // Default avatar if user has no photo
-const defaultAvatar = `https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&s=64`
+const defaultAvatar = 'https://www.gravatar.com/avatar/00000000000000000000000000000000' + 
+  `?d=mp&s=64`.replace('&', '%26')
+
 // Load Telegram user data on mount
 onMounted(() => {
   const tg = window.Telegram?.WebApp

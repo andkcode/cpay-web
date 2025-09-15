@@ -98,6 +98,14 @@ export default defineNuxtConfig({
     ],
     netlify: {
       baseURL: process.env.NUXT_PUBLIC_SITE_URL
+    },
+    providers: {
+      gravatar: {
+        provider: 'netlify',
+        options: {
+          baseURL: 'https://www.gravatar.com'
+        }
+      }
     }
   },
   i18n: {
