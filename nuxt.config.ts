@@ -62,6 +62,7 @@ export default defineNuxtConfig({
         ],
         'img-src': [
           "'self'", 
+          'data:', // Add this line to allow data URLs
           'https:', 
           'https://posterjack.ca', 
           'https://picsum.photos', 
