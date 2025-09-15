@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useRuntimeConfig } from '#app'
+import { $fetch } from 'ofetch' // Add this import
 
 interface IssueResponse {
   bearer: string
@@ -35,6 +36,13 @@ export function useAuthApi() {
     try {
       const { useWebApp } = await import('vue-tg')
       webApp.value = useWebApp()
+      
+      // Add check for successful initialization
+      if (!webApp.value?.initDataUnsafe) {
+        console.error('WebApp initialization failed - no initDataUnsafe')
+        return false
+      }
+      
       return true
     } catch (error) {
       console.error('Failed to initialize Telegram WebApp:', error)
@@ -70,14 +78,23 @@ export function useAuthApi() {
     if (!user) throw new Error('No Telegram user available')
 
     try {
+      // Log the API URL for debugging
+      console.log('Calling API:', config.public.apiBase)
+      
       const res = await $fetch<BaseResponse<IssueResponse>>(
         `${config.public.apiBase}/auth/tg-jwt`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            // Add accept header
+            'Accept': 'application/json'
+          },
           body: { initData: webApp.value?.initDataUnsafe }
         }
       )
+
+      console.log('API Response:', res) // Add response logging
 
       if (res.success && res.data?.bearer) {
         jwt.value = res.data.bearer
@@ -87,6 +104,10 @@ export function useAuthApi() {
 
     } catch (error) {
       console.error('Failed to issue JWT:', error)
+      // Add more detailed error logging
+      if (error.response) {
+        console.error('Error response:', await error.response.json())
+      }
       throw error
     }
   }
