@@ -24,12 +24,17 @@ export default defineNuxtConfig({
     head: {
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap'
+        }
       ],
       script: [
         {
           src: 'https://telegram.org/js/telegram-web-app.js',
           defer: true,
-          crossorigin: 'anonymous'
+          crossorigin: 'anonymous',
+          nonce: 'telegram-web-app'
         }
       ]
     },
@@ -73,7 +78,9 @@ export default defineNuxtConfig({
           "'sha256-tg0myQ6sUjLT8ddBhnnG+mfnp13lOxGERhtj01KzDK4='",
           "'sha384-gpFMHq23zeyAUj4wtPzLY7vGULkGcaYEpgGyVhYI+L1a/sejApxMhdeHeheyIbfN'",
           "'sha384-J7z54U7Jw2KEmnZ/Crk2VWlvpXmQWwEOW4tdPAlZXxsFc5CeyYoq+e1trr8fc2B/'",
-          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='"
+          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='",
+          "'sha256-E2Xke/qIo4kc18dwn0pPgtazWhZPBFPMDV8laBhpdi4='",
+          "'sha256-Ya0875G3nVMbVRSLvv8g++/lVnTSPEeTR6UTGkK32Sc='"
         ],
         'script-src-elem': [
           "'self'",
@@ -92,7 +99,20 @@ export default defineNuxtConfig({
           "https://*.netlify.app"
         ],
         'connect-src': ["'self'", "https:"],
-        'style-src': ["'self'", "'unsafe-inline'"]
+        'style-src': [
+          "'self'",
+          "'unsafe-inline'",
+          "https://fonts.googleapis.com"
+        ],
+        'style-src-elem': [
+          "'self'",
+          "'unsafe-inline'",
+          "https://fonts.googleapis.com"
+        ],
+        'font-src': [
+          "'self'",
+          "https://fonts.gstatic.com"
+        ]
       }
     }
   },
