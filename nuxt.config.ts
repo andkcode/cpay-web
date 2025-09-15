@@ -53,6 +53,13 @@ export default defineNuxtConfig({
     headers: {
       contentSecurityPolicy: {
         'default-src': ["'self'"],
+        'connect-src': [
+          "'self'",
+          "https:",
+          "https://api.iconify.design",
+          "wss:",
+          "ws:"
+        ],
         'script-src': [
           "'self'",
           "'unsafe-inline'",
@@ -72,6 +79,12 @@ export default defineNuxtConfig({
           "'unsafe-inline'",
           "https://telegram.org",
           "'nonce-telegram-web-app'"
+        ],
+        'img-src': [
+          "'self'",
+          "data:",
+          "https:",
+          "https://api.iconify.design"
         ]
       }
     }
