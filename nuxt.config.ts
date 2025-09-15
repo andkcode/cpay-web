@@ -49,15 +49,35 @@ export default defineNuxtConfig({
       autoprefixer: {},
     },
   },
-    security: {
+  security: {
     headers: {
       contentSecurityPolicy: {
         'default-src': ["'self'"],
         'img-src': ["'self'", 'https:', 'https://posterjack.ca', 'https://picsum.photos', 'https://www.rapid7.com'],
+        'script-src': [
+          "'self'",
+          "'unsafe-inline'",
+          "https://telegram.org",
+          "'nonce-telegram-web-app'",
+          // Include all existing hashes
+          "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
+          "'sha256-3XXqWxI9OTxtuDlp6lPd/HCl8h/55xBZ5KCDXGLEL1g='",
+          "'sha256-PNbOhyo/90mlOdTzddmadkebIRFEXmlBVQ7uPC8R1qk='",
+          "'sha256-vfmkgeJHzpIa0hOTii+o2j2q0uR9M3/uSBMEsFp8/e4='",
+          "'sha384-L2dM0xahHzJ5ZavRyNdGzc7lMTocwuY1skU7I4JVP9LW3faqcO8octouWYjrEpyF'",
+          "'sha384-J7z54U7Jw2KEmnZ/Crk2VWlvpXmQWwEOW4tdPAlZXxsFc5CeyYoq+e1trr8fc2B/'",
+          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='"
+        ],
+        'script-src-elem': [
+          "'self'",
+          "'unsafe-inline'",
+          "https://telegram.org",
+          "'nonce-telegram-web-app'"
+        ]
       }
     }
   },
-    image: {
+  image: {
     domains: ['www.rapid7.com']
   },
   i18n: {
@@ -69,8 +89,6 @@ export default defineNuxtConfig({
       { code: 'fr', language: 'fr-FR' }
     ],
     defaultLocale: 'en',
-  },
-  security: {
   },
   cron: {
     jobs: [
