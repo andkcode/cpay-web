@@ -12,7 +12,8 @@ export default defineNuxtConfig({
   vite: {
     server: {
       proxy: {
-        '/api/images/tokens/': 'https://cpay-api-4fyr.onrender.com/images/tokens/'
+        '/api/images/tokens/': 'https://cpay-api-4fyr.onrender.com/images/tokens/',
+        '/avatars/': 'https://cpay-api-4fyr.onrender.com/avatars/'
       },
       allowedHosts: [
       'holdem-rat-nyc-town.trycloudflare.com',
