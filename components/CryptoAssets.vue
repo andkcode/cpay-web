@@ -70,7 +70,7 @@ const tokens = ref(null)
 
 const showSmallBalances = ref(false)
 const hidedBalance = "•••"
-const balances = ref(true)
+const balances = ref<{ [key: string]: number }>({})
 
 
 onMounted(async () => {
@@ -129,8 +129,11 @@ const filteredAssets = computed(() => {
       return valueInUsd >= 1
     })
   }
-
-  filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
+  if(balances.value) {
+    filtered = filtered.filter(token => {
+      filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
+    })
+  }
 
   return filtered
 })
