@@ -18,7 +18,8 @@ export function useTelegramAvatar() {
 
 const buildAvatarUrl = () => {
   if (!user.value?.id) return '/default-avatar.png'
-  return `${config.public.apiBase.replace('/api/v1', '')}/avatars/${user.value.id}.png?sizePx=${size.value}`
+  const base = config.public.apiBase.replace('/api/v1', '')
+  return `${base}/avatars/${user.value.id}.png?sizePx=${size.value}`
 }
 
   const initFromWebApp = () => {
