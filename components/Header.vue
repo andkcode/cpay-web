@@ -5,7 +5,6 @@
       to="/usermenu"
     >
       <img
-        size="xs" 
         class="ml-[0.2rem]" 
         :src="avatarUrl"
         alt="User avatar"
