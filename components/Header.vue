@@ -54,7 +54,8 @@ onMounted(() => {
       id: user.id || null
     }
   }
-
+  console.log('User Info:', userInfo.value)
+  console.log('Avatar URL:', avatarUrl.value)
   initFromWebApp()
 })
 </script>
