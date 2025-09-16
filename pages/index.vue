@@ -79,11 +79,11 @@ const tokens = ref(null)
 
 onMounted(async () => {
   try {
+    const tokensRes = await getAllTokens()
+
     await issueSecureJwt()
-    const [balanceRes, tokenRes] = await Promise.all([
-      getBalances(),
-      getAllTokens()
-    ])
+    const balanceRes = await getBalances()
+   
     
     balances.value = balanceRes.data
     tokens.value = tokenRes
