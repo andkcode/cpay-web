@@ -86,7 +86,7 @@ onMounted(async () => {
    
     
     balances.value = balanceRes.data
-    tokens.value = tokenRes
+    tokens.value = tokenRes.data
   } catch (error) {
     console.error('Failed to fetch data:', error)
   }
