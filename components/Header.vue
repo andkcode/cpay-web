@@ -32,7 +32,6 @@ interface TelegramUser {
   id: number | null
 }
 
-// ref для хранения информации о пользователе
 const userInfo = ref<TelegramUser>({
   username: '',
   firstName: '',
@@ -41,22 +40,22 @@ const userInfo = ref<TelegramUser>({
   id: null
 })
 
-// composable для аватара через Netlify
+
 const { avatarUrl, initFromWebApp } = useTelegramAvatar()
 
 onMounted(() => {
   const tg = window.Telegram?.WebApp
-  if (tg) {
+  if (tg?.initDataUnsafe?.user) {
+    const user = tg.initDataUnsafe.user
     userInfo.value = {
-      username: tg.initDataUnsafe?.user?.username || '',
-      firstName: tg.initDataUnsafe?.user?.first_name || '',
-      lastName: tg.initDataUnsafe?.user?.last_name || '',
-      photoUrl: tg.initDataUnsafe?.user?.photo_url || '',
-      id: tg.initDataUnsafe?.user?.id || null
+      username: user.username || '',
+      firstName: user.first_name || '',
+      lastName: user.last_name || '',
+      photoUrl: user.photo_url || '',
+      id: user.id || null
     }
-
-    // автоматически инициализируем avatarUrl
-    initFromWebApp()
   }
+
+  initFromWebApp()
 })
 </script>
