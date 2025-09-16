@@ -4,9 +4,9 @@
       class="h-full cursor-pointer px-0 py-1 text-white flex flex-row items-center justify-center rounded-full bg-[#151515] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out" 
       to="/usermenu"
     >
-      <UAvatar
+      <img
         class="ml-[0.2rem]" 
-        :src="avatarUrl"
+        :src="avatarUrl || ''"
         alt="User avatar"
         loading="lazy"
       />

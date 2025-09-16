@@ -10,13 +10,13 @@ export interface TelegramUser {
 
 export function useTelegramAvatar() {
   const user = ref<TelegramUser | null>(null)
-  const avatarUrl = ref<string | null>(null)
+  const avatarUrl = ref<string>('')
   const size = ref(128)
 
-  const buildAvatarUrl = () => {
-    if (!user.value?.id) return '/default-avatar.png'
-    return `/api/images/telegram/${user.value.id}.png?sizePx=${size.value}`
-  }
+const buildAvatarUrl = () => {
+  if (!user.value?.id) return '/default-avatar.png'
+  return `/avatars/${user.value.id}.png?sizePx=${size.value}`
+}
 
   const initFromWebApp = () => {
     const tg = (window as any).Telegram?.WebApp
