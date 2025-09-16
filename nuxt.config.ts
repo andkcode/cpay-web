@@ -94,6 +94,13 @@ export default defineNuxtConfig({
           "https://www.gravatar.com",
           "https://*.netlify.app"
         ],
+        'frame-ancestors': [
+        "'self'",
+        "https://web.telegram.org",
+        "https://*.telegram.org",
+        "https://*.t.me",
+        "https://cpay-mini-app.netlify.app"
+      ],
       }
     }
   },
