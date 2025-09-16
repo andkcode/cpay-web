@@ -7,7 +7,7 @@
       <UAvatar 
         size="xs" 
         class="ml-[0.2rem]" 
-        :src="userInfo.photoUrlavatar"
+        :src="userInfo.photoUrl"
         alt="User avatar"
         loading="lazy"
       />
