@@ -6,7 +6,7 @@
     >
       <UAvatar
         class="ml-[0.2rem]" 
-        :src="userInfo.photoUrl"
+        :src="avatarUrl"
         alt="User avatar"
         loading="lazy"
       />

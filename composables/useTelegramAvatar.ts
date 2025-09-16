@@ -1,34 +1,39 @@
-// composables/useTelegramAvatar.ts
-import { ref } from 'vue'
+import { ref, onMounted, watch } from 'vue'
+
+export interface TelegramUser {
+  id: number
+  first_name?: string
+  last_name?: string
+  username?: string
+  photo_url?: string
+}
 
 export function useTelegramAvatar() {
+  const user = ref<TelegramUser | null>(null)
   const avatarUrl = ref<string | null>(null)
+  const size = ref(128)
 
-  const getNetlifyImageUrl = (originalUrl: string, width = 24, height = 24) => {
-    if (!originalUrl) return '/default-avatar.png'
-    return `/.netlify/images?w=${width}&h=${height}&url=${encodeURIComponent(originalUrl)}`
-  }
-
-  const setAvatar = (originalUrl: string | null, width = 24, height = 24) => {
-    avatarUrl.value = originalUrl
-      ? getNetlifyImageUrl(originalUrl, width, height)
-      : '/default-avatar.png'
+  const buildAvatarUrl = () => {
+    if (!user.value?.id) return '/default-avatar.png'
+    return `/api/images/telegram/${user.value.id}.png?sizePx=${size.value}`
   }
 
   const initFromWebApp = () => {
-    const tg = window.Telegram?.WebApp
-    if (tg?.initDataUnsafe?.user?.photo_url) {
-      // передаём ОРИГИНАЛЬНЫЙ Telegram URL, без вложенного /.netlify/images
-      setAvatar(tg.initDataUnsafe.user.photo_url, 48, 48)
-    } else {
-      setAvatar(null)
+    const tg = (window as any).Telegram?.WebApp
+    if (tg?.initDataUnsafe?.user) {
+      user.value = tg.initDataUnsafe.user
+      avatarUrl.value = buildAvatarUrl()
     }
   }
 
-  return {
-    avatarUrl,
-    setAvatar,
-    getNetlifyImageUrl,
-    initFromWebApp
-  }
+  // Автоматическая пересборка при изменении user.id или size
+  watch([user, size], () => {
+    avatarUrl.value = buildAvatarUrl()
+  })
+
+  onMounted(() => {
+    initFromWebApp()
+  })
+
+  return { user, avatarUrl, size, initFromWebApp }
 }
