@@ -1,5 +1,5 @@
 [[redirects]]
   from = "/avatars/*"
-  to = "https://cpay-api-4fyr.onrender.com/avatars/:splat"
+  to = "https://cpay-api-4fyr.onrender.com/api/v1/avatars/:splat"
   status = 200
   force = true
