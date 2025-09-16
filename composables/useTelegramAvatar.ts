@@ -1,4 +1,5 @@
 import { ref, onMounted, watch } from 'vue'
+import { useRuntimeConfig } from '#imports'
 
 export interface TelegramUser {
   id: number
@@ -8,6 +9,8 @@ export interface TelegramUser {
   photo_url?: string
 }
 
+const config = useRuntimeConfig()
+
 export function useTelegramAvatar() {
   const user = ref<TelegramUser | null>(null)
   const avatarUrl = ref<string>('')
@@ -15,7 +18,7 @@ export function useTelegramAvatar() {
 
 const buildAvatarUrl = () => {
   if (!user.value?.id) return '/default-avatar.png'
-  return `/avatars/${user.value.id}.png?sizePx=${size.value}`
+  return `${config.public.apiBase.replace('/api/v1', '')}/avatars/${user.value.id}.png?sizePx=${size.value}`
 }
 
   const initFromWebApp = () => {
@@ -26,7 +29,6 @@ const buildAvatarUrl = () => {
     }
   }
 
-  // Автоматическая пересборка при изменении user.id или size
   watch([user, size], () => {
     avatarUrl.value = buildAvatarUrl()
   })
