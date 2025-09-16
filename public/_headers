@@ -1,0 +1,2 @@
+/*
+  Content-Security-Policy: frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://*.t.me;
