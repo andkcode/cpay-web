@@ -77,7 +77,7 @@
   const error = ref('')
   const search = ref('');
   
-  const { issueJwt } = useAuthApi()
+  const { issueSecureJwt } = useAuthApi()
   const { getBalances } = useBalanceApi()
   const { getAllTokens } = useTokenApi()
   
@@ -96,7 +96,7 @@
   // Fetch tokens on mount
   onMounted(async () => {
     try {
-      await issueJwt()
+      await issueSecureJwt()
   
       const balanceRes = await getBalances()
       balances.value = balanceRes.data?.available || {}

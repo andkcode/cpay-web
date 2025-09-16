@@ -100,7 +100,7 @@
   
   const { createWithdrawal } = useWithdrawalApi();
   const { getAllTokens } = useTokenApi()
-  const { issueJwt } = useAuthApi()
+  const { issueSecureJwt } = useAuthApi()
   const { getBalances } = useBalanceApi()
   const balances = ref(null)
   const tokens = ref<Token[]>([])
@@ -108,7 +108,7 @@
 
 onMounted(async () => {
   try {
-    await issueJwt()
+    await issueSecureJwt()
 
     const balanceRes = await getBalances()
     balances.value = balanceRes.data?.available || {}

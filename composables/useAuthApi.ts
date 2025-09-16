@@ -23,6 +23,13 @@ interface TelegramUser {
   is_premium?: boolean
 }
 
+// Add new interface for secure request
+interface SecureIssueRequest {
+  telegramId: number;
+  timestamp: number;
+  signature: string;
+}
+
 export function useAuthApi() {
   const config = useRuntimeConfig()
   const jwt = ref<string | null>(null)
@@ -112,6 +119,55 @@ export function useAuthApi() {
     }
   }
 
+  const issueSecureJwt = async () => {
+    const user = await detectTelegramUser()
+    if (!user) throw new Error('No Telegram user available')
+
+    try {
+      const timestamp = Date.now()
+      const signature = await generateSignature(
+        user.id,
+        timestamp,
+        config.public.botSecret
+      )
+
+      const secureRequest: SecureIssueRequest = {
+        telegramId: user.id,
+        timestamp,
+        signature
+      }
+
+      console.log('Calling secure API:', config.public.apiBase)
+      
+      const res = await $fetch<BaseResponse<IssueResponse>>(
+        `${config.public.apiBase}/auth/secure-jwt`,
+        {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: secureRequest
+        }
+      )
+
+      console.log('API Response:', res)
+
+      if (res.success && res.data?.bearer) {
+        jwt.value = res.data.bearer
+        localStorage.setItem('jwt', res.data.bearer)
+      }
+      return res
+
+    } catch (error) {
+      console.error('Failed to issue secure JWT:', error)
+      if (error.response) {
+        console.error('Error response:', await error.response.json())
+      }
+      throw error
+    }
+  }
+
   const generateSignature = async (telegramId: number, timestamp: number, secret: string) => {
     const encoder = new TextEncoder()
     const key = await crypto.subtle.importKey(
@@ -146,7 +202,8 @@ export function useAuthApi() {
   }
 
   return { 
-    issueJwt, 
+    issueJwt,
+    issueSecureJwt, // Add new secure method
     getToken, 
     fetchWithJwt, 
     jwt, 

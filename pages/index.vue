@@ -70,7 +70,7 @@ const showBalance = ref(true)
 const hidedBalance = "•••"
 
 
-const { issueJwt } = useAuthApi()
+const { issueSecureJwt } = useAuthApi()
 const { getBalances } = useBalanceApi()
 const { getAllTokens } = useTokenApi()
 
@@ -79,7 +79,7 @@ const tokens = ref(null)
 
 onMounted(async () => {
   try {
-    await issueJwt()
+    await issueSecureJwt()
     const [balanceRes, tokenRes] = await Promise.all([
       getBalances(),
       getAllTokens()
