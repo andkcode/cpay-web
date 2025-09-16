@@ -6,19 +6,19 @@ export function useTelegramAvatar() {
 
   const getNetlifyImageUrl = (originalUrl: string, width = 24, height = 24) => {
     if (!originalUrl) return '/default-avatar.png'
-    // всегда работаем с оригинальным URL Telegram
     return `/.netlify/images?w=${width}&h=${height}&url=${encodeURIComponent(originalUrl)}`
   }
 
   const setAvatar = (originalUrl: string | null, width = 24, height = 24) => {
-    // оригинальный URL Telegram или дефолт
-    avatarUrl.value = getNetlifyImageUrl(originalUrl || '', width, height)
+    avatarUrl.value = originalUrl
+      ? getNetlifyImageUrl(originalUrl, width, height)
+      : '/default-avatar.png'
   }
 
   const initFromWebApp = () => {
     const tg = window.Telegram?.WebApp
     if (tg?.initDataUnsafe?.user?.photo_url) {
-      // только оригинальный URL Telegram, без повторной обёртки Netlify
+      // передаём ОРИГИНАЛЬНЫЙ Telegram URL, без вложенного /.netlify/images
       setAvatar(tg.initDataUnsafe.user.photo_url, 48, 48)
     } else {
       setAvatar(null)
