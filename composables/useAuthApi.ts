@@ -153,10 +153,10 @@ export function useAuthApi() {
 
       console.log('API Response:', res)
 
-      if (res.success && res.data?.bearer) {
-        jwt.value = res.data.bearer
-        localStorage.setItem('jwt', res.data.bearer)
-      }
+      
+      jwt.value = res.data.bearer
+      localStorage.setItem('jwt', res.data.bearer)
+      
       return res
 
     } catch (error) {
