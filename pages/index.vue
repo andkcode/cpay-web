@@ -80,13 +80,13 @@ const tokens = ref(null)
 onMounted(async () => {
   try {
     const tokensRes = await getAllTokens()
+    tokens.value = tokensRes
 
     await issueSecureJwt()
     const balanceRes = await getBalances()
    
     
     balances.value = balanceRes.data
-    tokens.value = tokenRes.data
   } catch (error) {
     console.error('Failed to fetch data:', error)
   }
@@ -94,7 +94,7 @@ onMounted(async () => {
 
 // Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {
-  if (!balances.value || !tokens.value) return 0
+  if (!balances.value) return 0
 
   // Deduplicate tokens by symbol
   const uniqueTokens = Array.from(
