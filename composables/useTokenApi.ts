@@ -22,6 +22,7 @@ export function useTokenApi() {
     try {
       const token = getToken()
       if (!token) throw new Error('JWT token not available')
+      console.log("Sending JWT:", getToken());
 
       return await $fetch(url, {
         ...options,

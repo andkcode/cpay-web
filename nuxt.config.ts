@@ -13,11 +13,13 @@ export default defineNuxtConfig({
     server: {
       proxy: {
         '/api/images/tokens/': 'https://cpay-api-4fyr.onrender.com/images/tokens/'
-      }
+      },
+      allowedHosts: [
+      'holdem-rat-nyc-town.trycloudflare.com',
+      'localhost',
+      '127.0.0.1'
+    ]
     }
-  },
-  routeRules: {
-    '/api/**': { proxy: 'https://cpay-api-4fyr.onrender.com/api/**' } // dev proxy
   },
   pages: true,
   app: {
@@ -55,6 +57,7 @@ export default defineNuxtConfig({
         'default-src': ["'self'"],
         'connect-src': [
           "'self'",
+          "https://cpay-api-4fyr.onrender.com",
           "https:",
           "https://api.iconify.design",
           "wss:",
@@ -65,6 +68,7 @@ export default defineNuxtConfig({
           "'unsafe-inline'",
           "https://telegram.org",
           "'nonce-telegram-web-app'",
+          "https://cpay-api-4fyr.onrender.com",
           // Include all existing hashes
           "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
           "'sha256-3XXqWxI9OTxtuDlp6lPd/HCl8h/55xBZ5KCDXGLEL1g='",
@@ -77,6 +81,7 @@ export default defineNuxtConfig({
         'script-src-elem': [
           "'self'",
           "'unsafe-inline'",
+          "https://cpay-api-4fyr.onrender.com",
           "https://telegram.org",
           "'nonce-telegram-web-app'"
         ],
@@ -85,9 +90,10 @@ export default defineNuxtConfig({
           "data:",
           "https:",
           "https://api.iconify.design",
+          "https://cpay-api-4fyr.onrender.com",
           "https://www.gravatar.com",
           "https://*.netlify.app"
-        ]
+        ],
       }
     }
   },
