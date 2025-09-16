@@ -7,7 +7,7 @@
       <UAvatar 
         size="xs" 
         class="ml-[0.2rem]" 
-        :src="userInfo.photoUrl"
+        :src="avatarUrl"
         alt="User avatar"
         loading="lazy"
       />
@@ -21,8 +21,9 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useTelegramAvatar } from '~/composables/useTelegramAvatar'
 
-// Define types for Telegram user data
+// Типы Telegram пользователя
 interface TelegramUser {
   username: string
   firstName: string
@@ -39,9 +40,8 @@ const userInfo = ref<TelegramUser>({
   id: null
 })
 
-// Default avatar if user has no photo
+const { setAvatar, avatarUrl } = useTelegramAvatar()
 
-// Load Telegram user data on mount
 onMounted(() => {
   const tg = window.Telegram?.WebApp
   if (tg) {
@@ -51,6 +51,11 @@ onMounted(() => {
       lastName: tg.initDataUnsafe?.user?.last_name || '',
       photoUrl: tg.initDataUnsafe?.user?.photo_url || '',
       id: tg.initDataUnsafe?.user?.id || null
+    }
+
+
+    if (userInfo.value.photoUrl) {
+      setAvatar(userInfo.value.photoUrl, 48, 48) 
     }
   }
 })
