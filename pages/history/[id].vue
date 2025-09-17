@@ -95,16 +95,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
+import { useInvoiceApi } from '~/composables/useInvoiceApi'
+import { useCheckApi } from '~/composables/useCheckApi'
 
 interface TransactionUI {
-  id: number
+  id: number | string
   amount: number
   token: string
   usdAmount?: number
   date: string
   status: string
   address: string
-  type: 'deposit' | 'withdrawal'
+  type: 'deposit' | 'withdrawal' | 'invoice' | 'check'
 }
 
 const route = useRoute()
@@ -113,6 +115,8 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
+const { getInvoiceById } = useInvoiceApi()
+const { getCheckById } = useCheckApi()
 
 const isDeposit = computed(() => transaction.value?.type === 'deposit')
 
@@ -147,41 +151,98 @@ async function fetchTransaction() {
   try {
     const idParam = route.params.id
     if (!idParam) throw new Error('Transaction ID not found')
-    const id = Number(idParam)
-    if (isNaN(id)) throw new Error('Invalid transaction ID')
+    
+    // Try numeric ID transactions first (deposits/withdrawals)
+    const numericId = Number(idParam)
+    
+    console.log('Fetching transaction:', { idParam, numericId })
 
-    const depositRes = await getDepositById(id)
-    if (depositRes.status === 'success' && depositRes.data) {
-      transaction.value = {
-        id: depositRes.data.id,
-        amount: depositRes.data.amount,
-        token: depositRes.data.token,
-        usdAmount: depositRes.data.usdValue ?? 0,
-        date: depositRes.data.createdAt,
-        status: depositRes.data.status.toLowerCase(),
-        address: depositRes.data.depositAddress,
-        type: 'deposit',
+    if (!isNaN(numericId)) {
+      // Try deposit
+      try {
+        const depositRes = await getDepositById(numericId)
+        if (depositRes.status === 'success' && depositRes.data) {
+          transaction.value = {
+            id: depositRes.data.id,
+            amount: depositRes.data.amount || 0,
+            token: depositRes.data.token || '',
+            usdAmount: depositRes.data.usdValue ?? 0,
+            date: depositRes.data.createdAt || new Date().toISOString(),
+            status: (depositRes.data.status || 'unknown').toLowerCase(),
+            address: depositRes.data.depositAddress || '',
+            type: 'deposit'
+          }
+          return
+        }
+      } catch (depositErr) {
+        console.log('Deposit fetch failed:', depositErr)
       }
-      return
+
+      // Try withdrawal
+      try {
+        const withdrawalRes = await getWithdrawalById(numericId)
+        if (withdrawalRes.status === 'success' && withdrawalRes.data) {
+          transaction.value = {
+            id: withdrawalRes.data.id,
+            amount: withdrawalRes.data.amount || 0,
+            token: withdrawalRes.data.token || '',
+            usdAmount: withdrawalRes.data.usdValue ?? 0,
+            date: withdrawalRes.data.createdAt || new Date().toISOString(),
+            status: (withdrawalRes.data.status || 'unknown').toLowerCase(),
+            address: withdrawalRes.data.destinationAddress || '',
+            type: 'withdrawal'
+          }
+          return
+        }
+      } catch (withdrawalErr) {
+        console.log('Withdrawal fetch failed:', withdrawalErr)
+      }
     }
 
-    const withdrawalRes = await getWithdrawalById(id)
-    if (withdrawalRes.status === 'success' && withdrawalRes.data) {
-      transaction.value = {
-        id: withdrawalRes.data.id,
-        amount: withdrawalRes.data.amount,
-        token: withdrawalRes.data.token,
-        usdAmount: withdrawalRes.data.usdValue ?? 0,
-        date: withdrawalRes.data.createdAt,
-        status: withdrawalRes.data.status.toLowerCase(),
-        address: withdrawalRes.data.destinationAddress,
-        type: 'withdrawal',
+    // Try string ID transactions (invoices/checks)
+    // Try invoice
+    try {
+      const invoiceRes = await getInvoiceById(idParam.toString())
+      if (invoiceRes.status === 'success' && invoiceRes.data) {
+        transaction.value = {
+          id: invoiceRes.data.publicId,
+          amount: invoiceRes.data.amount || 0,
+          token: invoiceRes.data.tokenSymbol || '',
+          usdAmount: invoiceRes.data.usdAmount ?? 0,
+          date: invoiceRes.data.createdAt || new Date().toISOString(),
+          status: (invoiceRes.data.status || 'unknown').toLowerCase(),
+          address: invoiceRes.data.publicId || '',
+          type: 'invoice'
+        }
+        return
       }
-      return
+    } catch (invoiceErr) {
+      console.log('Invoice fetch failed:', invoiceErr)
+    }
+
+    // Try check
+    try {
+      const checkRes = await getCheckById(idParam.toString())
+      if (checkRes.status === 'success' && checkRes.data) {
+        transaction.value = {
+          id: checkRes.data.publicId,
+          amount: checkRes.data.amount || 0,
+          token: checkRes.data.tokenSymbol || '',
+          usdAmount: checkRes.data.usdAmount ?? 0,
+          date: checkRes.data.createdAt || new Date().toISOString(),
+          status: (checkRes.data.status || 'unknown').toLowerCase(),
+          address: checkRes.data.publicId || '',
+          type: 'check'
+        }
+        return
+      }
+    } catch (checkErr) {
+      console.log('Check fetch failed:', checkErr)
     }
 
     throw new Error('Transaction not found')
   } catch (err: any) {
+    console.error('Error fetching transaction:', err)
     error.value = err.message || 'Failed to fetch transaction'
   } finally {
     loading.value = false

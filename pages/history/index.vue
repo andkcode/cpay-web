@@ -13,14 +13,14 @@
           No transactions found.
         </div>
 
-        <div v-for="group in transactionGroups" :key="group.date" class="mb-6 px-3">
+        <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
           <h3 class="text-[0.8rem] font-semibold text-[#8b8b8b] mb-2">{{ group.displayDate }}</h3>
 
           <UButton
             v-for="tx in group.transactions"
             :key="tx.id + tx.type"
             :to="`/history/${tx.id}`"
-            class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors mb-2"
+            class="flex bg-transparent w-full px-3 hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center rounded-lg cursor-pointer transition-colors mb-2"
           >
             <span
               class="w-11 h-11 flex items-center justify-center rounded-full"
