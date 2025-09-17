@@ -22,8 +22,6 @@
 import { ref, onMounted } from 'vue'
 import { useTelegramAvatar } from '~/composables/useTelegramAvatar'
 
-const TELEGRAM_ID = 1329188988
-
 interface TelegramUser {
   username: string
   firstName: string
@@ -37,7 +35,7 @@ const userInfo = ref<TelegramUser>({
   firstName: '',
   lastName: '',
   photoUrl: '',
-  id: TELEGRAM_ID
+  id: null
 })
 
 const { avatarUrl, initFromWebApp } = useTelegramAvatar()
@@ -51,10 +49,11 @@ onMounted(() => {
       firstName: user.first_name || '',
       lastName: user.last_name || '',
       photoUrl: user.photo_url || '',
-      id: TELEGRAM_ID 
+      id: user.id || null
     }
   }
   console.log('User Info:', userInfo.value)
   console.log('Avatar URL:', avatarUrl.value)
+  initFromWebApp()
 })
 </script>
