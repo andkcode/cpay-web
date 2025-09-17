@@ -1,6 +1,7 @@
 <template>
-  <div class="flex flex-col w-full">
-    <BackButton/>
+  <div class="flex flex-col w-full mt-4">
+    <BackButton />
+
     <!-- Loading -->
     <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
 
@@ -14,18 +15,21 @@
         <span
           class="text-base font-bold w-20 h-20 flex items-center justify-center bg-blue-600 text-white rounded-full"
         >
-          {{ transaction.type === 'deposit' ? 'D' : 'W' }}
+          {{ isDeposit ? 'D' : 'W' }}
         </span>
       </section>
 
       <!-- Summary -->
       <section class="flex flex-col space-y-2 justify-center items-center w-full">
         <h1 class="text-base font-semibold">
-          {{ transaction.type === 'deposit' ? 'Received' : 'Paid an invoice' }}
+          {{ isDeposit ? 'Received' : 'Sent' }}
         </h1>
         <h1 class="text-2xl font-bold text-white">
           {{ transaction.amount }} {{ transaction.token }}
         </h1>
+        <h2 v-if="transaction.usdAmount" class="text-sm text-gray-400">
+          ~${{ transaction.usdAmount.toFixed(2) }} USD
+        </h2>
       </section>
 
       <!-- Details Buttons -->
@@ -70,7 +74,7 @@
           <div class="flex w-full items-center pl-1 justify-between">
             <div class="flex flex-col items-start justify-center space-y-0.5">
               <h1 class="text-[0.8rem] font-bold text-gray-400">
-                {{ transaction.type === 'deposit' ? 'From' : 'To' }}
+                {{ isDeposit ? 'From' : 'To' }}
               </h1>
               <h1 class="text-sm text-white">{{ truncateAddress(transaction.address) }}</h1>
             </div>
@@ -88,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 
@@ -96,7 +100,7 @@ interface TransactionUI {
   id: number
   amount: number
   token: string
-  usdAmount: number
+  usdAmount?: number
   date: string
   status: string
   address: string
@@ -108,27 +112,27 @@ const transaction = ref<TransactionUI | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
 
+const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
+
+const isDeposit = computed(() => transaction.value?.type === 'deposit')
+
 const truncateAddress = (address: string) => {
   if (!address) return ''
-  if (address.length <= 12) return address
-  return `${address.slice(0, 6)}...${address.slice(-6)}`
+  return address.length <= 12 ? address : `${address.slice(0, 6)}...${address.slice(-6)}`
 }
-
-const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
   const day = d.getDate()
-  const month = d.toLocaleString('en-US', { month: 'long' }) // full month name
-  const hours = d.getHours().toString().padStart(2, '0')
-  const minutes = d.getMinutes().toString().padStart(2, '0')
+  const month = d.toLocaleString('en-US', { month: 'long' })
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
   return `${day} ${month} at ${hours}:${minutes}`
 }
 
 const copyToClipboard = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text)
-    // You could add a toast notification here
     alert('Address copied to clipboard!')
   } catch (err) {
     console.error('Failed to copy:', err)
@@ -141,36 +145,36 @@ async function fetchTransaction() {
   error.value = null
 
   try {
-    const id = Number(route.params.id)
-    if (!id) throw new Error('Transaction ID not found')
+    const idParam = route.params.id
+    if (!idParam) throw new Error('Transaction ID not found')
+    const id = Number(idParam)
+    if (isNaN(id)) throw new Error('Invalid transaction ID')
 
-    // Try deposit first
-    let res = await getDepositById(id)
-    if (res.status === 'success' && res.data) {
+    const depositRes = await getDepositById(id)
+    if (depositRes.status === 'success' && depositRes.data) {
       transaction.value = {
-        id: res.data.id,
-        amount: res.data.amount,
-        token: res.data.token,
-        usdAmount: res.data.usdValue ?? 0,
-        date: res.data.createdAt,
-        status: res.data.status.toLowerCase(),
-        address: res.data.depositAddress,
+        id: depositRes.data.id,
+        amount: depositRes.data.amount,
+        token: depositRes.data.token,
+        usdAmount: depositRes.data.usdValue ?? 0,
+        date: depositRes.data.createdAt,
+        status: depositRes.data.status.toLowerCase(),
+        address: depositRes.data.depositAddress,
         type: 'deposit',
       }
       return
     }
 
-    // Try withdrawal
-    res = await getWithdrawalById(id)
-    if (res.status === 'success' && res.data) {
+    const withdrawalRes = await getWithdrawalById(id)
+    if (withdrawalRes.status === 'success' && withdrawalRes.data) {
       transaction.value = {
-        id: res.data.id,
-        amount: res.data.amount,
-        token: res.data.token,
-        usdAmount: res.data.usdValue ?? 0,
-        date: res.data.createdAt,
-        status: res.data.status.toLowerCase(),
-        address: res.data.destinationAddress,
+        id: withdrawalRes.data.id,
+        amount: withdrawalRes.data.amount,
+        token: withdrawalRes.data.token,
+        usdAmount: withdrawalRes.data.usdValue ?? 0,
+        date: withdrawalRes.data.createdAt,
+        status: withdrawalRes.data.status.toLowerCase(),
+        address: withdrawalRes.data.destinationAddress,
         type: 'withdrawal',
       }
       return
@@ -184,9 +188,7 @@ async function fetchTransaction() {
   }
 }
 
-onMounted(() => {
-  fetchTransaction()
-})
+onMounted(fetchTransaction)
 </script>
 
 <style scoped>
