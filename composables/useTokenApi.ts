@@ -15,6 +15,20 @@ export interface Token {
   minWithdrawal: number
 }
 
+interface Chain {
+  id: number
+  name: string
+  symbol: string
+  networkId: string
+  isTestnet: boolean
+}
+
+interface ChainResponse {
+  data: Chain[]
+  status: string
+  message?: string
+}
+
 export function useTokenApi() {
   const config = useRuntimeConfig()
   const { getToken } = useAuthApi()
@@ -42,9 +56,7 @@ export function useTokenApi() {
       const token = getToken()
       if (!token) throw new Error('JWT token not available')
 
-      const res = await $fetch<{ data: Token[] }>(`${config.public.apiBase}/tokens`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
+      const res = await $fetch<{ data: Token[] }>(`${config.public.apiBase}/tokens`, {})
 
       return res.data || []
     } catch (err) {
@@ -52,8 +64,22 @@ export function useTokenApi() {
       return []
     }
   }
-  const getChainsForToken = async (symbol) => {
-    return await fetchWithAuth(`${config.public.apiBase}/tokens/${symbol}/chains`, { method: 'GET' })
+  const getChainsForToken = async (symbol: string): Promise<Chain[]> => {
+    try {
+      const response = await $fetch<ChainResponse>(
+        `${config.public.apiBase}/tokens/${symbol}/chains`,
+        { 
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json'
+          }
+        }
+      )
+      return response.data || []
+    } catch (error) {
+      console.error(`Failed to fetch chains for token ${symbol}:`, error)
+      return []
+    }
   }
 
   return { getAllTokens, getChainsForToken }
