@@ -3,21 +3,30 @@
     <!-- Header -->
     <BackButton path="/withdraw"/>
 
-      <section class="flex flex-col items-center w-full mb-4">
-        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">SELECT NETWORK</h2>
-        <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
-          <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
-          <input
-            v-model="search"
-            type="text"
-            placeholder="Search network"
-            class="w-full text-white py-3 outline-none"
-          />
-        </div>
-      </section>
+    <section class="flex flex-col items-center w-full mb-4">
+      <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">SELECT NETWORK</h2>
+      <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
+        <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
+        <input
+          v-model="search"
+          type="text"
+          placeholder="Search network"
+          class="w-full text-white py-3 outline-none"
+        />
+      </div>
+    </section>
+
+    <!-- Loading State -->
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+      <Spinner />
+      <span class="text-gray-400">Loading networks...</span>
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
 
     <!-- Chain List -->
-    <section class="flex flex-col w-full overflow-y-auto">
+    <section v-else class="flex flex-col w-full overflow-y-auto">
         <div
           v-for="chain in filteredChains"
           :key="chain.id"
@@ -58,37 +67,80 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
+import { useBalanceApi } from '~/composables/useBalanceApi'
+import { useTokenApi } from '~/composables/useTokenApi'
+import Spinner from '~/components/Spinner.vue'
 
 const route = useRoute()
 const router = useRouter()
 const { getChainsForToken } = useWithdrawalApi()
+const { getBalances } = useBalanceApi()
+const { getAllTokens } = useTokenApi()
 
 const token = ref('')
 const chains = ref([])
 const error = ref('')
 const search = ref('')
+const loading = ref(true)
+const balance = ref(0)
+const minWithdrawal = ref(0)
 
 onMounted(async () => {
-  const tokenSymbol = route.query.token as string
-  if (!tokenSymbol) {
-    router.push('/withdraw')
-    return
-  }
+  try {
+    const tokenSymbol = route.query.token as string
+    if (!tokenSymbol) {
+      router.push('/withdraw')
+      return
+    }
 
-  token.value = tokenSymbol
-  const response = await getChainsForToken(tokenSymbol)
-  
-  if (response.status === 'success') {
-    chains.value = response.data
-  } else {
-    error.value = response.message || 'Failed to fetch chains'
+    token.value = tokenSymbol
+
+    // Fetch token data first to get minWithdrawal
+    const tokens = await getAllTokens()
+    const tokenData = tokens.find(t => t.symbol === tokenSymbol)
+    if (tokenData) {
+      minWithdrawal.value = tokenData.minWithdrawal || 0
+    }
+
+    // Fetch balance
+    const balanceRes = await getBalances()
+    if (balanceRes.status === 'success') {
+      balance.value = balanceRes.data.available[tokenSymbol] || 0
+    }
+
+    // Check balance before fetching chains
+
+
+    // Only fetch chains if balance is sufficient
+    const response = await getChainsForToken(tokenSymbol)
+    if (response.status === 'success') {
+      chains.value = response.data
+    } else {
+      error.value = response.message || 'Failed to fetch chains'
+    }
+  } catch (err) {
+    console.error('Failed to fetch data:', err)
+    error.value = 'Failed to load networks'
+  } finally {
+    loading.value = false
   }
 })
 
 const selectChain = (chain) => {
+  if (balance.value < minWithdrawal.value) {
+    router.push({
+      path: '/withdraw/not-enough-balance',
+      query: {
+        token: token.value,
+        chain: chain.name
+      }
+    })
+    return
+  }
+
   router.push({
     path: '/withdraw/address',
     query: {
@@ -98,7 +150,7 @@ const selectChain = (chain) => {
   })
 }
 
-  const filteredChains = computed(() =>
+const filteredChains = computed(() =>
   chains.value.filter(chain =>
     chain.name.toLowerCase().includes(search.value.toLowerCase())
   )

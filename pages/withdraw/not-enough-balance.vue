@@ -39,8 +39,8 @@
 
     <!-- Button at bottom -->
     <UButton
-      :to="`/withdraw`"
-      class="bottom-2 w-[calc(100%-2rem)] fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+      :to="`/`"
+      class="bottom-2 w-[calc(100%-2rem)] mb-2 fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
     >
       Back
     </UButton>

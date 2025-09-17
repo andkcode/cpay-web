@@ -2,7 +2,17 @@
   <div class="flex flex-col items-center justify-center mt-4 w-full">
     <BackButton v-if="showBackButton" :path="`/withdraw/chain?token=${token}`"/>
 
-    <section class="w-full rounded-lg flex flex-col space-y-4">
+    <!-- Loading State -->
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+      <Spinner />
+      <span class="text-gray-400">Loading details...</span>
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">{{ errorMessage }}</div>
+
+    <!-- Main Content -->
+    <section v-else class="w-full rounded-lg flex flex-col space-y-4">
       <!-- Header -->
       <UButton class="flex bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent px-0 py-0 text-white flex-row items-center justify-between w-full" to="/withdraw">
         <div class="flex flex-row items-start justify-center">
@@ -98,6 +108,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
 import { useTokenApi } from '~/composables/useTokenApi'
 import { useBalanceApi } from '~/composables/useBalanceApi'
+import Spinner from '~/components/Spinner.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -125,6 +136,7 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const balance = ref(0)
 const amountError = ref('')
+const loading = ref(true)
 
 const formatTwoDigits = (num: number) => {
   return num.toLocaleString('en-US', {
@@ -168,6 +180,7 @@ const addComment = () => {
 }
 
 onMounted(async () => {
+  loading.value = true
   token.value = route.query.token as string
   chain.value = route.query.chain as string
 
@@ -219,6 +232,8 @@ onMounted(async () => {
     }
   } catch (err) {
     errorMessage.value = 'Failed to fetch data'
+  } finally {
+    loading.value = false
   }
 
   if (balance.value < minWithdrawal.value) {

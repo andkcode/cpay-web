@@ -17,8 +17,17 @@
         </div>
       </section>
   
+      <!-- Loading State -->
+      <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+        <Spinner />
+        <span class="text-gray-400">Loading coins...</span>
+      </div>
+  
+      <!-- Error State -->
+      <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
+  
       <!-- Coin List -->
-      <section class="flex flex-col w-full overflow-y-auto">
+      <section v-else class="flex flex-col w-full overflow-y-auto">
         <div
           v-for="token in filteredTokens"
           :key="token.symbol"
@@ -66,14 +75,15 @@
   
   
   <script setup lang="ts">
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRouter } from 'vue-router'
+  import Spinner from '~/components/Spinner.vue'
   
   const router = useRouter()
   const tokens = ref([])
   const selectedToken = ref(null)
   const depositAddress = ref('')
-  const loading = ref(false)
+  const loading = ref(true)
   const error = ref('')
   const search = ref('');
   
@@ -111,8 +121,11 @@
       }, [])
       
       tokens.value = uniqueTokens
-    } catch (error) {
-      console.error('Failed to fetch data:', error)
+    } catch (err: any) {
+      console.error('Failed to fetch data:', err)
+      error.value = err.message || 'Failed to load coins'
+    } finally {
+      loading.value = false
     }
   })
   

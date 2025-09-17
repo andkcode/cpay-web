@@ -16,9 +16,18 @@
           />
         </div>
       </section>
+
+      <!-- Loading State -->
+      <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+        <Spinner />
+        <span class="text-gray-400">Loading networks...</span>
+      </div>
+
+      <!-- Error State -->
+      <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
   
       <!-- Chain List -->
-      <section class="flex flex-col w-full overflow-y-auto">
+      <section v-else class="flex flex-col w-full overflow-y-auto">
         <div
           v-for="chain in filteredChains"
           :key="chain.id"
@@ -53,10 +62,11 @@
   </template>
   
   <script setup lang="ts">
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
   import { useTokenApi } from '~/composables/useTokenApi'
+  import Spinner from '~/components/Spinner.vue'
 
   const route = useRoute()
   const router = useRouter()
@@ -66,22 +76,29 @@
   const chains = ref([])
   const error = ref('')
   const search = ref('')
+  const loading = ref(true)
   
   onMounted(async () => {
-    const tokenSymbol = route.query.token as string
-    if (!tokenSymbol) {
-      router.push('/deposit')
-      return
-    }
-  
-    token.value = tokenSymbol
-    const response = await getChainsForToken(tokenSymbol)
+    try {
+      const tokenSymbol = route.query.token as string
+      if (!tokenSymbol) {
+        router.push('/deposit')
+        return
+      }
     
-    if (response.status === 'success') {
-      chains.value = response.data
-      console.log(chains.value)
-    } else {
-      error.value = response.message || 'Failed to fetch chains'
+      token.value = tokenSymbol
+      const response = await getChainsForToken(tokenSymbol)
+      
+      if (response.status === 'success') {
+        chains.value = response.data
+        console.log(chains.value)
+      } else {
+        error.value = response.message || 'Failed to fetch chains'
+      }
+    } catch (err) {
+      error.value = 'Failed to load networks'
+    } finally {
+      loading.value = false
     }
   })
   
