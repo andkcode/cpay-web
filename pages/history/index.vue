@@ -113,49 +113,49 @@ async function fetchHistory() {
     if (checksResp.status !== 'success') throw new Error(checksResp.message || 'Failed to fetch checks')
 
     const mapDeposits = (d: any): TransactionUI => ({
-      id: d.id,
-      amount: d.amount,
-      token: d.token,
+      id: d.id || 0,
+      amount: d.amount || 0,
+      token: d.token || '',
       usdAmount: d.usdAmount ?? 0,
-      date: d.createdAt,
-      status: d.status.toLowerCase(),
-      address: d.depositAddress,
+      date: d.createdAt || new Date().toISOString(),
+      status: (d.status || 'unknown').toLowerCase(),
+      address: d.depositAddress || '',
       type: 'deposit',
       typeIcon: 'bitcoin-icons:receive-filled',
     })
 
     const mapWithdrawals = (w: any): TransactionUI => ({
-      id: w.id,
-      amount: w.amount,
-      token: w.token,
+      id: w.id || 0,
+      amount: w.amount || 0,
+      token: w.token || '',
       usdAmount: w.usdAmount ?? 0,
-      date: w.createdAt,
-      status: w.status.toLowerCase(),
-      address: w.destinationAddress,
+      date: w.createdAt || new Date().toISOString(),
+      status: (w.status || 'unknown').toLowerCase(),
+      address: w.destinationAddress || '',
       type: 'withdrawal',
       typeIcon: 'bitcoin-icons:send-filled',
     })
 
     const mapInvoices = (inv: any): TransactionUI => ({
-      id: inv.publicId,
-      amount: inv.amount,
-      token: inv.tokenSymbol,
+      id: inv.publicId || 0,
+      amount: inv.amount || 0,
+      token: inv.tokenSymbol || '',
       usdAmount: inv.usdAmount ?? 0,
-      date: inv.createdAt,
-      status: inv.status.toLowerCase(),
-      address: inv.publicId,
+      date: inv.createdAt || new Date().toISOString(),
+      status: (inv.status || 'unknown').toLowerCase(),
+      address: inv.publicId || '',
       type: 'invoice',
       typeIcon: 'material-symbols:invoice-outline',
     })
 
     const mapChecks = (ch: any): TransactionUI => ({
-      id: ch.publicId,
-      amount: ch.amount,
-      token: ch.tokenSymbol,
+      id: ch.publicId || 0,
+      amount: ch.amount || 0,
+      token: ch.tokenSymbol || '',
       usdAmount: ch.usdAmount ?? 0,
-      date: ch.createdAt,
-      status: ch.status.toLowerCase(),
-      address: ch.publicId,
+      date: ch.createdAt || new Date().toISOString(),
+      status: (ch.status || 'unknown').toLowerCase(),
+      address: ch.publicId || '',
       type: 'check',
       typeIcon: 'material-symbols:receipt-long-outline',
     })
