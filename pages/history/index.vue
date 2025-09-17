@@ -13,7 +13,7 @@
           No transactions found.
         </div>
 
-        <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
+        <div v-for="group in transactionGroups" :key="group.date" class="mb-6 px-3">
           <h3 class="text-[0.8rem] font-semibold text-[#8b8b8b] mb-2">{{ group.displayDate }}</h3>
 
           <UButton
