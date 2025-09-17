@@ -1,63 +1,61 @@
+// composables/useInvoiceApi.ts
 import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
 import type { InvoiceRequest, InvoiceResponse } from '~/types/invoice'
 
 export function useInvoiceApi() {
   const config = useRuntimeConfig()
-  const { getToken } = useAuthApi()
+  const { getToken, issueSecureJwt } = useAuthApi()
 
-  const fetchWithAuth = async <T = any>(url: string, options: RequestInit = {}): Promise<{ status: string; data?: T; message?: string }> => {
-    try {
-      const token = getToken()
-      if (!token) throw new Error('JWT token not available')
-
-      return await $fetch(url, {
-        ...options,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(options.headers || {}),
-        },
-      })
-    } catch (err: any) {
-      console.error('API fetch error:', err)
-      return { status: 'error', message: err.message || 'API request failed' }
+  const getAuthHeaders = async () => {
+    let token = getToken()
+    if (!token) {
+      const issued = await issueSecureJwt()
+      token = issued.bearer
     }
+    return { Authorization: `Bearer ${token}` }
   }
 
   const createInvoice = async (payload: InvoiceRequest) => {
-    return fetchWithAuth<InvoiceResponse>(`${config.public.apiBase}/invoices/create`, {
+    return await $fetch<InvoiceResponse>(`${config.public.apiBase}/invoices/create`, {
       method: 'POST',
       body: payload,
+      headers: await getAuthHeaders(),
     })
   }
 
   const activateInvoice = async (publicId: string) => {
-    return fetchWithAuth<InvoiceResponse>(`${config.public.apiBase}/invoices/activate?publicId=${publicId}`, {
+    return await $fetch<InvoiceResponse>(`${config.public.apiBase}/invoices/activate?publicId=${publicId}`, {
       method: 'POST',
+      headers: await getAuthHeaders(),
     })
   }
 
   const cancelInvoice = async (publicId: string) => {
-    return fetchWithAuth<InvoiceResponse>(`${config.public.apiBase}/invoices/cancel?publicId=${publicId}`, {
+    return await $fetch<InvoiceResponse>(`${config.public.apiBase}/invoices/cancel?publicId=${publicId}`, {
       method: 'POST',
+      headers: await getAuthHeaders(),
     })
   }
 
   const getInvoiceById = async (publicId: string) => {
-    return fetchWithAuth<InvoiceResponse>(`${config.public.apiBase}/invoices/${publicId}`, {
+    return await $fetch<InvoiceResponse>(`${config.public.apiBase}/invoices/${publicId}`, {
       method: 'GET',
+      headers: await getAuthHeaders(),
     })
   }
 
   const getInvoicesByStatus = async (status: string) => {
-    return fetchWithAuth<InvoiceResponse[]>(`${config.public.apiBase}/invoices/status?status=${status}`, {
+    return await $fetch<InvoiceResponse[]>(`${config.public.apiBase}/invoices/status?status=${status}`, {
       method: 'GET',
+      headers: await getAuthHeaders(),
     })
   }
 
   const getUserInvoices = async () => {
-    return fetchWithAuth<InvoiceResponse[]>(`${config.public.apiBase}/invoices/user`, {
+    return await $fetch<InvoiceResponse[]>(`${config.public.apiBase}/invoices/user`, {
       method: 'GET',
+      headers: await getAuthHeaders(),
     })
   }
 
