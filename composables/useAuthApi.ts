@@ -35,6 +35,15 @@ export function useAuthApi() {
   const telegramUser = ref<TelegramUser | null>(null)
   const webApp = ref<any>(null)
 
+  // Initialize state from localStorage
+  const initFromStorage = () => {
+    const storedJwt = localStorage.getItem('jwt')
+    const storedUser = localStorage.getItem('telegramUser')
+    
+    if (storedJwt) jwt.value = storedJwt
+    if (storedUser) telegramUser.value = JSON.parse(storedUser)
+  }
+
   // Init Telegram WebApp
   const initWebApp = async () => {
     try {
@@ -54,10 +63,13 @@ export function useAuthApi() {
   const detectTelegramUser = async () => {
     if (!webApp.value) await initWebApp()
     const user = webApp.value?.initDataUnsafe?.user
+    
+    // If no user from WebApp, try from localStorage
+    if (!user && telegramUser.value) {
+      return telegramUser.value
+    }
     if (!user) return null
 
-
-    // fallback to your ID
     telegramUser.value = {
       id: user.id,
       first_name: user.first_name,
@@ -65,6 +77,9 @@ export function useAuthApi() {
       username: user.username,
       language_code: user.language_code
     }
+    
+    // Store user in localStorage
+    localStorage.setItem('telegramUser', JSON.stringify(telegramUser.value))
     return telegramUser.value
   }
 
@@ -122,5 +137,16 @@ export function useAuthApi() {
     })
   }
 
-  return { issueSecureJwt, getToken, fetchWithJwt, jwt, telegramUser, detectTelegramUser }
+  // Call initFromStorage when the composable is created
+  initFromStorage()
+
+  return { 
+    issueSecureJwt, 
+    getToken, 
+    fetchWithJwt, 
+    jwt, 
+    telegramUser, 
+    detectTelegramUser,
+    initFromStorage  // Export if needed elsewhere
+  }
 }
