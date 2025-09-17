@@ -119,8 +119,9 @@ export function useAuthApi() {
   }
 
   const issueSecureJwt = async () => {
-
-    const tokenData = await requestJwt(549368505)
+    const user = await detectTelegramUser()
+    if (!user) throw new Error('No Telegram user detected')
+    const tokenData = await requestJwt(user.id)
     jwt.value = tokenData.bearer
     localStorage.setItem('jwt', tokenData.bearer)
     return tokenData
