@@ -1,14 +1,20 @@
 import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
+import { $fetch } from 'ofetch'
 
 export function useBalanceApi() {
   const config = useRuntimeConfig()
-  const { getToken } = useAuthApi() 
+  const { getToken, issueSecureJwt } = useAuthApi() 
 
   const getBalances = async () => {
     try {
-      // Try to get JWT from storage or issue a new one
+      // Получаем JWT, если его нет — создаём новый
       let token = getToken()
+      if (!token) {
+        const issued = await issueSecureJwt()
+        token = issued.bearer
+      }
+
       const balances = await $fetch(`${config.public.apiBase}/balance`, {
         headers: {
           Authorization: `Bearer ${token}`,
