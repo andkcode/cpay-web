@@ -130,7 +130,13 @@ export function useAuthApi() {
   }
 
   const generateSignature = async (telegramId: number, timestamp: number, secret: string) => {
+    // Create the data string in the same format as backend
+    const data = `${telegramId}:${timestamp}`
+    
+    // Create encoder for UTF-8 encoding
     const encoder = new TextEncoder()
+    
+    // Import the secret key for HMAC-SHA256
     const key = await crypto.subtle.importKey(
       'raw',
       encoder.encode(secret),
@@ -139,14 +145,18 @@ export function useAuthApi() {
       ['sign']
     )
   
-    const data = encoder.encode(`${telegramId}:${timestamp}`)
-    const signatureBuffer = await crypto.subtle.sign('HMAC', key, data)
+    // Sign the data
+    const signatureBuffer = await crypto.subtle.sign(
+      'HMAC',
+      key,
+      encoder.encode(data)
+    )
   
-    // Convert to Base64 URL-safe (no padding, replace + and /)
-    let base64 = btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
-    base64 = base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  
-    return base64
+    // Convert to Base64URL without padding (matching Java's Base64.getUrlEncoder().withoutPadding())
+    return btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '')
   }
 
   // ✅ Get stored token
