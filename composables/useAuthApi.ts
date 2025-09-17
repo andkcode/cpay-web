@@ -80,45 +80,6 @@ export function useAuthApi() {
     return telegramUser.value
   }
 
-  const issueJwt = async () => {
-    const user = await detectTelegramUser()
-    if (!user) throw new Error('No Telegram user available')
-
-    try {
-      // Log the API URL for debugging
-      console.log('Calling API:', config.public.apiBase)
-      
-      const res = await $fetch<BaseResponse<IssueResponse>>(
-        `${config.public.apiBase}/auth/tg-jwt`,
-        {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            // Add accept header
-            'Accept': 'application/json'
-          },
-          body: { initData: webApp.value?.initDataUnsafe }
-        }
-      )
-
-      console.log('API Response:', res) // Add response logging
-
-      if (res.success && res.data?.bearer) {
-        jwt.value = res.data.bearer
-        localStorage.setItem('jwt', res.data.bearer)
-      }
-      return res
-
-    } catch (error) {
-      console.error('Failed to issue JWT:', error)
-      // Add more detailed error logging
-      if (error.response) {
-        console.error('Error response:', await error.response.json())
-      }
-      throw error
-    }
-  }
-
   const issueSecureJwt = async () => {
     const user = await detectTelegramUser()
     if (!user) throw new Error('No Telegram user available')
@@ -202,7 +163,6 @@ export function useAuthApi() {
   }
 
   return { 
-    issueJwt,
     issueSecureJwt, // Add new secure method
     getToken, 
     fetchWithJwt, 
