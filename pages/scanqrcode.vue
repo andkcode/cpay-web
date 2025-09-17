@@ -10,7 +10,7 @@
       </div>
       
       <!-- Flashlight button -->
-      <div class="flex items-center justify-center bg-[#5b5b5b] rounded-full mt-6 px-3 py-3">
+      <div class="flex items-center justify-center bg-gray-700 rounded-full mt-6 px-3 py-3">
         <UIcon name="solar:flashlight-on-bold" class="text-[2rem]" />
       </div>
 

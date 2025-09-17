@@ -7,8 +7,8 @@
 :root {
   --ui-radius: 0.5rem;
   --ui-container: 95vw;
-  --ui-background: transparent;
-  --ui-card-bg: transparent;
+  --ui-background: #1d1d1d;
+  --ui-card-bg: rgba(30, 30, 30, 0.9);
   --ui-accent: #2563eb;
   --ui-accent-hover: #1d4ed8;
   --ui-text-primary: #f5f5f5;

@@ -3,8 +3,10 @@
     <BackButton />
 
     <!-- Loading -->
-    <div v-if="loading" class="text-center text-gray-400">Loading transaction...</div>
-
+    <div v-if="loading" class="flex flex-col items-center justify-center">
+      <Spinner />
+      <span class="text-gray-400">Loading transaction...</span>
+    </div>
     <!-- Error -->
     <div v-else-if="error" class="text-center text-red-500">{{ error }}</div>
 
@@ -13,9 +15,16 @@
       <!-- Icon / Type -->
       <section class="flex flex-col mb-4 justify-center items-center w-full">
         <span
-          class="text-base font-bold w-20 h-20 flex items-center justify-center bg-blue-600 text-white rounded-full"
+          class="text-base font-bold w-20 h-20 flex items-center justify-center text-white rounded-full bg-blue-600"
         >
-          {{ isDeposit ? 'D' : 'W' }}
+          {{ 
+            {
+              'deposit': 'Deposit',
+              'withdrawal': 'Withdrwal',
+              'invoice': 'Invoice',
+              'check': 'Check'
+            }[transaction?.type || ''] || '?' 
+          }}
         </span>
       </section>
 
@@ -24,9 +33,9 @@
         <h1 class="text-base font-semibold">
           {{ isDeposit ? 'Received' : 'Sent' }}
         </h1>
-        <h1 class="text-2xl font-bold text-white">
+        <i class="text-2xl text-white">
           {{ transaction.amount }} {{ transaction.token }}
-        </h1>
+        </i>
         <h2 v-if="transaction.usdAmount" class="text-sm text-gray-400">
           ~${{ transaction.usdAmount.toFixed(2) }} USD
         </h2>
@@ -207,7 +216,7 @@ async function fetchTransaction() {
         transaction.value = {
           id: invoiceRes.data.publicId,
           amount: invoiceRes.data.amount || 0,
-          token: invoiceRes.data.tokenSymbol || '',
+          token: invoiceRes.data.token || '',
           usdAmount: invoiceRes.data.usdAmount ?? 0,
           date: invoiceRes.data.createdAt || new Date().toISOString(),
           status: (invoiceRes.data.status || 'unknown').toLowerCase(),
@@ -223,11 +232,12 @@ async function fetchTransaction() {
     // Try check
     try {
       const checkRes = await getCheckById(idParam.toString())
+
       if (checkRes.status === 'success' && checkRes.data) {
         transaction.value = {
           id: checkRes.data.publicId,
           amount: checkRes.data.amount || 0,
-          token: checkRes.data.tokenSymbol || '',
+          token: checkRes.data.token || '',
           usdAmount: checkRes.data.usdAmount ?? 0,
           date: checkRes.data.createdAt || new Date().toISOString(),
           status: (checkRes.data.status || 'unknown').toLowerCase(),

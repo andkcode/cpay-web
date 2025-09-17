@@ -4,11 +4,14 @@
     <div class="rounded-lg w-full">
       <!-- QR and Address Section -->
       <div class="rounded-lg">
-        <div v-if="loading" class="text-gray-400">Loading deposit details...</div>
-        <div v-else-if="error" class="text-red-500">{{ error }}</div>
+        <div v-if="loading" class="flex flex-col items-center justify-center">
+          <Spinner />
+          <span class="text-gray-400">Loading transaction...</span>
+        </div>       
+     <div v-else-if="error" class="text-red-500">{{ error }}</div>
         <div v-else class="flex flex-col items-center gap-6">
           <!-- QR Code -->
-          <div class="flex flex-col items-center space-y-4 bg-[#29323e] pt-4 rounded-lg">
+          <div class="flex flex-col items-center space-y-4 bg-gray-800 pt-4 rounded-lg">
             <img :src="qrDataUrl" alt="Deposit QR" class="w-64 h-64 p-2 bg-white rounded-lg" />
 
             <div class="text-center text-sm max-w-[20rem] text-gray-400">

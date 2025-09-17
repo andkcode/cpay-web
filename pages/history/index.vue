@@ -6,8 +6,10 @@
     </section>
 
     <section class="flex flex-col w-full">
-      <div v-if="loading" class="text-gray-400 text-center py-4">Loading history...</div>
-      <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
+      <div v-if="loading" class="flex flex-col items-center justify-center">
+      <Spinner />
+      <span class="text-gray-400">Loading transaction...</span>
+    </div>      <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
       <div v-else>
         <div v-if="transactionGroups.length === 0" class="text-gray-400 text-center py-4">
           No transactions found.
@@ -26,8 +28,15 @@
               class="w-11 h-11 flex items-center justify-center rounded-full"
               :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
             >
-              <UIcon :name="tx.typeIcon" class="text-white text-[1.8rem]" />
-            </span>
+              {{ 
+                {
+                  'deposit': 'D',
+                  'withdrawal': 'W',
+                  'invoice': 'I',
+                  'check': 'C'
+                }[tx?.type || ''] || '?' 
+              }}
+         </span>
 
             <div class="flex w-full items-center pl-1 justify-between">
               <div class="flex flex-col items-start justify-center space-y-0.5">
@@ -35,12 +44,22 @@
                 <h1 class="text-[0.8rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
               </div>
               <div class="flex flex-col items-center justify-center">
-                <h1
-                  class="font-bold text-sm"
-                  :class="['deposit', 'invoice', 'check'].includes(tx.type) ? 'text-green-500' : 'text-white'"
+                <i
+                  class="text-sm"
+                  :class="{
+                    'text-green-500': ['deposit', 'check'].includes(tx.type),
+                    'text-red-500': ['withdrawal', 'invoice'].includes(tx.type),
+                  }"
                 >
-                  {{ (tx.type === 'withdrawal' ? '-' : '+') + tx.amount + ' ' + tx.token }}
-                </h1>
+                  {{ 
+                    {
+                      'deposit': '+ ',
+                      'withdrawal': '- ',
+                      'check': '+ ',
+                      'invoice': '- '
+                    }[tx.type] + tx.amount + ' ' + tx.token 
+                  }}
+                </i>
               </div>
             </div>
           </UButton>
