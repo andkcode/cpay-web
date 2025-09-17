@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col mt-4 items-center justify-center w-full ">
-    <back-button/>
+    <BackButton :path="`/deposit/chain?token=${token}`"/>
     <div class="rounded-lg w-full">
       <!-- QR and Address Section -->
       <div class="rounded-lg">

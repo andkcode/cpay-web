@@ -1,7 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-start w-full text-white px-4">
-    <!-- Content -->
-    <back-button/>
+
 
     <div class="flex flex-col items-center w-full">
       <!-- Icon -->

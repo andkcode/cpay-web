@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center mt-4 w-full">
-    <BackButton />
+    <BackButton v-if="showBackButton" :path="`/withdraw/chain?token=${token}`"/>
 
     <section class="w-full rounded-lg flex flex-col space-y-4">
       <!-- Header -->
@@ -105,6 +105,9 @@ const { createWithdrawal } = useWithdrawalApi()
 const { getAllTokens, getChainsForToken } = useTokenApi()
 const { getBalances } = useBalanceApi()
 
+const showBackButton = computed(() => {
+  return !route.path.includes('not-enough-balance')
+})
 
 const token = ref('')
 const name = ref('')
@@ -217,7 +220,7 @@ onMounted(async () => {
     errorMessage.value = 'Failed to fetch data'
   }
 
-  if (balance.value < minWithdrawal.value + withdrawalFee.value) {
+  if (balance.value < minWithdrawal.value) {
     router.push({
       path: '/withdraw/not-enough-balance',
       query: { token: token.value, chain: chain.value }
