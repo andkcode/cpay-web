@@ -18,8 +18,11 @@ export interface Token {
 interface Chain {
   id: number
   name: string
+  fullName: string
   symbol: string
   networkId: string
+  imageBase64?: string
+  imageType?: string
   isTestnet: boolean
 }
 
@@ -32,24 +35,6 @@ interface ChainResponse {
 export function useTokenApi() {
   const config = useRuntimeConfig()
   const { getToken } = useAuthApi()
-  const fetchWithAuth = async (url, options = {}) => {
-    try {
-      const token = getToken()
-      if (!token) throw new Error('JWT token not available')
-      console.log("Sending JWT:", getToken());
-
-      return await $fetch(url, {
-        ...options,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(options.headers || {}),
-        },
-      })
-    } catch (err) {
-      console.error('API fetch error:', err)
-      return { status: 'error', message: err.message || 'API request failed' }
-    }
-  }
 
   const getAllTokens = async (): Promise<Token[]> => {
     try {

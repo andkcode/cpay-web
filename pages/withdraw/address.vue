@@ -22,7 +22,7 @@
         <div class="flex flex-row items-center justify-center">
             <img :src="chainImage" :alt="chainImage" class="w-10 rounded-full h-10 mr-4"/>
           <div class="flex flex-col space-y-0.5 items-start justify-center">
-            <h3 class="text-white font-bold">{{ chain }}</h3>
+            <h3 class="text-white font-bold">{{ chainFullName }}</h3>
             <p class="text-blue-600 text-sm justify-center flex items-center">Change network<UIcon name="mingcute:right-line" /></p>
           </div>
         </div>
@@ -113,6 +113,7 @@ const token = ref('')
 const name = ref('')
 const tokenPrice = ref(0)
 const chain = ref('')
+const chainFullName = ref('')
 const tokenImage = ref('')
 const chainImage = ref('')
 const withdrawAmount = ref('')
@@ -179,6 +180,8 @@ onMounted(async () => {
     // --- 1. Load token data (price included) ---
     const tokens = await getAllTokens()
     const tokenData = tokens.find(t => t.symbol === token.value)
+    const chains = await getChainsForToken(token.value)
+    const chainData = chains.find(c => c.name === chain.value)
 
     if (tokenData) {
       // ✅ Set token price from API
@@ -196,17 +199,15 @@ onMounted(async () => {
     }
 
     // --- 2. Load chain image ---
-    const chains = await getChainsForToken(token.value)
-    if (chains?.status === 'success' && Array.isArray(chains.data)) {
-      const selectedChain = chains.data.find(
-        c => c.symbol === chain.value || c.name === chain.value || c.id.toString() === chain.value
-      )
-      if (selectedChain) {
-        chain.value = selectedChain.name
-        if (selectedChain.imageBase64 && selectedChain.imageType) {
-          chainImage.value = `data:${selectedChain.imageType};base64,${selectedChain.imageBase64}`
-        }
+    if (chainData) {
+
+      if(chainData?.imageBase64 && chainData?.imageType) {
+        chainImage.value = `data:${chainData.imageType};base64,${chainData.imageBase64}`
+      } else {
+        chainImage.value = chainData?.imageDataUrl || ''
       }
+
+      chainFullName.value = chainData?.fullName || ''
     }
 
     // --- 3. Balances ---
