@@ -5,7 +5,7 @@
       to="/usermenu"
     >
       <img
-        class="ml-[0.2rem] rounded-full w-4 h-4 object-cover" 
+        class="ml-[0.2rem] rounded-full w-6 h-6 object-cover" 
         :src="userInfo.photoUrl"
         alt="User avatar"
         loading="lazy"
