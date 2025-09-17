@@ -80,63 +80,38 @@ export function useAuthApi() {
     return telegramUser.value
   }
 
-  const issueSecureJwt = async () => {
-    const user = await detectTelegramUser()
-    if (!user) throw new Error('No Telegram user available')
+  const requestJwt = async (telegramId: number): Promise<IssueResponse> => {
+    const timestamp = Date.now()
+    const data = `${telegramId}:${timestamp}`
+    const signature = await generateSignature(data, config.public.botSecret)
 
-    try {
-      const timestamp = Date.now()
-      const signature = await generateSignature(
-        user.id,
-        timestamp,
-        config.public.botSecret
-      )
-
-      const secureRequest: SecureIssueRequest = {
-        telegramId: user.id,
-        timestamp,
-        signature
-      }
-
-      console.log('Calling secure API:', config.public.apiBase)
-      
-      const res = await $fetch<BaseResponse<IssueResponse>>(
-        `${config.public.apiBase}/auth/secure-jwt`,
-        {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: secureRequest
-        }
-      )
-
-      console.log('API Response:', res)
-
-      
-      jwt.value = res.data.bearer
-      localStorage.setItem('jwt', res.data.bearer)
-      
-      return res
-
-    } catch (error) {
-      console.error('Failed to issue secure JWT:', error)
-      if (error.response) {
-        console.error('Error response:', await error.response.json())
-      }
-      throw error
+    const secureRequest: SecureIssueRequest = {
+      telegramId,
+      timestamp,
+      signature
     }
+
+    const response = await $fetch<BaseResponse<IssueResponse>>(
+      `${config.public.apiBase}/secure-jwt`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: secureRequest
+      }
+    )
+
+    if (!response.success || !response.data) {
+      throw new Error('Request failed: ' + response.message)
+    }
+
+    return response.data
   }
 
-  const generateSignature = async (telegramId: number, timestamp: number, secret: string) => {
-    // Create the data string in the same format as backend
-    const data = `${telegramId}:${timestamp}`
-    
-    // Create encoder for UTF-8 encoding
+  const generateSignature = async (data: string, secret: string): Promise<string> => {
     const encoder = new TextEncoder()
     
-    // Import the secret key for HMAC-SHA256
     const key = await crypto.subtle.importKey(
       'raw',
       encoder.encode(secret),
@@ -144,19 +119,33 @@ export function useAuthApi() {
       false,
       ['sign']
     )
-  
-    // Sign the data
+
     const signatureBuffer = await crypto.subtle.sign(
       'HMAC',
       key,
       encoder.encode(data)
     )
-  
-    // Convert to Base64URL without padding (matching Java's Base64.getUrlEncoder().withoutPadding())
+
+    // Match Java's Base64.getUrlEncoder().withoutPadding()
     return btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '')
+  }
+
+  const issueSecureJwt = async () => {
+    const user = await detectTelegramUser()
+    if (!user) throw new Error('No Telegram user available')
+
+    try {
+      const response = await requestJwt(user.id)
+      jwt.value = response.bearer
+      localStorage.setItem('jwt', response.bearer)
+      return response
+    } catch (error) {
+      console.error('Failed to issue JWT:', error)
+      throw error
+    }
   }
 
   // ✅ Get stored token
@@ -173,7 +162,7 @@ export function useAuthApi() {
   }
 
   return { 
-    issueSecureJwt, // Add new secure method
+    issueSecureJwt,
     getToken, 
     fetchWithJwt, 
     jwt, 
