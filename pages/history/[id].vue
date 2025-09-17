@@ -31,7 +31,7 @@
       <!-- Summary -->
       <section class="flex flex-col space-y-2 justify-center items-center w-full">
         <h1 class="text-base font-semibold">
-          {{ isDeposit ? 'Received' : 'Sent' }}
+          {{ getTransactionTypeText }}
         </h1>
         <i class="text-2xl text-white">
           {{ transaction.amount }} {{ transaction.token }}
@@ -83,9 +83,22 @@
           <div class="flex w-full items-center pl-1 justify-between">
             <div class="flex flex-col items-start justify-center space-y-0.5">
               <h1 class="text-[0.8rem] font-bold text-gray-400">
-                {{ isDeposit ? 'From' : 'To' }}
+                {{ 
+                  {
+                    'deposit': 'From',
+                    'withdrawal': 'To',
+                    'invoice': isCreator ? 'Paid by' : 'Created by',
+                    'check': isCreator ? 'Claimed by' : 'Created by'
+                  }[transaction?.type || ''] || 'Address' 
+                }}
               </h1>
-              <h1 class="text-sm text-white">{{ truncateAddress(transaction.address) }}</h1>
+              <h1 class="text-sm text-white">
+                {{ 
+                  ['invoice', 'check'].includes(transaction?.type || '') 
+                    ? (isCreator ? transaction.activatedByUsername : transaction.activatedByUsername) || 'Unknown'
+                    : truncateAddress(transaction.address) 
+                }}
+              </h1>
             </div>
             <button 
               @click.stop="copyToClipboard(transaction.address)"
@@ -116,12 +129,16 @@ interface TransactionUI {
   status: string
   address: string
   type: 'deposit' | 'withdrawal' | 'invoice' | 'check'
+  creatorTelegramId?: number
+  activatedByTelegramId?: number
+  activatedByUsername?: string
 }
 
 const route = useRoute()
 const transaction = ref<TransactionUI | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
+const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null')) // Replace 'any' with your Telegram user type
 
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 const { getInvoiceById } = useInvoiceApi()
@@ -152,6 +169,39 @@ const copyToClipboard = async (text: string) => {
     alert('Failed to copy address')
   }
 }
+
+const isCreator = computed(() => {
+  console.log('Transaction:', transaction.value)
+  console.log('Telegram User:', telegramUser.value)
+  console.log('Creator ID:', transaction.value?.creatorTelegramId)
+  console.log('Activator ID:', transaction.value?.activatedByTelegramId)
+  console.log('Activator Username:', transaction.value?.activatedByUsername)
+  
+  if (!transaction.value || !telegramUser.value) return false
+  
+  return ['invoice', 'check'].includes(transaction.value.type) && 
+    transaction.value.creatorTelegramId === telegramUser.value.id
+})
+
+const isActivator = computed(() => {
+  if (!transaction.value || !telegramUser.value) return false
+  
+  return ['invoice', 'check'].includes(transaction.value.type) && 
+    transaction.value.activatedByTelegramId === telegramUser.value.id
+})
+
+const getTransactionTypeText = computed(() => {
+  if (!transaction.value) return ''
+  
+  const typeMap = {
+    'deposit': 'Received',
+    'withdrawal': 'Sent',
+    'invoice': isCreator.value ? 'Requested' : 'Paid',
+    'check': isCreator.value ? 'Created' : 'Claimed'
+  }
+  
+  return typeMap[transaction.value.type] || 'Unknown'
+})
 
 async function fetchTransaction() {
   loading.value = true
@@ -221,6 +271,9 @@ async function fetchTransaction() {
           date: invoiceRes.data.createdAt || new Date().toISOString(),
           status: (invoiceRes.data.status || 'unknown').toLowerCase(),
           address: invoiceRes.data.publicId || '',
+          creatorTelegramId: invoiceRes.data.creatorTelegramId,
+          activatedByTelegramId: invoiceRes.data.activatedByTelegramId,
+          activatedByUsername: invoiceRes.data.activatedByUsername,
           type: 'invoice'
         }
         return
@@ -242,6 +295,9 @@ async function fetchTransaction() {
           date: checkRes.data.createdAt || new Date().toISOString(),
           status: (checkRes.data.status || 'unknown').toLowerCase(),
           address: checkRes.data.publicId || '',
+          creatorTelegramId: checkRes.data.creatorTelegramId,
+          activatedByTelegramId: checkRes.data.activatedByTelegramId,
+          activatedByUsername: checkRes.data.activatedByUsername,
           type: 'check'
         }
         return

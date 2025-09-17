@@ -47,16 +47,20 @@
                 <i
                   class="text-sm"
                   :class="{
-                    'text-green-500': ['deposit', 'check'].includes(tx.type),
-                    'text-red-500': ['withdrawal', 'invoice'].includes(tx.type),
+                    'text-green-500': ['deposit'].includes(tx.type) || 
+                      (tx.type === 'check' && tx.activatedByTelegramId === telegramUser?.id) ||
+                      (tx.type === 'invoice' && tx.creatorTelegramId === telegramUser?.id),
+                    'text-red-500': ['withdrawal'].includes(tx.type) || 
+                      (tx.type === 'check' && tx.creatorTelegramId === telegramUser?.id) ||
+                      (tx.type === 'invoice' && tx.activatedByTelegramId === telegramUser?.id),
                   }"
                 >
                   {{ 
                     {
                       'deposit': '+ ',
                       'withdrawal': '- ',
-                      'check': '+ ',
-                      'invoice': '- '
+                      'check': tx.activatedByTelegramId === telegramUser?.id ? '+ ' : '- ',
+                      'invoice': tx.creatorTelegramId === telegramUser?.id ? '+ ' : '- '
                     }[tx.type] + tx.amount + ' ' + tx.token 
                   }}
                 </i>
@@ -86,11 +90,14 @@ interface TransactionUI {
   address: string
   type: 'deposit' | 'withdrawal' | 'invoice' | 'check'
   typeIcon: string
+  creatorTelegramId?: number
+  activatedByTelegramId?: number
 }
 
 const history = ref<TransactionUI[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
+const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null'))
 
 const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
 const { getUserInvoices } = useInvoiceApi()
@@ -162,9 +169,11 @@ async function fetchHistory() {
       usdAmount: inv.usdAmount ?? 0,
       date: inv.createdAt || new Date().toISOString(),
       status: (inv.status || 'unknown').toLowerCase(),
-      address: inv.publicId || '',
+      address: inv.activatedByUsername || '',
       type: 'invoice',
       typeIcon: 'material-symbols:invoice-outline',
+      creatorTelegramId: inv.creatorTelegramId,
+      activatedByTelegramId: inv.activatedByTelegramId,
     })
 
     const mapChecks = (ch: any): TransactionUI => ({
@@ -174,9 +183,11 @@ async function fetchHistory() {
       usdAmount: ch.usdAmount ?? 0,
       date: ch.createdAt || new Date().toISOString(),
       status: (ch.status || 'unknown').toLowerCase(),
-      address: ch.publicId || '',
+      address: ch.activatedByUsername || '',
       type: 'check',
       typeIcon: 'material-symbols:receipt-long-outline',
+      creatorTelegramId: ch.creatorTelegramId,
+      activatedByTelegramId: ch.activatedByTelegramId,
     })
 
     history.value = [
