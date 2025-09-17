@@ -79,9 +79,10 @@ const tokens = ref(null)
 
 onMounted(async () => {
   try {
+    await issueSecureJwt()
+
     tokens.value = await getAllTokens()
 
-    await issueSecureJwt()
     const balanceRes = await getBalances()
    
     

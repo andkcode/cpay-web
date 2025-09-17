@@ -77,7 +77,7 @@ onMounted(async () => {
   tokens.value = await getAllTokens()
   const balancesResp = await getBalances()
   balances.value = balancesResp.data?.available || {}
-  console.log(balances.value)
+  console.log(tokens.value)
 }
 );
 
@@ -123,17 +123,17 @@ const filteredAssets = computed(() => {
   // Convert Map back to array
   let filtered = Array.from(uniqueTokens.values())
 
+  console.log(filtered)
+
   if (showSmallBalances.value) {
     filtered = filtered.filter(token => {
       const valueInUsd = token.available * token.price
       return valueInUsd >= 1
     })
   }
-  if(balances.value) {
-    filtered = filtered.filter(token => {
-      filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
-    })
-  }
+
+
+  console.log(filtered)
 
   return filtered
 })

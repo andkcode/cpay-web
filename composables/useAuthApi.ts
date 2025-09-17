@@ -97,8 +97,6 @@ export function useAuthApi() {
       `${config.public.apiBase}/auth/secure-jwt`,
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }
     )
-
-    if (!response.success || !response.data) throw new Error(response.message || 'JWT request failed')
     return response.data
   }
 
