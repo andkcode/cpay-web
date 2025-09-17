@@ -6,7 +6,7 @@
     >
       <img
         class="ml-[0.2rem]" 
-        :src="avatarUrl || ''"
+        :src="userInfo.photoUrl"
         alt="User avatar"
         loading="lazy"
       />
@@ -22,7 +22,8 @@
 import { ref, onMounted } from 'vue'
 import { useTelegramAvatar } from '~/composables/useTelegramAvatar'
 
-// Типы Telegram пользователя
+const TELEGRAM_ID = 1329188988
+
 interface TelegramUser {
   username: string
   firstName: string
@@ -36,9 +37,8 @@ const userInfo = ref<TelegramUser>({
   firstName: '',
   lastName: '',
   photoUrl: '',
-  id: null
+  id: TELEGRAM_ID
 })
-
 
 const { avatarUrl, initFromWebApp } = useTelegramAvatar()
 
@@ -51,11 +51,10 @@ onMounted(() => {
       firstName: user.first_name || '',
       lastName: user.last_name || '',
       photoUrl: user.photo_url || '',
-      id: user.id || null
+      id: TELEGRAM_ID 
     }
   }
   console.log('User Info:', userInfo.value)
   console.log('Avatar URL:', avatarUrl.value)
-  initFromWebApp()
 })
 </script>
