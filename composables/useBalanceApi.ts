@@ -10,10 +10,9 @@ export function useBalanceApi() {
     try {
       // Получаем JWT, если его нет — создаём новый
       let token = getToken()
-      if (!token) {
-        const issued = await issueSecureJwt()
-        token = issued.bearer
-      }
+      const issued = await issueSecureJwt()
+      token = issued.bearer
+
 
       const balances = await $fetch(`${config.public.apiBase}/balance`, {
         headers: {
