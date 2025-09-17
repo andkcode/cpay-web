@@ -123,8 +123,6 @@ const filteredAssets = computed(() => {
   // Convert Map back to array
   let filtered = Array.from(uniqueTokens.values())
 
-  console.log(filtered)
-
   if (showSmallBalances.value) {
     filtered = filtered.filter(token => {
       const valueInUsd = token.available * token.price
@@ -132,8 +130,7 @@ const filteredAssets = computed(() => {
     })
   }
 
-
-  console.log(filtered)
+  filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
 
   return filtered
 })
