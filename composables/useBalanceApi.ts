@@ -8,12 +8,16 @@ export function useBalanceApi() {
 
   const getBalances = async () => {
     try {
-      // Получаем JWT, если его нет — создаём новый
+      // 1️⃣ Get JWT from storage
       let token = getToken()
-      const issued = await issueSecureJwt()
-      token = issued.bearer
 
+      // 2️⃣ If no token, issue a new one
+      if (!token) {
+        const issued = await issueSecureJwt()
+        token = issued.bearer
+      }
 
+      // 3️⃣ Call the protected endpoint
       const balances = await $fetch(`${config.public.apiBase}/balance`, {
         headers: {
           Authorization: `Bearer ${token}`,
