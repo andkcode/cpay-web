@@ -15,7 +15,7 @@ interface BaseResponse<T> {
 }
 
 interface TelegramUser {
-  id: number   // ✅ use number, not literal
+  id: number
   first_name?: string
   last_name?: string
   username?: string
@@ -28,9 +28,6 @@ interface SecureIssueRequest {
   timestamp: number
   signature: string
 }
-
-// ✅ your Telegram ID constant
-const TELEGRAM_ID = 1329188988
 
 export function useAuthApi() {
   const config = useRuntimeConfig()
@@ -57,14 +54,16 @@ export function useAuthApi() {
   const detectTelegramUser = async () => {
     if (!webApp.value) await initWebApp()
     const user = webApp.value?.initDataUnsafe?.user
+    if (!user) return null
+
 
     // fallback to your ID
     telegramUser.value = {
-      id: user?.id ?? TELEGRAM_ID,
-      first_name: user?.first_name,
-      last_name: user?.last_name,
-      username: user?.username,
-      language_code: user?.language_code
+      id: user.id,
+      first_name: user.first_name,
+      last_name: user.last_name,
+      username: user.username,
+      language_code: user.language_code
     }
     return telegramUser.value
   }
@@ -89,7 +88,7 @@ export function useAuthApi() {
     return base64UrlEncode(new Uint8Array(sig))
   }
 
-  const requestJwt = async (telegramId: number = TELEGRAM_ID): Promise<IssueResponse> => {
+  const requestJwt = async (telegramId: number): Promise<IssueResponse> => {
     const timestamp = Date.now()
     const data = `${telegramId}:${timestamp}`
     const signature = await generateSignature(data, config.public.botSecret)
