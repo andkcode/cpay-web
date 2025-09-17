@@ -30,7 +30,7 @@
         <div
           v-for="chain in filteredChains"
           :key="chain.id"
-          class="flex items-center gap-3 rounded-lg hover:bg-blue-400/20 active:bg-blue-400/20 cursor-pointer transition-colors"
+          class="flex items-center gap-3 px-3 rounded-lg hover:bg-blue-400/20 active:bg-blue-400/20 cursor-pointer transition-colors"
           @click="selectChain(chain)"
         >
           <!-- Add chain icon -->

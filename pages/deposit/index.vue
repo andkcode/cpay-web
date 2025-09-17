@@ -31,7 +31,7 @@
         <div
           v-for="token in filteredTokens"
           :key="token.symbol"
-          class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors"
+          class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors px-3"
           @click="handleTokenSelect(token)"
         >
         <img :src="token.imageDataUrl" alt="" class="w-10 h-10 rounded-full" />
