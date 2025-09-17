@@ -1,14 +1,21 @@
 <template>
   <section class="w-full mt-6">
     <div class="flex flex-row justify-between items-center">
-      <h2 class="text-base font-bold  text-gray-300">ASSETS</h2>
+      <h2 class="text-base font-bold text-gray-300">ASSETS</h2>
       <BalanceButton
         :show="showSmallBalances"
         @toggle="showSmallBalances = !showSmallBalances"
       />
     </div>
 
-    <ul class="space-y-0 mt-3">
+    <!-- Loading State -->
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full my-6">
+      <Spinner />
+      <span class="text-gray-400">Loading assets...</span>
+    </div>
+
+    <!-- Assets List -->
+    <ul v-else class="space-y-0 mt-3">
       <li
         v-for="asset in filteredAssets"
         :key="asset.symbol"
@@ -52,8 +59,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineProps } from 'vue'
+import { ref, computed, defineProps, onMounted } from 'vue'
 import BalanceButton from './BalanceButton.vue'
+import Spinner from './Spinner.vue'
 import { useTokenApi } from "../composables/useTokenApi"
 import { useBalanceApi } from "~/composables/useBalanceApi"
 
@@ -71,15 +79,20 @@ const tokens = ref(null)
 const showSmallBalances = ref(false)
 const hidedBalance = "•••"
 const balances = ref<{ [key: string]: number }>({})
-
+const loading = ref(true)
 
 onMounted(async () => {
-  tokens.value = await getAllTokens()
-  const balancesResp = await getBalances()
-  balances.value = balancesResp.data?.available || {}
-  console.log(tokens.value)
-}
-);
+  loading.value = true
+  try {
+    tokens.value = await getAllTokens()
+    const balancesResp = await getBalances()
+    balances.value = balancesResp.data?.available || {}
+  } catch (error) {
+    console.error('Failed to fetch assets:', error)
+  } finally {
+    loading.value = false
+  }
+})
 
 const formatPrice = (price: number) => {
   const rounded = Number(price.toFixed(2));

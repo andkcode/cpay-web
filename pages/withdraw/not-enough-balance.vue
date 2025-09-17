@@ -31,7 +31,7 @@
       </div>
 
       <p class="text-center w-full text-gray-400">
-        Fees and limits for <span class="font-bold">{{ token }}</span> in the network <span class="font-bold">{{ chain }}</span> - (Full Name of the network).
+        Fees and limits for <span class="font-bold">{{ token }}</span> in the network <span class="font-bold">{{ chain }}</span>.
       </p>
 
       <p v-if="errorMessage" class="text-red-500">{{ errorMessage }}</p>
