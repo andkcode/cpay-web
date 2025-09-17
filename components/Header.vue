@@ -5,7 +5,7 @@
       to="/usermenu"
     >
       <img
-        class="ml-[0.2rem] rounded-full w-8 h-8 object-cover" 
+        class="ml-[0.2rem] rounded-full w-4 h-4 object-cover" 
         :src="userInfo.photoUrl"
         alt="User avatar"
         loading="lazy"
@@ -51,7 +51,16 @@ onMounted(() => {
       photoUrl: user.photo_url || '',
       id: user.id || null
     }
+    // Store user in localStorage
+    localStorage.setItem('telegramUser', JSON.stringify(userInfo.value))
+  } else {
+    // Try to get user from localStorage
+    const storedUser = localStorage.getItem('telegramUser')
+    if (storedUser) {
+      userInfo.value = JSON.parse(storedUser)
+    }
   }
+  
   console.log('User Info:', userInfo.value)
   console.log('Avatar URL:', avatarUrl.value)
   initFromWebApp()
