@@ -37,7 +37,7 @@
           <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group">
             <div>
               <p class="font-semibold">{{ token.symbol }}</p>
-              <p class="text-gray-400 text-[0.8rem]">{{ token.name }}</p>
+              <p class="text-[#9b9b9b] text-sm">{{ token.name }}</p>
             </div>
             <div class="flex flex-col items-end group-hover:bg-blue-600 rounded-full duration-200 transition-colors group-active:bg-blue-800">
             <UIcon name="iconamoon:arrow-right-2" class="text-gray-400 text-[1.3rem] py-2 px-2 rounded-full duration-200 group-hover:text-white group-active:text-white" />
@@ -47,7 +47,7 @@
       </section>
   
       <!-- Deposit Address -->
-      <section v-if="false" class="mt-6 w-full p-4 border rounded-lg border-gray-700 bg-[#1f1f1f]">
+      <section v-if="false" class="mt-6 w-full p-4 border rounded-lg border-[#313131]">
     <h3 class="text-white font-bold mb-2">Deposit Address for {{ selectedToken.symbol }}</h3>
     
     <div v-if="loading" class="text-gray-400">Loading...</div>
