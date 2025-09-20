@@ -198,18 +198,22 @@ const shareAddress = async () => {
 
   if (window.Telegram?.WebApp) {
     try {
-      // This is the SHARE MESSAGE API
-      window.Telegram.WebApp.shareMessage(message)
+      const WebApp = window.Telegram.WebApp
+
+      // send prepared message
+      WebApp.sendPreparedMessage({
+        id: depositAddress.value, // unique identifier for caching
+        text: message
+      })
     } catch (err) {
-      console.error('Telegram shareMessage failed', err)
-      // fallback to copying if it fails
+      console.error('Telegram sendPreparedMessage failed', err)
       copyToClipboard()
     }
   } else {
-    // fallback for normal browser
     copyToClipboard()
   }
 }
+
 
 
 const generateNewAddress = async () => {
