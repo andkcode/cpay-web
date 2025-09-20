@@ -8,7 +8,7 @@
 
     <template v-else>
       <!-- Top balance -->
-      <section class="flex flex-col items-center justify-items-center w-full mt-4">
+      <section class="flex flex-col items-center justify-items-center w-full mt-6">
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
@@ -73,6 +73,12 @@ import { useTokenApi } from "~/composables/useTokenApi"
 import { useAuthApi } from '~/composables/useAuthApi'
 import Spinner from '~/components/Spinner.vue'
 
+declare global {
+  interface Window {
+    Telegram: any
+  }
+}
+
 // Add loading state
 const loading = ref(true)
 const showBalance = ref(true)
@@ -84,6 +90,35 @@ const { getAllTokens } = useTokenApi()
 
 const balances = ref(null)
 const tokens = ref(null)
+const route = useRoute()
+const router = useRouter()
+
+const updateBackButton = () => {
+  const WebApp = window.Telegram?.WebApp
+  if (!WebApp) return
+
+  if (route.path === "/") {
+    WebApp.BackButton.hide()
+  } else {
+    WebApp.BackButton.show()
+    WebApp.BackButton.onClick(() => {
+
+      WebApp.close()
+    })
+  }
+}
+
+onMounted(() => {
+  const WebApp = window.Telegram?.WebApp
+  if (!WebApp) return
+
+  WebApp.ready()
+  WebApp.expand()
+  updateBackButton()
+})
+watch(() => route.path, () => {
+  updateBackButton()
+})
 
 
 onMounted(async () => {
