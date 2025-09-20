@@ -194,16 +194,31 @@ const copyToClipboard = async () => {
 }
 
 const shareAddress = async () => {
-  try {
-    await navigator.share({
-      title: `${token.value} Deposit Address`,
-      text: `My ${token.value} deposit address on ${chain.value}: ${depositAddress.value}`,
-      url: window.location.href
-    })
-  } catch (err) {
-    copyToClipboard()
+  const message = `Here's my address for 💰 ${token.value} coin on 🌐 ${chainFullName.value}:\n${depositAddress.value}`
+
+  if (window.Telegram?.WebApp) {
+    try {
+      window.Telegram.WebApp.shareData({
+        text: message
+      })
+    } catch (err) {
+      console.error('Telegram share failed', err)
+      copyToClipboard()
+    }
+  } else {
+    // fallback for normal browser
+    try {
+      await navigator.share({
+        title: `${token.value} Deposit Address`,
+        text: message,
+        url: window.location.href
+      })
+    } catch (err) {
+      copyToClipboard()
+    }
   }
 }
+
 
 const generateNewAddress = async () => {
   loading.value = true
