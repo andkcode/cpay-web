@@ -1,17 +1,8 @@
 <template>
-  <div class="flex flex-col items-center justify-center w-full mt-4">
-
-    <section class="flex flex-col items-center w-full mb-4">
-      <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">SELECT NETWORK</h2>
-      <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
-        <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
-        <input
-          v-model="search"
-          type="text"
-          placeholder="Search network"
-          class="w-full text-white py-3 outline-none"
-        />
-      </div>
+  <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
+    <!-- Header -->
+    <section class="flex flex-col items-center w-full mb-2">
+      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">CHOOSE NETWORK</h2>
     </section>
 
     <!-- Loading State -->
@@ -25,40 +16,34 @@
 
     <!-- Chain List -->
     <section v-else class="flex flex-col w-full overflow-y-auto">
-        <div
-          v-for="chain in filteredChains"
-          :key="chain.id"
-          class="flex items-center gap-3 px-3 rounded-lg hover:bg-blue-400/20 active:bg-blue-400/20 cursor-pointer transition-colors"
-          @click="selectChain(chain)"
-        >
-          <!-- Add chain icon -->
-          <img 
-            :src="chain.imageDataUrl || '/images/default-chain.png'" 
-            :alt="chain.name"
-            class="w-10 h-10 rounded-full"
-          />
+      <div
+        v-for="chain in filteredChains"
+        :key="chain.id"
+        class="flex items-center gap-3 rounded-lg cursor-pointer transition-colors group"
+        @click="selectChain(chain)"
+      >
+        <!-- Chain Icon -->
+        <img
+          :src="chain.imageDataUrl || '/images/default-chain.png'"
+          :alt="chain.name"
+          class="w-10 h-10 rounded-full"
+        />
 
-          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
-            <div>
-                <div>
-                    <p class="font-semibold">{{ chain.fullName }}</p>
-                    <p class="text-gray-400 text-[0.8rem]">{{ chain.name }}</p>
-                </div>              
-                <div class="flex flex-col gap-1">
-                <p class="text-gray-400 text-[0.8rem]">
-                </p>
-              </div>
-            </div>
-            <svg
-              class="w-5 h-5 text-gray-500"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+        <!-- Chain Row -->
+        <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group">
+          <div>
+            <p class="font-semibold">{{ chain.fullName }}</p>
+            <p class="text-gray-400 text-[0.8rem]">{{ chain.name }}</p>
           </div>
+          <div
+            class="flex flex-col items-end group-hover:bg-blue-600 rounded-full duration-200 transition-colors group-active:bg-blue-800"
+          >
+            <UIcon
+              name="iconamoon:arrow-right-2"
+              class="text-gray-400 text-[1.3rem] py-2 px-2 rounded-full duration-200 group-hover:text-white group-active:text-white"
+            />
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -86,12 +71,11 @@ const loading = ref(true)
 const balance = ref(0)
 const minWithdrawal = ref(0)
 
-  declare global {
+declare global {
   interface Window {
     Telegram: any
   }
 }
-
 
 onMounted(async () => {
   try {
@@ -103,9 +87,9 @@ onMounted(async () => {
 
     token.value = tokenSymbol
 
-    // Fetch token data first to get minWithdrawal
+    // Fetch token metadata (for minWithdrawal)
     const tokens = await getAllTokens()
-    const tokenData = tokens.find(t => t.symbol === tokenSymbol)
+    const tokenData = tokens.find((t) => t.symbol === tokenSymbol)
     if (tokenData) {
       minWithdrawal.value = tokenData.minWithdrawal || 0
     }
@@ -116,10 +100,7 @@ onMounted(async () => {
       balance.value = balanceRes.data.available[tokenSymbol] || 0
     }
 
-    // Check balance before fetching chains
-
-
-    // Only fetch chains if balance is sufficient
+    // Fetch chains
     const response = await getChainsForToken(tokenSymbol)
     if (response.status === 'success') {
       chains.value = response.data
@@ -135,16 +116,11 @@ onMounted(async () => {
 
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
-
-    WebApp.ready()           // mark WebApp as ready
-    WebApp.expand()          // optional: expand to full height
-
-    // Show the back button in the Telegram header
+    WebApp.ready()
+    WebApp.expand()
     WebApp.BackButton.show()
-
-    // Handle the back button click
     WebApp.BackButton.onClick(() => {
-      router.push('/deposit') 
+      router.push('/withdraw')
     })
   }
 })
@@ -155,8 +131,8 @@ const selectChain = (chain) => {
       path: '/withdraw/not-enough-balance',
       query: {
         token: token.value,
-        chain: chain.name
-      }
+        chain: chain.name,
+      },
     })
     return
   }
@@ -165,13 +141,13 @@ const selectChain = (chain) => {
     path: '/withdraw/address',
     query: {
       token: token.value,
-      chain: chain.name
-    }
+      chain: chain.name,
+    },
   })
 }
 
 const filteredChains = computed(() =>
-  chains.value.filter(chain =>
+  chains.value.filter((chain) =>
     chain.name.toLowerCase().includes(search.value.toLowerCase())
   )
 )
