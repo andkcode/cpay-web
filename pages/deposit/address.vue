@@ -198,24 +198,16 @@ const shareAddress = async () => {
 
   if (window.Telegram?.WebApp) {
     try {
-      window.Telegram.WebApp.shareData({
-        text: message
-      })
+      // This is the SHARE MESSAGE API
+      window.Telegram.WebApp.shareMessage(message)
     } catch (err) {
-      console.error('Telegram share failed', err)
+      console.error('Telegram shareMessage failed', err)
+      // fallback to copying if it fails
       copyToClipboard()
     }
   } else {
     // fallback for normal browser
-    try {
-      await navigator.share({
-        title: `${token.value} Deposit Address`,
-        text: message,
-        url: window.location.href
-      })
-    } catch (err) {
-      copyToClipboard()
-    }
+    copyToClipboard()
   }
 }
 
