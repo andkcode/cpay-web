@@ -1,7 +1,7 @@
 <template>
-  <section class="w-full mt-6">
+  <section class="w-full">
     <div class="flex flex-row justify-between items-center">
-      <h2 class="text-base font-bold text-gray-300">ASSETS</h2>
+      <h2 class="text-base font-semibold text-center justify-center items-center text-[#9b9b9b]">ASSETS</h2>
       <BalanceButton
         :show="showSmallBalances"
         @toggle="showSmallBalances = !showSmallBalances"
@@ -25,11 +25,11 @@
         <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-3 rounded-full"/>
 
         <!-- Right -->
-        <div class="flex flex-1 items-center justify-between border-b border-[#313131] py-3">
+        <div class="flex flex-1 items-center justify-between border-b border-[#282828] py-3">
           <div>
-            <p class="font-semibold">{{ asset.name }}</p>
-            <div class="flex flex-row items-center gap-2">
-              <span class="text-sm text-gray-400">${{ formatTwoDigits(asset.price) }}</span>
+            <p class="font-semibold text-base">{{ asset.name }}</p>
+            <div class="flex flex-row items-center gap-1">
+              <span class="text-sm text-[#9b9b9b]">${{ formatPrice(asset.price) }}</span>
               <span 
               :class="{
                 'text-green-500': Number(asset.changePrice.toFixed(2)) > 0.00,
@@ -38,18 +38,18 @@
               }"
               class="text-sm"
             >
-              {{ formatPrice(asset.changePrice) }}%
+              {{ formatChangePrice(asset.changePrice) }}%
             </span>
             </div>
           </div>
 
           <div class="text-right">
-            <p class="font-semibold">
+            <p class="font-semibold text-base">
               {{ showBalance ? formatBalance(asset.available) : hidedBalance }}
               {{ showBalance ? asset.symbol : "" }}
             </p>
-            <p class="text-sm text-gray-400">
-              {{ showBalance ? "$" + formatTwoDigits(asset.available * asset.price) : hidedBalance }}
+            <p class="text-sm text-[#9b9b9b]">
+              {{ showBalance ? "$" + formatAmount(asset.available * asset.price) : hidedBalance }}
             </p>
           </div>
         </div>
@@ -94,13 +94,28 @@ onMounted(async () => {
   }
 })
 
-const formatPrice = (price: number) => {
+function formatAmount(value: number) {
+  return Number(value.toFixed(2)).toString()
+}
+
+const formatChangePrice = (price: number) => {
   const rounded = Number(price.toFixed(2));
 
   if (rounded > 0) return "+" + rounded.toFixed(2);
   if (rounded < 0) return rounded.toFixed(2); // preserves minus
   return "0.00";
 };
+
+function formatPrice(value: number) {
+  const str = value.toString();
+  const [integer, decimal] = str.split(".");
+
+  const formattedInteger = Number(integer).toLocaleString("en-US");
+
+  if (!decimal || Number(decimal) === 0) return formattedInteger; 
+  if (decimal.length === 1) return formattedInteger + "." + decimal; 
+  return formattedInteger + "." + decimal.slice(0, 2); 
+}
 
 const formatTwoDigits = (num: number) => {
   return num.toLocaleString('en-US', {
@@ -109,11 +124,14 @@ const formatTwoDigits = (num: number) => {
   });
 }
 
-const formatBalance = (balance: number) => {
-  return balance.toLocaleString('en-US', {
-    maximumFractionDigits: 8
-  })
+function formatBalance(value: number, maxDecimals = 8): string {
+  const [integer, decimal] = value.toString().split(".");
+  const formattedInteger = Number(integer).toLocaleString("en-US");
+
+  if (!decimal || Number(decimal) === 0) return formattedInteger;
+  return formattedInteger + "." + decimal.slice(0, maxDecimals);
 }
+
 
 // Apply small-balance filter
 const filteredAssets = computed(() => {
