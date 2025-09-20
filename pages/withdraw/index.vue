@@ -1,6 +1,5 @@
 <template>
     <div class="flex flex-col items-center justify-center w-full mt-4">
-        <BackButton path="/"/>
 
       <!-- Search Bar -->
       <section class="flex flex-col items-center w-full mb-4">
@@ -105,6 +104,11 @@
   const balances = ref(null)
   const tokens = ref<Token[]>([])
 
+  declare global {
+  interface Window {
+    Telegram: any
+  }
+}
 
 onMounted(async () => {
   try {
@@ -118,6 +122,22 @@ onMounted(async () => {
   } catch (error) {
     console.error('Failed to fetch data:', error)
   }
+
+    if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+
+    WebApp.ready()           // mark WebApp as ready
+    WebApp.expand()          // optional: expand to full height
+
+    // Show the back button in the Telegram header
+    WebApp.BackButton.show()
+
+    // Handle the back button click
+    WebApp.BackButton.onClick(() => {
+      router.push('/') 
+    })
+  }
+
 })
 
 const filteredAssets = computed(() => {

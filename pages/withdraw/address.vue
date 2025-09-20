@@ -145,6 +145,13 @@ const formatTwoDigits = (num: number) => {
   });
 }
 
+
+  declare global {
+  interface Window {
+    Telegram: any
+  }
+}
+
 // Validation computed property
 const isValid = computed(() => {
   return withdrawAmount.value &&
@@ -242,6 +249,23 @@ onMounted(async () => {
       query: { token: token.value, chain: chain.value }
     })
   }
+
+    if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+
+    WebApp.ready()           // mark WebApp as ready
+    WebApp.expand()          // optional: expand to full height
+
+    // Show the back button in the Telegram header
+    WebApp.BackButton.show()
+
+    // Handle the back button click
+    WebApp.BackButton.onClick(() => {
+      const token = route.query.token || '' // or whatever token you want to use
+      router.push(`/withdraw/chain?token=${token}`)
+    })
+  }
+
 })
 
 async function submitWithdrawal() {
