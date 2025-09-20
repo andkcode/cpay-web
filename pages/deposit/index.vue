@@ -1,7 +1,5 @@
 <template>
     <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
-  
-      <BackButton path="/"/>
       <!-- Search Bar -->
       <section class="flex flex-col items-center w-full mb-4">
         <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">DEPOSIT CURRENCY</h2>
@@ -90,6 +88,12 @@
   const { issueSecureJwt } = useAuthApi()
   const { getBalances } = useBalanceApi()
   const { getAllTokens } = useTokenApi()
+
+  declare global {
+  interface Window {
+    Telegram: any
+  }
+}
   
   const copyToClipboard = async () => {
     try {
@@ -127,6 +131,23 @@
     } finally {
       loading.value = false
     }
+
+    if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+
+    WebApp.ready()           // mark WebApp as ready
+    WebApp.expand()          // optional: expand to full height
+
+    // Show the back button in the Telegram header
+    WebApp.BackButton.show()
+
+    // Handle the back button click
+    WebApp.BackButton.onClick(() => {
+      router.push('/')       // closes the WebView
+      // or router.back() if you want in-app navigation
+    })
+  }
+
   })
   
   interface Asset {
