@@ -1,6 +1,5 @@
 <template>
   <div class="flex flex-col mt-4 items-center justify-center w-full ">
-    <BackButton :path="`/deposit/chain?token=${token}`"/>
     <div class="rounded-lg w-full">
       <!-- QR and Address Section -->
       <div class="rounded-lg">
@@ -96,6 +95,12 @@ const error = ref('')
 const { getDepositWithQr } = useFullDepositApi()
 const { getAllTokens, getChainsForToken } = useTokenApi()
 
+  declare global {
+  interface Window {
+    Telegram: any
+  }
+}
+
 onMounted(async () => {
   const tokenParam = route.query.token as string
   const chainParam = route.query.chain as string
@@ -153,6 +158,22 @@ onMounted(async () => {
     error.value = 'Failed to fetch deposit info'
   } finally {
     loading.value = false
+  }
+
+  if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+
+    WebApp.ready()           // mark WebApp as ready
+    WebApp.expand()          // optional: expand to full height
+
+    // Show the back button in the Telegram header
+    WebApp.BackButton.show()
+
+    // Handle the back button click
+    WebApp.BackButton.onClick(() => {
+      const token = route.query.token || '' // or whatever token you want to use
+      router.push(`/deposit/chain?token=${token}`)
+    })
   }
 })
 
