@@ -8,7 +8,7 @@
 
     <template v-else>
       <!-- Top balance -->
-      <section class="flex flex-col items-center justify-items-center w-full mt-4 mb-8">
+      <section class="flex flex-col items-center justify-items-center w-full mt-4">
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
@@ -27,7 +27,7 @@
       </section>
 
       <!-- Actions -->
-      <section class="flex flex-col items-center justify-center w-full">
+      <section class="flex flex-col items-center justify-center w-full mt-8 mb-12">
         <div class="flex flex-row items-center justify-center space-x-8">
           <!-- Deposit -->
           <button class="cursor-pointer flex flex-col items-center justify-center">
