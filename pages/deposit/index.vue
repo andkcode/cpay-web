@@ -1,11 +1,11 @@
 <template>
     <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
       <!-- Search Bar -->
-      <section class="flex flex-col items-center w-full mb-4">
-        <h2 class="text-base font-bold flex self-start text-[#8b8b8b] pb-4">DEPOSIT CRYPTOCURRENCY</h2>
+      <section class="flex flex-col items-center w-full mb-2">
+        <h2 class="text-base font-semibold flex self-start text-[#9b9b9b] pb-4">DEPOSIT CRYPTOCURRENCY</h2>
         
-        <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#464646] transition-all duration-200 focus-within:border-blue-600">
-          <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#8b8b8b]" />
+        <div class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600">
+          <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#9b9b9b]" />
           <input
             v-model="search"
             type="text"
@@ -25,29 +25,23 @@
       <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
   
       <!-- Coin List -->
-      <section v-else class="flex flex-col w-full overflow-y-auto">
+      <section v-else class="flex flex-col w-full">
         <div
           v-for="token in filteredTokens"
           :key="token.symbol"
-          class="flex items-center gap-3 rounded-lg hover:bg-blue-600/20 active:bg-blue-800/20 cursor-pointer transition-colors px-3"
+          class="flex items-center gap-3 rounded-lg cursor-pointer transition-colors"
           @click="handleTokenSelect(token)"
         >
         <img :src="token.imageDataUrl" alt="" class="w-10 h-10 rounded-full" />
   
-          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3">
+          <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group">
             <div>
               <p class="font-semibold">{{ token.symbol }}</p>
               <p class="text-gray-400 text-[0.8rem]">{{ token.name }}</p>
             </div>
-            <svg
-              class="w-5 h-5 text-gray-500"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
+            <div class="flex flex-col items-end group-hover:bg-blue-600 rounded-full duration-200 transition-colors group-active:bg-blue-800">
+            <UIcon name="iconamoon:arrow-right-2" class="text-gray-400 text-[1.3rem] py-2 px-2 rounded-full duration-200 group-hover:text-white group-active:text-white" />
+            </div>
           </div>
         </div>
       </section>
