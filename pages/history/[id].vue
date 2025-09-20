@@ -134,7 +134,14 @@ interface TransactionUI {
   activatedByUsername?: string
 }
 
+  declare global {
+  interface Window {
+    Telegram: any
+  }
+}
+
 const route = useRoute()
+const router = useRouter()
 const transaction = ref<TransactionUI | null>(null)
 const loading = ref(true)
 const error = ref<string | null>(null)
@@ -143,6 +150,23 @@ const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') ||
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 const { getInvoiceById } = useInvoiceApi()
 const { getCheckById } = useCheckApi()
+
+onMounted(async () =>{
+    if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+
+    WebApp.ready()           // mark WebApp as ready
+    WebApp.expand()          // optional: expand to full height
+
+    // Show the back button in the Telegram header
+    WebApp.BackButton.show()
+
+    // Handle the back button click
+    WebApp.BackButton.onClick(() => { // or whatever token you want to use
+      router.push("/history")
+    })
+  }
+})
 
 const isDeposit = computed(() => transaction.value?.type === 'deposit')
 

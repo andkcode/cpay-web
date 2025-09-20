@@ -1,6 +1,5 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
-    <back-button />
     <section class="flex flex-col items-center justify-center text-center w-full">
       <h2 class="text-base font-bold self-start text-[#8b8b8b] pb-4">TRANSACTION HISTORY</h2>
     </section>
@@ -80,6 +79,12 @@ import { useTransactionGroups } from '~/composables/useTransactionGroups'
 import { useInvoiceApi } from '~/composables/useInvoiceApi'
 import { useCheckApi } from '~/composables/useCheckApi'
 
+  declare global {
+  interface Window {
+    Telegram: any
+  }
+}
+
 interface TransactionUI {
   id: number | string
   amount: number
@@ -95,6 +100,8 @@ interface TransactionUI {
 }
 
 const history = ref<TransactionUI[]>([])
+const route = useRoute()
+const router = useRouter()
 const loading = ref(true)
 const error = ref<string | null>(null)
 const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null'))
@@ -119,6 +126,23 @@ const truncateAddress = (address: string) => {
   if (!address) return ''
   return address.length <= 12 ? address : `${address.slice(0, 6)}...${address.slice(-6)}`
 }
+
+onMounted(async () =>{
+    if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+
+    WebApp.ready()           // mark WebApp as ready
+    WebApp.expand()          // optional: expand to full height
+
+    // Show the back button in the Telegram header
+    WebApp.BackButton.show()
+
+    // Handle the back button click
+    WebApp.BackButton.onClick(() => { // or whatever token you want to use
+      router.push("/")
+    })
+  }
+})
 
 async function fetchHistory() {
   loading.value = true
