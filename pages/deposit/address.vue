@@ -7,58 +7,68 @@
           <Spinner />
           <span class="text-gray-400">Loading transaction...</span>
         </div>       
-     <div v-else-if="error" class="text-red-500">{{ error }}</div>
+      <div v-else-if="error" class="text-red-500">{{ error }}</div>
         <div v-else class="flex flex-col items-center gap-6">
           <!-- QR Code -->
-          <div class="flex flex-col items-center space-y-4 bg-gray-800 pt-4 rounded-lg">
-            <img :src="qrDataUrl" alt="Deposit QR" class="w-64 h-64 p-2 bg-white rounded-lg" />
+          <div class="flex flex-col items-center bg-[#242424] rounded-lg">
+            <img :src="qrDataUrl" alt="Deposit QR" class="w-64 h-64 mt-2 bg-white rounded-lg" />
 
-            <div class="text-center text-sm max-w-[20rem] text-gray-400">
-              <div class="flex flex-wrap items-center justify-center gap-2">
+            <div class="text-center text-sm flex items-center justify-center max-w-[17rem] text-[#929292]">
+              <p class="flex flex-wrap items-center justify-center gap-1 py-4 px-4">
                 <span>Send only</span>
 
                 <!-- Token -->
-                <div class="flex items-center gap-1">
-                  <img v-if="tokenImage" :src="tokenImage" class="w-5 h-5 rounded-full" />
-                  <span class="text-white font-bold">{{ token }}</span>
-                  <span>via</span>
-                </div>
+                <span class="flex items-center gap-1">
+                  <img v-if="tokenImage" :src="tokenImage" class="w-4 h-4 rounded-full" />
+                  <span class="text-[#9b9b9b] font-bold">{{ token }}</span>
+                </span>
+
+                <span>via</span>
 
                 <!-- Chain -->
-                <div class="flex items-center gap-1">
-                  <img v-if="chainImage" :src="chainImage" class="w-5 h-5 rounded-full" />
-                  <span class="text-white font-bold">{{ chain }}</span>
-                </div>
-
-                <!-- Final Text -->
-                <span class="whitespace-normal">
-                  to this address, otherwise coins will be lost.
+                <span class="flex items-center gap-1">
+                  <img v-if="chainImage" :src="chainImage" class="w-4 h-4 rounded-full" />
+                  <span class="text-[#9b9b9b] font-bold">{{ chainFullName }}</span>
                 </span>
-              </div>
 
-              <p class="mt-2 border-t-1 border-b-1 py-3 text-center border-gray-700">
-                Min deposit: <span class="text-white font-bold">{{ minDeposit }} {{ token }}</span>
+                <span>to this address, otherwise coins will be lost.</span>
               </p>
-              <UButton class="w-full text-blue-600 font-bold text-center flex items-center justify-center pb-3 pt-3 cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent" @click="shareAddress">
-                <UIcon name="uil:share" class="w-4 h-4" />
+            </div>
+
+            <div class="flex flex-col w-full border-t-1 border-b-1 border-[#313131] items-center justify-center px-4">
+              <p class="space-x-1 py-3">
+                <span class="text-[#929292] text-sm">Min deposit:</span><span class="text-[#9b9b9b] text-sm font-semibold">{{ minDeposit }} {{ token }}</span>
+              </p>
+            </div>
+
+            <div class="flex flex-col items-center py-2">
+              <UButton icon="uil:share" class="w-full text-blue-600 font-bold text-center flex items-center justify-center cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent" @click="shareAddress">
                 Share this Address
               </UButton>
             </div>
-          </div>
-
-          <!-- Address Section -->
-          <div class="w-full flex flex-col justify-center items-center max-w-[30rem]">
-            <span class="text-white flex flex-row font-bold text-center">{{ token }} ({{ chain }}) | <NuxtLink class="pl-1 gap-1 text-blue-600 flex items-center justify-center flex-row">Deposit Address<UIcon name="entypo:link" class="w-3 h-3" /></NuxtLink></span>
-            <div class="rounded gap-1 text-center flex items-center justify-center pt-2">
-              <p class="text-white font-mono break-all">{{ depositAddress }}</p>
-              <UButton @click="copyToClipboard" class="flex items-center text-center justify-center text-gray-400 hover:text-white px-0 py-0 bg-transparent hover:bg-transparent active:bg-transparent">
-                <UIcon name="mi:copy" class="w-5 h-5" />
-              </UButton>
             </div>
           </div>
+        </div>
+
+      <div class="flex flex-col mt-6 items-center justify-self-center space-y-2 max-w-[17rem]">
+        <span class="text-[#9b9b9b] text-sm flex flex-row items-center text-center">
+          {{ token }} ({{ chain }}) 
+          <span class="text-white px-1">•</span> 
+          <NuxtLink class="gap-1 text-blue-600 flex items-center text-sm font-semibold justify-center flex-row">
+            Deposit Address
+            <UIcon name="entypo:link" class="w-3 h-3" />
+          </NuxtLink>
+        </span>
+        
+        <div class="flex items-center justify-center flex-wrap rounded-md w-full">
+          <p class="text-white break-all text-center">{{ depositAddress }}
+            <UIcon name="mi:copy" class="w-5 h-5 text-[#9b9b9b]" @click="copyToClipboard" />
+          </p>
+        </div>
+      </div>
 
           <!-- Action Buttons -->
-          <div class="flex flex-col w-full gap-3 max-w-[30rem]">
+          <div class="flex flex-col w-full my-6 self-center justify-self-center max-w-[17rem]">
             <UButton v-if="token === 'TON'" @click="generateNewAddress" class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800">
               <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
               Deposit from TON Wallet
@@ -69,9 +79,7 @@
             </UButton>
           </div>
         </div>
-      </div>
     </div>
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -84,6 +92,7 @@ const router = useRouter()
 
 const tokenImage = ref('')
 const minDeposit = ref('')
+const chainFullName = ref('')
 const chainImage = ref('')
 const token = ref('')
 const chain = ref('')
@@ -104,6 +113,7 @@ const { getAllTokens, getChainsForToken } = useTokenApi()
 onMounted(async () => {
   const tokenParam = route.query.token as string
   const chainParam = route.query.chain as string
+  const chainImageParam = route.query.chainImage as string
   const tokenImageParam = route.query.tokenImage as string
 
   if (!tokenParam) {
@@ -118,30 +128,26 @@ onMounted(async () => {
     // --- 1. Load token image ---
     const tokens = await getAllTokens()
     const selectedToken = tokens.find(t => t.symbol === tokenParam)
+    const chains = await getChainsForToken(tokenParam)
+    const selectedChain = chains.find(c => c.name === chainParam)
+    chainFullName.value = selectedChain?.fullName || ''
 
     if (tokenImageParam) {
       tokenImage.value = tokenImageParam
-      console.log(electedToken?.minDeposit + " MIN DEPOSIT")
+      console.log(selectedToken?.minDeposit + " MIN DEPOSIT")
       minDeposit.value = selectedToken?.minDeposit || ''
     } else if (selectedToken?.imageBase64 && selectedToken?.imageType) {
       tokenImage.value = `data:${selectedToken.imageType};base64,${selectedToken.imageBase64}`
       minDeposit.value = selectedToken?.minDeposit || ''
     }
-
     // --- 2. Load chain image for this token ---
-  if (chainParam) {
-    const chains = await getChainsForToken(tokenParam)
-    if (chains?.status === 'success' && Array.isArray(chains.data)) {
-      const selectedChain = chains.data.find(
-        c => c.symbol === chainParam || c.name === chainParam || c.id.toString() === chainParam
-      )
-      if (selectedChain?.imageBase64 && selectedChain?.imageType) {
-        chainImage.value = `data:${selectedChain.imageType};base64,${selectedChain.imageBase64}`
-      }
+    if (chainImageParam) {
+      chainImage.value = chainImageParam
+    } else if (selectedChain?.imageBase64 && selectedChain?.imageType) {
+      chainImage.value = `data:${selectedChain.imageType};base64,${selectedChain.imageBase64}`
     }
-  }
   } catch (err) {
-    console.error('Failed to load token/chain images', err)
+    console.error('Failed to load token or chain images:', err)
   }
 
   // --- 3. Deposit address + QR ---
