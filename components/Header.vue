@@ -1,7 +1,7 @@
 <template>
   <header class="header w-full flex items-center justify-center">
     <UButton 
-      class="h-full cursor-pointer px-0 py-1 text-white flex flex-row items-center justify-center rounded-full bg-[#151515] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out" 
+      class="cursor-pointer px-0 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out" 
       to="/usermenu"
     >
       <img
@@ -11,7 +11,7 @@
         loading="lazy"
       />
       
-      <p class="text-sm font-semibold flex text-center px-2 mr-1">
+      <p class="text-sm font-semibold flex text-center px-1 mr-1 text-[#a1a1a1] ">
         {{ userInfo.firstName || userInfo.username || 'User' }}
       </p>
     </UButton>

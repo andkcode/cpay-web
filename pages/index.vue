@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col mx-auto justify-center items-center">
+  <div class="flex flex-col justify-center items-center">
     <!-- Loading State -->
     <div v-if="loading" class="flex flex-col items-center justify-center w-full my-6">
       <Spinner />
@@ -8,26 +8,27 @@
 
     <template v-else>
       <!-- Top balance -->
-      <section class="flex flex-col items-center justify-center w-full my-6">
-        <div class="text-3xl font-bold flex items-center justify-center">
-          <UIcon name="pepicons-pop:dollar" class="text-gray-300" />
+      <section class="flex flex-col items-center justify-items-center w-full mt-4 mb-8">
+        <div class="text-4xl font-bold flex items-center justify-center">
+          <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
-            {{ showBalance ? totalBalanceUsd.toFixed(2) : hidedBalance }}
+            {{ showBalance ? formatBalance(totalBalanceUsd) : hidedBalance }}
           </h1>
           <UButton
-            :icon="showBalance ? 'mdi:eye' : 'mdi:eye-off'"
+            size="xl"
+            :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
             @click="toggleShowBalance"
-            class="text-gray-300 cursor-pointer text-[1.5rem] bg-transparent hover:bg-transparent active:bg-transparent"
+            class="text-[#9b9b9b] cursor-pointer bg-transparent hover:bg-transparent active:bg-transparent"
           />
         </div>
-        <span class="text-gray-300 text-[1rem] flex flex-row">
-          Total Balance in <CurrencyLink text="USD" />
+        <span class="text-[#9b9b9b] text-[1rem] pt-1 flex flex-row">
+          Total balance in <CurrencyLink text="USD" />
         </span>
       </section>
 
       <!-- Actions -->
       <section class="flex flex-col items-center justify-center w-full">
-        <div class="flex flex-row items-center justify-center gap-6">
+        <div class="flex flex-row items-center justify-center space-x-8">
           <!-- Deposit -->
           <button class="cursor-pointer flex flex-col items-center justify-center">
             <UButton
@@ -50,7 +51,7 @@
 
           <button class="cursor-pointer flex flex-col items-center justify-center">
             <UButton
-              icon="material-symbols-light:history-rounded"
+              icon="material-symbols:history-rounded"
               to="/history"
               class="bg-blue-600 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
@@ -84,6 +85,7 @@ const { getAllTokens } = useTokenApi()
 const balances = ref(null)
 const tokens = ref(null)
 
+
 onMounted(async () => {
   loading.value = true
   try {
@@ -97,6 +99,10 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+function formatBalance(value: number) {
+  return Number(value.toFixed(2)).toString()
+}
 
 // Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {

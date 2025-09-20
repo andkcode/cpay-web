@@ -1,6 +1,6 @@
 <template>
     <span
-      class="text-blue-600 font-bold mx-1" 
+      class="text-blue-600 font-semibold mx-1" 
     > 
       {{ text }}
     </span>
