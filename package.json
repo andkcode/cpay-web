@@ -23,15 +23,17 @@
     "@pinia/nuxt": "^0.11.2",
     "@tailwindcss/vite": "^4.1.13",
     "axios": "^1.11.0",
+    "ethers": "^6.15.0",
+    "multicoin-address-validator": "^0.5.26",
     "nuxt": "^4.1.0",
     "nuxt-cron": "^1.8.0",
     "nuxt-security": "^2.4.0",
     "nuxt-swiper": "^2.0.1",
-    "vue-tg": "^0.8.0",
     "tailwindcss": "^4.1.13",
     "vue": "^3.5.20",
     "vue-qrcode-reader": "^5.7.3",
-    "vue-router": "^4.5.1"
+    "vue-router": "^4.5.1",
+    "vue-tg": "^0.8.0"
   },
   "devDependencies": {
     "@types/telegram-web-app": "^9.0.0"
