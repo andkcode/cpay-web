@@ -62,7 +62,9 @@
         
         <div class="flex items-center justify-center flex-wrap rounded-md w-full">
           <p class="text-white break-all text-center">{{ depositAddress }}
-            <UIcon name="mi:copy" class="w-5 h-5 text-[#9b9b9b]" @click="copyToClipboard" />
+            <Transition name="fade-scale" mode="out-in">
+            <UIcon :key="copy" :name="copy ? 'fluent-mdl2:accept-medium' : 'mi:copy'" class="w-5 h-5 cursor-pointer duration-200 transition-transform text-[#9b9b9b]" @click="copyToClipboard" />
+            </Transition>
           </p>
         </div>
       </div>
@@ -90,6 +92,7 @@ import { useFullDepositApi } from '~/composables/useDepositApi'
 const route = useRoute()
 const router = useRouter()
 
+let copy = ref(false);
 const tokenImage = ref('')
 const minDeposit = ref('')
 const chainFullName = ref('')
@@ -186,9 +189,14 @@ onMounted(async () => {
 const copyToClipboard = async () => {
   try {
     await navigator.clipboard.writeText(depositAddress.value)
-    alert('Address copied to clipboard!')
+    copy.value = true;
+
+    setTimeout(() => {
+      copy.value = false
+    }, 2000)
   } catch (err) {
     alert('Failed to copy address')
+    copy.value = false;
     console.error(err)
   }
 }
@@ -233,3 +241,27 @@ const generateNewAddress = async () => {
   }
 }
 </script>
+<style scoped>
+.fade-scale-enter-active,
+.fade-scale-leave-active {
+  transition: all 0.3s ease;
+}
+
+.fade-scale-enter-from {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.fade-scale-enter-to {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-scale-leave-from {
+  opacity: 1;
+  transform: scale(1);
+}
+.fade-scale-leave-to {
+  opacity: 0;
+  transform: scale(1.2);
+}
+</style>
