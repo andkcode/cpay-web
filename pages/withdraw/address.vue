@@ -1,11 +1,10 @@
 <template>
   <div class="flex flex-col items-center justify-center mt-4 w-full">
-    <BackButton v-if="showBackButton" :path="`/withdraw/chain?token=${token}`"/>
 
     <!-- Loading State -->
     <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-gray-400">Loading details...</span>
+      <span class="text-[#9b9b9b]">Loading details...</span>
     </div>
 
     <!-- Error State -->
@@ -18,13 +17,18 @@
         <div class="flex flex-row items-start justify-center">
             <img :src="tokenImage" :alt="tokenImage" class="w-10 rounded-full h-10 mr-4"/>
           <div class="flex flex-col space-y-0.5 items-start justify-center">
-            <h3 class="text-white font-bold">{{ name }} ({{ token }})</h3>
-            <p class="text-blue-600 text-sm justify-center flex items-center">Change asset<UIcon name="mingcute:right-line" /></p>
+            <h3 class="text-white font-semibold">{{ name }}</h3>
+            <div class="flex justify-center">
+              <p class="flex items-center gap-1 text-blue-600 text-sm">
+                Change asset
+              <UIcon name="mingcute:right-line" class="text-[0.8rem]" />
+              </p>
+            </div>
           </div>
         </div>
         <div class="flex flex-col space-y-0.5 items-end justify-center">
-          <p>{{ balance }} {{ token }} </p>
-          <p class="text-gray-400">  ${{ formatTwoDigits(balance * tokenPrice) }}</p>
+          <p class="font-semibold text-white">{{ balance }} {{ token }} </p>
+          <p class="text-[#9b9b9b] text-sm">  ${{ formatBalance(balance * tokenPrice) }}</p>
         </div>
       </UButton>
 
@@ -32,51 +36,62 @@
         <div class="flex flex-row items-center justify-center">
             <img :src="chainImage" :alt="chainImage" class="w-10 rounded-full h-10 mr-4"/>
           <div class="flex flex-col space-y-0.5 items-start justify-center">
-            <h3 class="text-white font-bold">{{ chainFullName }}</h3>
-            <p class="text-blue-600 text-sm justify-center flex items-center">Change network<UIcon name="mingcute:right-line" /></p>
+            <h3 class="text-white font-semibold">{{ chainFullName }}</h3>
+              <div class="flex justify-center">
+              <p class="flex items-center gap-1 text-blue-600 text-sm">
+                Change network
+              <UIcon name="mingcute:right-line" class="text-[0.8rem]" />
+              </p>
+            </div>
           </div>
         </div>
         <div class="flex flex-col space-y-0.5 items-end justify-center">
-          <p>{{ withdrawalFee }} {{ token }} </p>
-          <p class="text-gray-400">Fee</p>
+          <p class="font-semibold text-white">{{ withdrawalFee }} {{ token }} </p>
+          <p class="text-[#9b9b9b] text-sm">Fee</p>
         </div>
       </UButton>
 
       <div class="space-y-6 mt-2 mb-2">
+        <div class="rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600">
         <!-- Address input -->
-        <input
-          v-model="toAddress"
-          type="text"
-          placeholder="Address"
-          class="w-full p-2.5 rounded-sm border border-gray-600 text-white"
-        />
+          <input
+            v-model="toAddress"
+            type="text"
+            placeholder="Address"
+            class="w-full p-2.5 outline-none"
+          />
+        </div>
 
         <!-- Amount input with button -->
         <div class="relative w-full space-y-6">
-          <div class="relative w-full flex items-center justify-center">
+          <div class="relative w-full items-center justify-center rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600">
+
           <input
             v-model="withdrawAmount"
             type="text"
             :placeholder="`Amount ${token}`"
-            class="w-full p-2.5 border rounded-sm border-gray-600 text-white"
-            :class="{ 'border-red-500': amountError }"
+            class="w-full p-2.5 outline-none"
+            :class="{ 'border-red-500' : amountError }"
             @input="validateAmount"
           />
+
           <!-- Max Button inside input -->
           <UButton
             type="button"
             @click="withdrawAmount = balance.toString()"
-            class="absolute cursor-pointer right-2 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
+            class="absolute cursor-pointer right-3 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
           >
             Max
           </UButton>
+
           </div>
+
           <input
             v-model="toAddress"
             v-if="toggleComment"
             type="text"
             placeholder="Address"
-            class="w-full p-2.5 rounded-sm border border-gray-600 text-white"
+            class="w-full p-2.5 outline-none rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600"
           /> 
         </div>
         <!-- Error -->
@@ -116,9 +131,6 @@ const { createWithdrawal } = useWithdrawalApi()
 const { getAllTokens, getChainsForToken } = useTokenApi()
 const { getBalances } = useBalanceApi()
 
-const showBackButton = computed(() => {
-  return !route.path.includes('not-enough-balance')
-})
 
 const token = ref('')
 const name = ref('')
@@ -143,6 +155,14 @@ const formatTwoDigits = (num: number) => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
+}
+
+function formatBalance(value: number, maxDecimals = 8): string {
+  const [integer, decimal] = value.toString().split(".");
+  const formattedInteger = Number(integer).toLocaleString("en-US");
+
+  if (!decimal || Number(decimal) === 0) return formattedInteger;
+  return formattedInteger + "." + decimal.slice(0, maxDecimals);
 }
 
 
@@ -241,13 +261,6 @@ onMounted(async () => {
     errorMessage.value = 'Failed to fetch data'
   } finally {
     loading.value = false
-  }
-
-  if (balance.value < minWithdrawal.value) {
-    router.push({
-      path: '/withdraw/not-enough-balance',
-      query: { token: token.value, chain: chain.value }
-    })
   }
 
     if (window.Telegram?.WebApp) {
