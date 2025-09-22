@@ -52,38 +52,60 @@
       </UButton>
 
       <div class="space-y-6 mt-2 mb-2">
-        <div class="rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600">
+        <div class="relative rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600">
         <!-- Address input -->
           <input
             v-model="toAddress"
+            id="address"
             type="text"
-            placeholder="Address"
-            class="w-full p-2.5 outline-none"
+            placeholder=" "
+            class="peer w-full py-2.5 px-4 outline-none"
           />
+          <label
+          for="address"
+          class="absolute left-4 top-2.5 text-sm transition-all 
+                peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base 
+                peer-placeholder-shown:text-[#9b9b9b]
+                peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs
+                peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
+        >
+          Address
+        </label>
         </div>
 
         <!-- Amount input with button -->
-        <div class="relative w-full space-y-6">
+        <div class=" w-full space-y-6">
           <div class="relative w-full items-center justify-center rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600">
 
           <input
             v-model="withdrawAmount"
             type="text"
-            :placeholder="`Amount ${token}`"
-            class="w-full p-2.5 outline-none"
+            placeholder=" "
+            id="amount"
+            class="peer w-full py-2.5 px-4 outline-none"
             :class="{ 'border-red-500' : amountError }"
             @input="validateAmount"
           />
+
+          <label
+          for="amount"
+          class="absolute left-4 top-2.5 text-sm transition-all 
+                peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base 
+                peer-placeholder-shown:text-[#9b9b9b]
+                peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs
+                peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
+          >
+          Amount {{ token }}
+          </label>
 
           <!-- Max Button inside input -->
           <UButton
             type="button"
             @click="withdrawAmount = balance.toString()"
-            class="absolute cursor-pointer right-3 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
+            class="absolute cursor-pointer right-4 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
           >
             Max
           </UButton>
-
           </div>
 
           <input
