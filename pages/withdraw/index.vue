@@ -11,7 +11,9 @@
         <input
           v-model="search"
           type="text"
-          placeholder="Search coin"
+          @focus="isFocused = true"
+          @blur="isFocused = false"
+          :placeholder="isFocused ? '' : 'Search coin'"
           class="w-full text-white py-3 outline-none"
         />
       </div>
@@ -52,6 +54,7 @@ import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
 
 const router = useRouter()
 const search = ref('')
+const isFocused = ref(false);
 const tokens = ref<Token[]>([])
 const balances = ref(null)
 

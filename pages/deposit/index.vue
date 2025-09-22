@@ -9,7 +9,9 @@
           <input
             v-model="search"
             type="text"
-            placeholder="Search coin"
+            @focus="isFocused = true"
+            @blur="isFocused = false"
+            :placeholder="isFocused ? '' : 'Search coin'"
             class="w-full text-white py-3 outline-none"
           />
         </div>
@@ -78,6 +80,7 @@
   const loading = ref(true)
   const error = ref('')
   const search = ref('');
+  const isFocused = ref(false);
   
   const { issueSecureJwt } = useAuthApi()
   const { getBalances } = useBalanceApi()
