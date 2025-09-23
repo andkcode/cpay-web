@@ -172,7 +172,7 @@ const isDeposit = computed(() => transaction.value?.type === 'deposit')
 
 const truncateAddress = (address: string) => {
   if (!address) return ''
-  return address.length <= 12 ? address : `${address.slice(0, 6)}...${address.slice(-6)}`
+  return address.length <= 16 ? address : `${address.slice(0, 6)}...${address.slice(-6)}`
 }
 
 function formatDate(dateStr: string) {
