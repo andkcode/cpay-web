@@ -1,104 +1,104 @@
 <template>
-  <div class="flex flex-col min-h-screen bg-black text-white">
-    <!-- Header -->
-    <header class="flex items-center px-4 py-3 border-b border-[#2c2c2c]">
-      <button @click="router.back()" class="text-xl mr-3">←</button>
-      <h2 class="font-semibold text-lg">Crypto Bot</h2>
-    </header>
+  <div class="flex flex-col items-center justify-center mt-4 w-full">
+    <!-- Loading State -->
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+      <Spinner />
+      <span class="text-[#9b9b9b]">Loading details...</span>
+    </div>
 
-    <!-- Content -->
-    <main class="flex flex-col flex-1 px-4 py-6 space-y-6">
-      <!-- Total -->
-      <div class="flex justify-between items-center">
-        <div class="flex items-center space-x-3">
-          <img :src="tokenImage" alt="token" class="w-9 h-9 rounded-full" />
-          <div>
-            <p class="text-sm text-[#9b9b9b]">Total amount</p>
-            <p class="font-semibold">
-              {{ formatBalance(totalAmount) }} {{ token }} (${{ formatBalance(totalAmount * tokenPrice) }})
-            </p>
-          </div>
+    <!-- Error State -->
+    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">{{ errorMessage }}</div>
+
+    <!-- Confirmation Content -->
+    <section v-else class="w-full rounded-lg flex flex-col space-y-4">
+
+      <!-- Total Amount -->
+      <div class="flex flex-row items-center space-x-3 relative">
+        <img :src="tokenImage" alt="token" class="w-10 h-10 rounded-full" />
+        <div class="">
+          <p class="text-sm text-[#9b9b9b]">Total amount</p>
+          <p class="font-semibold">{{ formatBalance(totalAmount) }} {{ token }} (${{ formatBalance(totalAmount * tokenPrice) }})</p>
         </div>
+        <div class="absolute left-[1.1rem] top-14 bg-[#2c2c2c] w-1 h-14 rounded"></div>
+        <div class="absolute left-[1.7rem] top-[6.25rem] rotate-90 bg-[#2c2c2c] w-1 h-5 rounded"></div>
       </div>
-
       <!-- Fee -->
-      <div class="flex justify-between items-center border-l-2 border-[#2c2c2c] pl-4">
+      <div class="flex relative justify-between items-center pl-15 pt-4">
         <div>
           <p class="text-sm text-[#9b9b9b]">Fee</p>
-          <p class="font-semibold">
-            {{ formatBalance(withdrawalFee) }} {{ token }} (${{ formatBalance(withdrawalFee * tokenPrice) }})
-          </p>
+          <p class="font-semibold">{{ formatBalance(withdrawalFee) }} {{ token }} (${{ formatBalance(withdrawalFee * tokenPrice) }})</p>
         </div>
+        <div class="absolute left-[1.1rem] top-18 bg-[#2c2c2c] w-1 h-14 rounded"></div>
+        <div class="absolute left-[1.7rem] top-[7.25rem] rotate-90 bg-[#2c2c2c] w-1 h-5 rounded"></div>
       </div>
 
-      <!-- Sending -->
-      <div class="flex justify-between items-center border-l-2 border-[#2c2c2c] pl-4">
+      <!-- Sending Amount -->
+      <div class="flex justify-between items-center pl-15 pt-4 pb-2">
         <div>
           <p class="text-sm text-[#9b9b9b]">Sending</p>
-          <p class="font-semibold">
-            {{ formatBalance(amount) }} {{ token }} (${{ formatBalance(amount * tokenPrice) }})
-          </p>
+          <p class="font-semibold">{{ formatBalance(amount) }} {{ token }} (${{ formatBalance(amount * tokenPrice) }})</p>
         </div>
       </div>
 
       <!-- Network -->
-      <div class="flex justify-between items-center">
-        <div class="flex items-center space-x-3">
-          <img :src="chainImage" alt="chain" class="w-9 h-9 rounded-full" />
-          <div>
-            <p class="text-sm text-[#9b9b9b]">Network</p>
-            <p class="font-semibold">{{ chainFullName }}</p>
-          </div>
+      <div class="flex items-center space-x-3">
+        <img :src="chainImage" alt="chain" class="w-9 h-9 rounded-full" />
+        <div>
+          <p class="text-sm text-[#9b9b9b]">Network</p>
+          <p class="font-semibold">{{ chainFullName }} ({{ chain }})</p>
         </div>
       </div>
 
       <!-- Address -->
       <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 flex items-center justify-center bg-red-600 rounded-full">
-          <UIcon name="mingcute:arrow-right-line" class="text-white text-xl" />
+        <div class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full">
+          <UIcon name="ci:arrow-up-right-md" class="text-white text-xl" />
         </div>
         <div class="break-all">
           <p class="text-sm text-[#9b9b9b]">To</p>
-          <p class="font-semibold text-red-500">{{ address }}</p>
+          <p class="font-semibold text-blue-700">{{ address }}</p>
         </div>
       </div>
-    </main>
+
+    </section>
 
     <!-- Confirm Button -->
-    <footer class="p-4">
-      <button
-        @click="submitWithdrawal"
-        class="w-full bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold py-3 rounded-md transition"
-      >
-        Confirm
-      </button>
-    </footer>
+    <button
+      @click="submitWithdrawal"
+      class="bottom-2 w-[calc(100%-2rem)] fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+      :disabled="loading"
+      :class="{ 'opacity-50 cursor-not-allowed': loading }"
+    >
+      Confirm Withdrawal
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ref } from 'vue'
 import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
+import Spinner from '~/components/Spinner.vue'
 
 const route = useRoute()
 const router = useRouter()
 const { createWithdrawal } = useWithdrawalApi()
+const { getAllTokens, getChainsForToken } = useTokenApi()
 
-// Get query params passed from previous page
-const token = route.query.token as string
-const name = route.query.name as string
-const chain = route.query.chain as string
-const chainFullName = route.query.chainFullName as string
-const amount = Number(route.query.amount)
-const address = route.query.address as string
-const withdrawalFee = Number(route.query.fee)
-const tokenPrice = Number(route.query.price)
-const tokenImage = route.query.tokenImage as string || ''
-const chainImage = route.query.chainImage as string || ''
+const loading = ref(true)
+const errorMessage = ref('')
 
-// Total = sending + fee
-const totalAmount = amount + withdrawalFee
+const token = ref('')
+const tokenPrice = ref(0)
+const chain = ref('')
+const chainFullName = ref('')
+const tokenImage = ref('')
+const chainImage = ref('')
+const withdrawalFee = ref(0)
+const amount = ref(0)
+const address = ref('')
+
+const totalAmount = computed(() => amount.value + withdrawalFee.value)
 
 const formatBalance = (value: number, maxDecimals = 8): string => {
   const [integer, decimal] = value.toString().split(".")
@@ -107,16 +107,96 @@ const formatBalance = (value: number, maxDecimals = 8): string => {
   return formattedInteger + "." + decimal.slice(0, maxDecimals)
 }
 
-const submitWithdrawal = async () => {
+onMounted(async () => {
+  loading.value = true
+  token.value = route.query.token as string
+  chain.value = route.query.chain as string
+  amount.value = Number(route.query.amount)
+  address.value = route.query.address as string
+
+  if (!token.value || !chain.value) {
+    router.push('/withdraw')
+    return
+  }
+
   try {
-    const res = await createWithdrawal(token, chain, amount.toString(), address)
+    const tokens = await getAllTokens()
+    const tokenData = tokens.find(t => t.symbol === token.value)
+    const chains = await getChainsForToken(token.value)
+    const chainData = chains.find(c => c.name === chain.value)
+
+    if (tokenData) {
+      tokenPrice.value = tokenData.price || 0
+      if (tokenData?.imageBase64 && tokenData?.imageType) {
+        tokenImage.value = `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
+      } else {
+        tokenImage.value = tokenData?.imageDataUrl || ''
+      }
+      withdrawalFee.value = tokenData?.withdrawalFee || 0
+    }
+
+    if (chainData) {
+      if(chainData?.imageBase64 && chainData?.imageType) {
+        chainImage.value = `data:${chainData.imageType};base64,${chainData.imageBase64}`
+      } else {
+        chainImage.value = chainData?.imageDataUrl || ''
+      }
+      chainFullName.value = chainData?.fullName || ''
+    }
+
+  } catch (err) {
+    errorMessage.value = 'Failed to fetch data'
+  } finally {
+    loading.value = false
+  }
+
+  if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+    WebApp.ready()
+    WebApp.expand()
+    WebApp.BackButton.show()
+    WebApp.BackButton.onClick(() => {
+      const token = route.query.token || ''
+      router.push(`/withdraw/chain?token=${token}`)
+    })
+  }
+})
+
+const submitWithdrawal = async () => {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const res = await createWithdrawal(
+      token.value,
+      chain.value,
+      amount.value.toString(),
+      address.value
+    )
+
     if (res.status === 'success') {
-      router.push('/withdraw/success')
+      router.push('/withdraw/success') // redirect on success
     } else {
-      alert(res.message || 'Withdrawal failed')
+      errorMessage.value = res.message || 'Withdrawal failed'
     }
   } catch (err) {
-    alert('Error while processing withdrawal')
+    console.error(err)
+    errorMessage.value = 'Error while processing withdrawal'
+  } finally {
+    loading.value = false
   }
 }
+
 </script>
+
+<style scoped>
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type=number] {
+  -moz-appearance: textfield;
+}
+</style>

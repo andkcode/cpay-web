@@ -15,7 +15,7 @@
       <!-- Header -->
       <UButton class="flex bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent px-0 py-0 text-white flex-row items-center justify-between w-full" to="/withdraw">
         <div class="flex flex-row items-start justify-center">
-            <img :src="tokenImage" :alt="tokenImage" class="w-10 rounded-full h-10 mr-4"/>
+        <img :src="tokenImage" :alt="tokenImage" class="w-10 rounded-full h-10 mr-4"/>
           <div class="flex flex-col space-y-0.5 items-start justify-center">
             <h3 class="text-white font-semibold">{{ name }}</h3>
             <div class="flex justify-center">
@@ -196,13 +196,9 @@ const confirmWithdrawal = () => {
     path: '/withdraw/confirmation',
     query: {
       token: token.value,
-      name: name.value,
       chain: chain.value,
-      chainFullName: chainFullName.value,
       amount: withdrawAmount.value,
       address: toAddress.value,
-      fee: withdrawalFee.value.toString(),
-      price: tokenPrice.value.toString()
     }
   })
 }
@@ -301,7 +297,7 @@ const validateAmount = () => {
     amountError.value = 'Please enter a valid number'
     return
   }
-  if (amount <= minWithdrawal.value) {
+  if (amount < minWithdrawal.value) {
     amountError.value = `Min. amount ${minWithdrawal.value} ${token.value}`
     return
   }
