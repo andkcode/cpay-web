@@ -175,7 +175,13 @@ const submitWithdrawal = async () => {
     )
 
     if (res.status === 'success') {
-      router.push('/withdraw/success') // redirect on success
+      // Pass withdrawal data to success page
+      router.push({
+        path: '/withdraw/success',
+        query: {
+          withdrawalData: JSON.stringify(res.data)
+        }
+      })
     } else {
       errorMessage.value = res.message || 'Withdrawal failed'
     }
