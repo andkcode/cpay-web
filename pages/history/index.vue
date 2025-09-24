@@ -92,7 +92,7 @@ const { getAllTokens } = useTokenApi()
 
 const route = useRoute()
 const router = useRouter()
-const userId = Number(telegramUser?.id)
+const userId = Number(telegramUser.value?.id)
 
 const transactionGroups = computed(() => groupByDate(history.value))
 
@@ -155,7 +155,6 @@ function getTransactionSign(tx: TransactionGroup) {
 }
 
 function getTransactionColor(tx: TransactionGroup) {
-  const userId = Number(telegramUser?.id)
   if (tx.type === 'deposit') return 'text-green-500'
   if (tx.type === 'withdrawal') return 'text-white'
   if (tx.type === 'check') return Number(tx.creatorTelegramId) === userId ? 'text-white' : 'text-green-500'
