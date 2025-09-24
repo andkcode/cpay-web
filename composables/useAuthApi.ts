@@ -35,7 +35,7 @@ export function useAuthApi() {
   const telegramUser = ref<TelegramUser | null>(null)
   const webApp = ref<any>(null)
 
-  // Initialize state from localStorage
+  // Init Telegram WebApp DELETE ON PROD!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   const initFromStorage = () => {
     const storedJwt = localStorage.getItem('jwt')
     const storedUser = localStorage.getItem('telegramUser')
@@ -44,7 +44,6 @@ export function useAuthApi() {
     if (storedUser) telegramUser.value = JSON.parse(storedUser)
   }
 
-  // Init Telegram WebApp
   const initWebApp = async () => {
     try {
       const { useWebApp } = await import('vue-tg')
@@ -147,6 +146,5 @@ export function useAuthApi() {
     jwt, 
     telegramUser, 
     detectTelegramUser,
-    initFromStorage  // Export if needed elsewhere
   }
 }
