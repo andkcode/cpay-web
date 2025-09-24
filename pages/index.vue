@@ -108,20 +108,17 @@ const updateBackButton = () => {
   }
 }
 
-onMounted(() => {
+watch(() => route.path, () => {
+  updateBackButton()
+})
+
+onMounted(async () => {
   const WebApp = window.Telegram?.WebApp
   if (!WebApp) return
 
   WebApp.ready()
   WebApp.expand()
   updateBackButton()
-})
-watch(() => route.path, () => {
-  updateBackButton()
-})
-
-
-onMounted(async () => {
   loading.value = true
   try {
     await issueSecureJwt()
