@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-export default {
+module.exports ={
   content: [
     './components/**/*.{vue,js,ts}',
     './layouts/**/*.{vue,js,ts}',
@@ -16,6 +16,16 @@ export default {
         'ui-accent-hover': 'var(--ui-accent-hover)',
         'ui-text-primary': 'var(--ui-text-primary)',
         'ui-text-secondary': 'var(--ui-text-secondary)',
+      },
+      keyframes: {
+        success: {
+          '0%': { transform: 'scale(0)', opacity: '0' },
+          '50%': { transform: 'scale(1.2)', opacity: '1' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+      },
+      animation: {
+        success: 'success 0.6s ease-out forwards',
       },
       borderRadius: {
         ui: 'var(--ui-radius)',

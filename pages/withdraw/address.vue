@@ -133,14 +133,14 @@
       <!-- Messages -->
       <p v-if="errorMessage" class="text-red-500 text-sm">{{ errorMessage }}</p>
     </section>
-        <UButton
+        <button
         @click="confirmWithdrawal"
-        class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+        class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
         :disabled="!isValid"
         :class="{ 'opacity-50 cursor-not-allowed': !isValid }"
       >
         Continue
-      </UButton>
+      </button>
   </div>
 </template>
 
@@ -308,31 +308,6 @@ const validateAmount = () => {
   amountError.value = ''
 }
 
-async function submitWithdrawal() {
-  if (!isValid.value) return
-
-  try {
-    const res = await createWithdrawal(
-      token.value,
-      chain.value,
-      withdrawAmount.value,
-      toAddress.value
-    )
-
-    if (res.status === 'success') {
-      successMessage.value = 'Withdrawal submitted successfully!'
-      errorMessage.value = ''
-      withdrawAmount.value = ''
-      toAddress.value = ''
-    } else {
-      errorMessage.value = res.message || 'Withdrawal failed'
-      successMessage.value = ''
-    }
-  } catch (err) {
-    errorMessage.value = 'An error occurred during withdrawal'
-    successMessage.value = ''
-  }
-}
 </script>
 <style scoped>
 input::-webkit-outer-spin-button,

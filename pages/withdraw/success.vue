@@ -1,136 +1,156 @@
 <template>
-  <div class="flex flex-col items-center justify-center mt-4 w-full">
+  <section class="flex flex-col items-center justify-between w-full h-screen overflow-hidden fixed inset-0">
+    
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full h-full">
       <Spinner />
-      <span class="text-[#9b9b9b]">Loading details...</span>
+      <span class="text-[#9b9b9b]">Loading withdrawal details...</span>
     </div>
 
+    <!-- Error State -->
+    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">{{ errorMessage }}</div>
+
     <!-- Success Content -->
-    <section v-else class="w-full rounded-lg flex flex-col space-y-6">
+    <div v-else class="flex-1 flex flex-col items-center justify-center space-y-6">
+      
       <!-- Success Icon -->
-      <div class="flex justify-center">
-        <div class="w-20 h-20 bg-green-600 rounded-full flex items-center justify-center">
-          <UIcon name="heroicons:check" class="text-white text-4xl" />
-        </div>
+      <div class="w-17 h-17 border-green-600 border-4 rounded-full flex items-center justify-center animate-success"   @animationend="playSuccessSound">
+        <UIcon name="ph:check-bold" class="text-green-600 text-4xl" />
       </div>
 
-      <!-- Success Message -->
-      <div class="text-center space-y-2">
-        <h1 class="text-xl font-bold">Withdrawal Successful!</h1>
-        <p class="text-[#9b9b9b]">Your withdrawal request has been processed</p>
-      </div>
 
-      <!-- Transaction Details -->
-      <div class="space-y-4 bg-[#1a1a1a] p-4 rounded-lg">
-        <!-- Amount -->
-        <div class="flex justify-between items-center">
-          <span class="text-[#9b9b9b]">Amount</span>
-          <span class="font-semibold">{{ withdrawal?.amount }} {{ withdrawal?.token }}</span>
+
+      <!-- Withdrawal Info -->
+      <div class="flex flex-col items-center jsutify-center mt-2">
+        <div class="flex items-center space-x-2 mb-1">
+          <img :src="tokenImage" alt="token" class="w-8 h-8 rounded-full" />
+          <span class="text-white text-3xl font-semibold">{{ formatAmount(Number(withdrawal?.amount)) }} {{ withdrawal?.token }}</span>
         </div>
 
-        <!-- Network -->
-        <div class="flex justify-between items-center">
-          <span class="text-[#9b9b9b]">Network</span>
-          <span class="font-semibold">{{ withdrawal?.chain }}</span>
+        <div class="flex items-center justify-center mb-4">
+          <span class="text-[#9b9b9b] text-sm"> ${{ formatAmount(Number(withdrawal?.amount) * (tokenPrice)) }}</span>
         </div>
 
-        <!-- Address -->
-        <div class="flex justify-between items-center">
-          <span class="text-[#9b9b9b]">To</span>
-          <span class="font-semibold text-sm text-blue-500 break-all">
-            {{ withdrawal?.destinationAddress }}
-          </span>
-        </div>
-
-        <!-- Transaction Hash -->
-        <div class="flex justify-between items-center">
+        <p class="text-center text-sm text-white max-w-[18rem]">
+          Coins via {{ withdrawal?.chain }} will be sent to 
+          <span class="text-blue-500 break-all">{{ formatTxHash(withdrawal?.destinationAddress) }}</span> shortly.
+        </p>
+<!-- 
+        <div class="flex justify-between w-full max-w-md text-sm">
           <span class="text-[#9b9b9b]">Transaction</span>
           <a 
-            :href="getExplorerUrl(withdrawal?.chain, withdrawal?.txHash)" 
-            target="_blank" 
+            :href="getExplorerUrl(withdrawal?.chain, withdrawal?.txHash)"
+            target="_blank"
             rel="noopener noreferrer"
-            class="font-semibold text-sm text-blue-500 break-all hover:text-blue-400"
+            class="font-semibold text-blue-500 break-all hover:text-blue-400"
           >
             {{ formatTxHash(withdrawal?.txHash) }}
           </a>
         </div>
 
-        <!-- Date -->
-        <div class="flex justify-between items-center">
+        <div class="flex justify-between w-full max-w-md text-sm">
           <span class="text-[#9b9b9b]">Date</span>
           <span class="font-semibold">{{ formatDate(withdrawal?.createdAt) }}</span>
-        </div>
+        </div> -->
       </div>
-    </section>
+    </div>
 
     <!-- Done Button -->
     <button
       @click="goToHome"
-      class="bottom-2 w-[calc(100%-2rem)] fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+      class="w-[calc(100%-2rem)] cursor-pointer mb-2 rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
     >
-      Done
+      Open Wallet
     </button>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useTokenApi } from '~/composables/useTokenApi'
 import Spinner from '~/components/Spinner.vue'
 
 interface Withdrawal {
-  id: number
-  telegramId: number
   token: string
   chain: string
   amount: number
   destinationAddress: string
-  status: string
-  createdAt: string
   txHash: string
+  createdAt: string
 }
 
 const route = useRoute()
 const router = useRouter()
-const loading = ref(true)
+const { getAllTokens, getChainsForToken } = useTokenApi()
+
 const withdrawal = ref<Withdrawal | null>(null)
+const tokenImage = ref<string>('')
+const loading = ref(true)
+const tokenPrice = ref(0)
+const successSound = new Audio('../sounds/payment.mp3')
+const errorMessage = ref('')
 
-const formatTxHash = (hash?: string) => {
-  if (!hash) return ''
-  return `${hash.slice(0, 6)}...${hash.slice(-4)}`
+function formatAmount(value: number) {
+  return Number(value.toFixed(2)).toString()
 }
 
-const formatDate = (dateStr?: string) => {
-  if (!dateStr) return ''
-  return new Date(dateStr).toLocaleString()
-}
-
+const formatTxHash = (hash?: string) => hash ? `${hash.slice(0,6)}...${hash.slice(-4)}` : ''
+const formatDate = (dateStr?: string) => dateStr ? new Date(dateStr).toLocaleString() : ''
 const getExplorerUrl = (chain?: string, txHash?: string) => {
   if (!chain || !txHash) return '#'
-  
-  const explorers: Record<string, string> = {
+  const explorers: Record<string,string> = {
     'ARB': 'https://arbiscan.io/tx/',
     'BEP20': 'https://bscscan.com/tx/',
-    // Add more chains as needed
+    // add more chains if needed
   }
-  
   return `${explorers[chain] || '#'}${txHash}`
 }
 
-const goToHome = () => {
-  router.push('/')
-}
+const goToHome = () => router.push('/')
 
-onMounted(() => {
-  // Get withdrawal data from route state
-  const withdrawalData = route.query.withdrawalData
-  if (withdrawalData) {
-    withdrawal.value = JSON.parse(withdrawalData as string)
+onMounted(async () => {
+  try {
+    loading.value = true
+
+    // Get withdrawal object from route query (or state if using router state)
+    const queryData = route.query.withdrawalData
+    if (!queryData) {
+      errorMessage.value = 'Withdrawal data not found'
+      return
+    }
+    withdrawal.value = JSON.parse(queryData as string) as Withdrawal
+
+    // Fetch token info to get image
+    const tokens = await getAllTokens()
+    const tokenData = tokens.find(t => t.symbol === withdrawal.value?.token)
+
+    if (tokenData) {
+      tokenPrice.value = tokenData.price || 0
+      if (tokenData.imageBase64 && tokenData.imageType) {
+        tokenImage.value = `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
+      } else {
+        tokenImage.value = tokenData.imageDataUrl || '/default-token.png'
+      }
+    } else {
+      tokenImage.value = '/default-token.png'
+    }
+
+    successSound.currentTime = 0
+    successSound.play().catch(err => {
+      // Fallback if browser still blocks
+      console.warn('Autoplay blocked, waiting for user interaction', err)
+      document.addEventListener('click', () => successSound.play(), { once: true })
+    })
+
+  } catch (err) {
+    console.error(err)
+    errorMessage.value = 'Failed to load withdrawal data'
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 
-  // Setup Telegram WebApp
+  // Setup Telegram WebApp if exists
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
@@ -139,3 +159,25 @@ onMounted(() => {
   }
 })
 </script>
+<style scooped>
+/* animations.css */
+@keyframes success {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-success {
+  animation: success 0.6s ease-out forwards;
+}
+
+</style>

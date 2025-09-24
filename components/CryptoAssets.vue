@@ -117,6 +117,7 @@ function formatPrice(value: number) {
   return formattedInteger + "." + decimal.slice(0, 2); 
 }
 
+
 const formatTwoDigits = (num: number) => {
   return num.toLocaleString('en-US', {
     minimumFractionDigits: 2,
