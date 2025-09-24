@@ -19,12 +19,13 @@ export const useTransactionGroups = () => {
     return date.toLocaleDateString('en-US', { day: 'numeric', month: 'long' }).toUpperCase()
   }
 
-  /** Group transactions by date and sort by newest first */
   const groupByDate = (transactions: TransactionGroup[]): TransactionGroup[] => {
     const groupsMap: Record<string, TransactionGroup[]> = {}
 
     for (const tx of transactions) {
-      const dateKey = new Date(tx.date).toISOString().split('T')[0]
+      const d = new Date(tx.date)
+      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
       if (!groupsMap[dateKey]) groupsMap[dateKey] = []
       groupsMap[dateKey].push(tx)
     }
@@ -35,7 +36,7 @@ export const useTransactionGroups = () => {
         displayDate: formatDateHeader(date),
         transactions: txs,
       }))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .sort((a, b) => b.date.localeCompare(a.date))
   }
 
   return {
