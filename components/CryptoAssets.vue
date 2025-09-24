@@ -64,6 +64,7 @@ import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 import { useTokenApi } from "../composables/useTokenApi"
 import { useBalanceApi } from "~/composables/useBalanceApi"
+import { useAuthApi } from '~/composables/useAuthApi'
 
 // Add interface for Token type
 
@@ -73,6 +74,7 @@ const props = defineProps<{
 
 const { getAllTokens } = useTokenApi()
 const { getBalances } = useBalanceApi()
+const { issueSecureJwt } = useAuthApi()
 
 const tokens = ref(null)
 
@@ -84,6 +86,7 @@ const loading = ref(true)
 onMounted(async () => {
   loading.value = true
   try {
+    await issueSecureJwt()
     tokens.value = await getAllTokens()
     const balancesResp = await getBalances()
     balances.value = balancesResp.data?.available || {}
