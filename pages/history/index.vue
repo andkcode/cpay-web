@@ -1,68 +1,51 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
+
     <section class="flex flex-col items-center justify-center text-center w-full">
-      <h2 class="text-base font-bold self-start text-[#8b8b8b] pb-4">TRANSACTION HISTORY</h2>
+      <h2 class="text-base font-semibold self-start text-[#9b9b9b] mb-4">TRANSACTION HISTORY</h2>
     </section>
 
     <section class="flex flex-col w-full">
       <div v-if="loading" class="flex flex-col items-center justify-center">
-      <Spinner />
-      <span class="text-gray-400">Loading transaction...</span>
-    </div>      <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
+        <Spinner />
+        <span class="text-[#9b9b9b]">Loading transactions...</span>
+      </div>
+
+      <div v-else-if="error" class="text-red-500 text-center my-4">{{ error }}</div>
+
       <div v-else>
-        <div v-if="transactionGroups.length === 0" class="text-gray-400 text-center py-4">
+        <div v-if="transactionGroups.length === 0" class="text-[#9b9b9b] text-center my-4">
           No transactions found.
         </div>
 
         <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
-          <h3 class="text-[0.8rem] font-semibold text-[#8b8b8b] mb-2">{{ group.displayDate }}</h3>
+          <h3 class="text-base font-semibold text-[#9b9b9b] mb-2">{{ group.displayDate }}</h3>
 
           <UButton
             v-for="tx in group.transactions"
             :key="tx.id + tx.type"
             :to="`/history/${tx.id}`"
-            class="flex bg-transparent w-full px-3 hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center rounded-lg cursor-pointer transition-colors mb-2"
+            class="flex bg-transparent w-full rounded-none items-center justify-center hover:bg-transparent active:bg-transparent px-0 py-0 cursor-pointer transition-colors"
           >
             <span
               class="w-11 h-11 flex items-center justify-center rounded-full"
               :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
             >
-              {{ 
-                {
-                  'deposit': 'D',
-                  'withdrawal': 'W',
-                  'invoice': 'I',
-                  'check': 'C'
-                }[tx?.type || ''] || '?' 
-              }}
-         </span>
+              <UIcon :name="getTransactionIcon(tx.type)" class="w-5 h-5 font-bold text-white" />
+            </span>
 
-            <div class="flex w-full items-center pl-1 justify-between">
-              <div class="flex flex-col items-start justify-center space-y-0.5">
-                <h1 class="text-sm font-bold text-white">{{ truncateAddress(tx.address) }}</h1>
-                <h1 class="text-[0.8rem] text-gray-400">{{ formatDate(tx.date) }}</h1>
+            <div class="flex w-full items-center border-b border-[#313131] py-4 justify-between">
+              <div class="flex flex-col items-start justify-center space-y-1 pl-1">
+                <h1 class="text-base font-semibold text-white">{{ getTransactionLabel(tx.type) }}</h1>
+                <h1 class="text-sm text-[#9b9b9b]">{{ formatDateTransaction(tx.date) }}</h1>
               </div>
-              <div class="flex flex-col items-center justify-center">
-                <i
-                  class="text-sm"
-                  :class="{
-                    'text-green-500': ['deposit'].includes(tx.type) || 
-                      (tx.type === 'check' && tx.activatedByTelegramId === telegramUser?.id) ||
-                      (tx.type === 'invoice' && tx.creatorTelegramId === telegramUser?.id),
-                    'text-red-500': ['withdrawal'].includes(tx.type) || 
-                      (tx.type === 'check' && tx.creatorTelegramId === telegramUser?.id) ||
-                      (tx.type === 'invoice' && tx.activatedByTelegramId === telegramUser?.id),
-                  }"
-                >
-                  {{ 
-                    {
-                      'deposit': '+ ',
-                      'withdrawal': '- ',
-                      'check': tx.activatedByTelegramId === telegramUser?.id ? '+ ' : '- ',
-                      'invoice': tx.creatorTelegramId === telegramUser?.id ? '+ ' : '- '
-                    }[tx.type] + tx.amount + ' ' + tx.token 
-                  }}
-                </i>
+              <div class="flex flex-col items-end justify-center space-y-1">
+                <h1 class="text-base text-white font-semibold" :class="getTransactionColor(tx)">
+                  {{ getTransactionSign(tx) + tx.amount + ' ' + tx.token }}
+                </h1>
+                <h1 class="text-sm text-end text-[#9b9b9b]">
+                  ${{ formatAmount(Number(tx.amount) * (tx.tokenPrice || 0)) }}
+                </h1>
               </div>
             </div>
           </UButton>
@@ -75,20 +58,17 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
-import { useTransactionGroups } from '~/composables/useTransactionGroups'
 import { useInvoiceApi } from '~/composables/useInvoiceApi'
 import { useCheckApi } from '~/composables/useCheckApi'
+import { useTransactionGroups } from '~/composables/useTransactionGroups'
+import { useTokenApi } from '~/composables/useTokenApi'
+import Spinner from '~/components/Spinner.vue'
 
-  declare global {
-  interface Window {
-    Telegram: any
-  }
-}
-
-interface TransactionUI {
+interface TransactionGroup {
   id: number | string
   amount: number
   token: string
+  tokenPrice?: number
   usdAmount?: number
   date: string
   status: string
@@ -99,9 +79,7 @@ interface TransactionUI {
   activatedByTelegramId?: number
 }
 
-const history = ref<TransactionUI[]>([])
-const route = useRoute()
-const router = useRouter()
+const history = ref<TransactionGroup[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
 const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null'))
@@ -110,120 +88,109 @@ const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
 const { getUserInvoices } = useInvoiceApi()
 const { getUserChecks } = useCheckApi()
 const { groupByDate } = useTransactionGroups()
+const { getAllTokens } = useTokenApi()
 
 const transactionGroups = computed(() => groupByDate(history.value))
 
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr)
-  const day = d.getDate()
-  const month = d.toLocaleString('en-US', { month: 'short' })
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  return `${day} ${month} ${hours}:${minutes}`
+function formatAmount(value: number) {
+  return Number(value.toFixed(2))
 }
 
-const truncateAddress = (address: string) => {
-  if (!address) return ''
-  return address.length <= 16 ? address : `${address.slice(0, 6)}...${address.slice(-6)}`
-}
-
-onMounted(async () =>{
-    if (window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-
-    WebApp.ready()           // mark WebApp as ready
-    WebApp.expand()          // optional: expand to full height
-
-    // Show the back button in the Telegram header
-    WebApp.BackButton.show()
-
-    // Handle the back button click
-    WebApp.BackButton.onClick(() => { // or whatever token you want to use
-      router.push("/")
-    })
+function getTransactionLabel(type: string) {
+  const map: Record<string, string> = {
+    deposit: 'Deposit',
+    withdrawal: 'Withdraw',
+    invoice: 'Invoice',
+    check: 'Check',
   }
-})
+  return map[type] || type
+}
+
+function getTransactionIcon(type: string) {
+  const map: Record<string, string> = {
+    deposit: 'radix-icons:arrow-bottom-left',
+    withdrawal: 'radix-icons:arrow-top-right',
+    invoice: 'bitcoin-icons:send-filled',
+    check: 'bitcoin-icons:receive-filled',
+  }
+  return map[type] || ''
+}
+
+function getTransactionSign(tx: TransactionGroup) {
+  switch (tx.type) {
+    case 'deposit':
+      return '+ '
+    case 'withdrawal':
+      return '- '
+    case 'check':
+      return tx.activatedByTelegramId === telegramUser?.id ? '+ ' : '- '
+    case 'invoice':
+      return tx.creatorTelegramId === telegramUser?.id ? '+ ' : '- '
+    default:
+      return ''
+  }
+}
+
+function getTransactionColor(tx: TransactionGroup) {
+  if (tx.type === 'deposit') return 'text-green-500'
+  if (tx.type === 'withdrawal') return 'text-white'
+  if (tx.type === 'check') return tx.activatedByTelegramId === telegramUser?.id ? 'text-green-500' : 'text-white'
+  if (tx.type === 'invoice') return tx.creatorTelegramId === telegramUser?.id ? 'text-green-500' : 'text-white'
+  return 'text-white'
+}
+
+function formatDateTransaction(dateString: string) {
+  const date = new Date(dateString)
+  const day = date.getDate()
+  const month = date.toLocaleString('en-US', { month: 'short' })
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${day} ${month} at ${hours}:${minutes}`
+}
 
 async function fetchHistory() {
   loading.value = true
   error.value = null
-
   try {
-    // Fetch all in parallel
-    const [depositsResp, withdrawalsResp, invoicesResp, checksResp] = await Promise.all([
+    const [depositsResp, withdrawalsResp, invoicesResp, checksResp, tokens] = await Promise.all([
       getUserDeposits(),
       getUserWithdrawals(),
       getUserInvoices(),
       getUserChecks(),
+      getAllTokens()
     ])
 
-    if (depositsResp.status !== 'success') throw new Error(depositsResp.message || 'Failed to fetch deposits')
-    if (withdrawalsResp.status !== 'success') throw new Error(withdrawalsResp.message || 'Failed to fetch withdrawals')
-    if (invoicesResp.status !== 'success') throw new Error(invoicesResp.message || 'Failed to fetch invoices')
-    if (checksResp.status !== 'success') throw new Error(checksResp.message || 'Failed to fetch checks')
+    if (depositsResp.status !== 'success') throw new Error(depositsResp.message)
+    if (withdrawalsResp.status !== 'success') throw new Error(withdrawalsResp.message)
+    if (invoicesResp.status !== 'success') throw new Error(invoicesResp.message)
+    if (checksResp.status !== 'success') throw new Error(checksResp.message)
 
-    const mapDeposits = (d: any): TransactionUI => ({
-      id: d.id || 0,
-      amount: d.amount || 0,
-      token: d.token || '',
-      usdAmount: d.usdAmount ?? 0,
-      date: d.createdAt || new Date().toISOString(),
-      status: (d.status || 'unknown').toLowerCase(),
-      address: d.depositAddress || '',
-      type: 'deposit',
-      typeIcon: 'bitcoin-icons:receive-filled',
-    })
+    const getPrice = (token: string) => tokens.find(t => t.symbol === token)?.price || 0
 
-    const mapWithdrawals = (w: any): TransactionUI => ({
-      id: w.id || 0,
-      amount: w.amount || 0,
-      token: w.token || '',
-      usdAmount: w.usdAmount ?? 0,
-      date: w.createdAt || new Date().toISOString(),
-      status: (w.status || 'unknown').toLowerCase(),
-      address: w.destinationAddress || '',
-      type: 'withdrawal',
-      typeIcon: 'bitcoin-icons:send-filled',
-    })
-
-    const mapInvoices = (inv: any): TransactionUI => ({
-      id: inv.publicId || 0,
-      amount: inv.amount || 0,
-      token: inv.tokenSymbol || '',
-      usdAmount: inv.usdAmount ?? 0,
-      date: inv.createdAt || new Date().toISOString(),
-      status: (inv.status || 'unknown').toLowerCase(),
-      address: inv.activatedByUsername || '',
-      type: 'invoice',
-      typeIcon: 'material-symbols:invoice-outline',
-      creatorTelegramId: inv.creatorTelegramId,
-      activatedByTelegramId: inv.activatedByTelegramId,
-    })
-
-    const mapChecks = (ch: any): TransactionUI => ({
-      id: ch.publicId || 0,
-      amount: ch.amount || 0,
-      token: ch.tokenSymbol || '',
-      usdAmount: ch.usdAmount ?? 0,
-      date: ch.createdAt || new Date().toISOString(),
-      status: (ch.status || 'unknown').toLowerCase(),
-      address: ch.activatedByUsername || '',
-      type: 'check',
-      typeIcon: 'material-symbols:receipt-long-outline',
-      creatorTelegramId: ch.creatorTelegramId,
-      activatedByTelegramId: ch.activatedByTelegramId,
+    const mapTransaction = (tx: any, type: TransactionGroup['type']): TransactionGroup => ({
+      id: tx.id || tx.publicId || 0,
+      amount: tx.amount || 0,
+      token: tx.token || tx.tokenSymbol,
+      tokenPrice: getPrice(tx.token || tx.tokenSymbol),
+      date: tx.createdAt || new Date().toISOString(),
+      status: (tx.status || 'unknown').toLowerCase(),
+      address: tx.depositAddress || tx.destinationAddress || tx.activatedByUsername || '',
+      type,
+      typeIcon: '',
+      creatorTelegramId: tx.creatorTelegramId,
+      activatedByTelegramId: tx.activatedByTelegramId,
     })
 
     history.value = [
-      ...depositsResp.data.map(mapDeposits),
-      ...withdrawalsResp.data.map(mapWithdrawals),
-      ...invoicesResp.data.map(mapInvoices),
-      ...checksResp.data.map(mapChecks),
+      ...depositsResp.data.map(d => mapTransaction(d, 'deposit')),
+      ...withdrawalsResp.data.map(w => mapTransaction(w, 'withdrawal')),
+      ...invoicesResp.data.map(inv => mapTransaction(inv, 'invoice')),
+      ...checksResp.data.map(ch => mapTransaction(ch, 'check')),
     ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
   } catch (err: any) {
-    console.error('Transaction fetch error:', err)
-    error.value = err.message || 'Error fetching transaction history'
+    console.error(err)
+    error.value = err.message || 'Error fetching transactions'
   } finally {
     loading.value = false
   }
@@ -231,13 +198,3 @@ async function fetchHistory() {
 
 onMounted(fetchHistory)
 </script>
-
-<style scoped>
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-thumb {
-  background: #444;
-  border-radius: 4px;
-}
-</style>

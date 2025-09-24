@@ -8,6 +8,8 @@ export interface Token {
   available: number
   locked: number
   icon: string
+  imageBase64?: string
+  imageType?: string
   withdrawalFee: number
   minWithdrawal: number
   decimals: number
@@ -26,7 +28,7 @@ export function useWithdrawalApi() {
     return token
   }
 
-  /** Get all tokens with balances */
+
   const getAllTokens = async () => {
     try {
       const token = await getAuthToken()
