@@ -133,14 +133,14 @@
       <!-- Messages -->
       <p v-if="errorMessage" class="text-red-500 text-sm">{{ errorMessage }}</p>
     </section>
-        <button
+        <UButton
         @click="confirmWithdrawal"
-        class="bottom-2 w-[calc(100%-2rem)] fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+        class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
         :disabled="!isValid"
         :class="{ 'opacity-50 cursor-not-allowed': !isValid }"
       >
         Continue
-      </button>
+      </UButton>
   </div>
 </template>
 
@@ -193,7 +193,7 @@ declare global {
 
 const confirmWithdrawal = () => {
   router.push({
-    path: '/withdraw/confirmation',
+    path: '/withdraw/confirm',
     query: {
       token: token.value,
       chain: chain.value,

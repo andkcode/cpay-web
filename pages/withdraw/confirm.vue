@@ -56,21 +56,26 @@
         </div>
         <div class="break-all">
           <p class="text-sm text-[#9b9b9b]">To</p>
-          <p class="font-semibold text-blue-700">{{ address }}</p>
+          <div class="flex flex-row items-center justify-center space-x-2">
+            <p class="font-semibold text-blue-700">{{ address }}</p>
+            <Transition name="fade-scale" mode="out-in">
+              <UIcon :key="copy" :name="copy ? 'fluent-mdl2:accept-medium' : 'mi:copy'" class="w-5 h-5 cursor-pointer duration-200 transition-transform text-[#9b9b9b]" @click="copyToClipboard" />
+            </Transition>
+          </div>
         </div>
       </div>
 
     </section>
 
     <!-- Confirm Button -->
-    <button
+    <UButton
       @click="submitWithdrawal"
-      class="bottom-2 w-[calc(100%-2rem)] fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+      class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
       :disabled="loading"
       :class="{ 'opacity-50 cursor-not-allowed': loading }"
     >
       Confirm Withdrawal
-    </button>
+    </UButton>
   </div>
 </template>
 
@@ -96,6 +101,7 @@ const tokenImage = ref('')
 const chainImage = ref('')
 const withdrawalFee = ref(0)
 const amount = ref(0)
+let copy = ref(false)
 const address = ref('')
 
 const totalAmount = computed(() => amount.value + withdrawalFee.value)
@@ -105,6 +111,21 @@ const formatBalance = (value: number, maxDecimals = 8): string => {
   const formattedInteger = Number(integer).toLocaleString("en-US")
   if (!decimal || Number(decimal) === 0) return formattedInteger
   return formattedInteger + "." + decimal.slice(0, maxDecimals)
+}
+
+const copyToClipboard = async () => {
+  try {
+    await navigator.clipboard.writeText(address.value)
+    copy.value = true;
+
+    setTimeout(() => {
+      copy.value = false
+    }, 2000)
+  } catch (err) {
+    alert('Failed to copy address')
+    copy.value = false;
+    console.error(err)
+  }
 }
 
 onMounted(async () => {
@@ -194,7 +215,6 @@ const submitWithdrawal = async () => {
 }
 
 </script>
-
 <style scoped>
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
@@ -205,4 +225,30 @@ input::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+
+.fade-scale-enter-active,
+.fade-scale-leave-active {
+  transition: all 0.3s ease;
+}
+
+.fade-scale-enter-from {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.fade-scale-enter-to {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-scale-leave-from {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-scale-leave-to {
+  opacity: 0;
+  transform: scale(1.2);
+}
+
 </style>
