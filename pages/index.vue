@@ -91,7 +91,6 @@ const { getAllTokens } = useTokenApi()
 const balances = ref(null)
 const tokens = ref(null)
 const route = useRoute()
-const router = useRouter()
 
 const updateBackButton = () => {
   const WebApp = window.Telegram?.WebApp
@@ -122,9 +121,9 @@ onMounted(async () => {
   loading.value = true
   try {
     await issueSecureJwt()
-    tokens.value = await getAllTokens()
     const balanceRes = await getBalances()
     balances.value = balanceRes.data
+    tokens.value = await getAllTokens()
   } catch (error) {
     console.error('Failed to fetch data:', error)
   } finally {

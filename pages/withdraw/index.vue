@@ -4,10 +4,6 @@
 
     <section class="flex flex-col items-center w-full mb-2">
       <h2 class="text-base font-semibold flex self-start text-[#9b9b9b] pb-4">WITHDRAW CRYPTOCURRENCY</h2>
-      <div v-if="loading" class="flex flex-col items-center justify-center w-full">
-        <Spinner />
-        <span class="text-[#9b9b9b]">Loading details...</span>
-      </div>
       <div
         class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600"
       >
@@ -22,6 +18,10 @@
         />
       </div>
     </section>
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+      <Spinner />
+      <span class="text-[#9b9b9b]">Loading details...</span>
+    </div>
 
     <!-- Coin List -->
     <section class="flex flex-col w-full">
