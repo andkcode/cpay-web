@@ -141,17 +141,20 @@ function getTransactionIcon(type: string) {
 function getTransactionSign(tx: TransactionGroup) {
   switch (tx.type) {
     case 'deposit':
-      return '+ '
+      return '+'
     case 'withdrawal':
-      return '- '
+      return '-'
     case 'check':
-      return tx.activatedByTelegramId === telegramUser?.id ? '+ ' : '- '
+      return tx.creatorTelegramId === telegramUser?.id ? '-' : '+'
     case 'invoice':
-      return tx.creatorTelegramId === telegramUser?.id ? '+ ' : '- '
+      return tx.creatorTelegramId === telegramUser?.id ? '+' : '-'
     default:
       return ''
   }
 }
+
+
+
 
 function getTransactionColor(tx: TransactionGroup) {
   if (tx.type === 'deposit') return 'text-green-500'
