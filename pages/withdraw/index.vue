@@ -1,9 +1,13 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <!-- Search Bar -->
+
     <section class="flex flex-col items-center w-full mb-2">
       <h2 class="text-base font-semibold flex self-start text-[#9b9b9b] pb-4">WITHDRAW CRYPTOCURRENCY</h2>
-
+      <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+        <Spinner />
+        <span class="text-[#9b9b9b]">Loading details...</span>
+      </div>
       <div
         class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600"
       >
@@ -57,7 +61,7 @@ const search = ref('')
 const isFocused = ref(false);
 const tokens = ref<Token[]>([])
 const balances = ref(null)
-
+const loading = ref(true)
 const { createWithdrawal } = useWithdrawalApi()
 const { getAllTokens } = useTokenApi()
 const { issueSecureJwt } = useAuthApi()
@@ -70,6 +74,7 @@ declare global {
 }
 
 onMounted(async () => {
+  loading.value = true
   try {
     await issueSecureJwt()
     const balanceRes = await getBalances()
@@ -77,6 +82,7 @@ onMounted(async () => {
 
     const allTokens = await getAllTokens()
     tokens.value = allTokens || []
+    loading.value = false
   } catch (error) {
     console.error('Failed to fetch data:', error)
   }
