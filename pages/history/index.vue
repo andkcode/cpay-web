@@ -40,7 +40,7 @@
                 <h1 class="text-sm text-[#9b9b9b]">{{ formatDateTransaction(tx.date) }}</h1>
               </div>
               <div class="flex flex-col items-end justify-center space-y-1">
-                <h1 class="text-base text-white font-semibold" :class="getTransactionColor(tx)">
+                <h1 class="text-base font-semibold" :class="getTransactionColor(tx)">
                   {{ getTransactionSign(tx) + tx.amount + ' ' + tx.token }}
                 </h1>
                 <h1 class="text-sm text-end text-[#9b9b9b]">
@@ -92,6 +92,7 @@ const { getAllTokens } = useTokenApi()
 
 const route = useRoute()
 const router = useRouter()
+const userId = Number(telegramUser?.id)
 
 const transactionGroups = computed(() => groupByDate(history.value))
 
@@ -145,22 +146,20 @@ function getTransactionSign(tx: TransactionGroup) {
     case 'withdrawal':
       return '-'
     case 'check':
-      return tx.creatorTelegramId === telegramUser?.id ? '-' : '+'
+      return Number(tx.creatorTelegramId) === userId ? '-' : '+'
     case 'invoice':
-      return tx.creatorTelegramId === telegramUser?.id ? '+' : '-'
+      return Number(tx.creatorTelegramId) === userId ? '+' : '-'
     default:
       return ''
   }
 }
 
-
-
-
 function getTransactionColor(tx: TransactionGroup) {
+  const userId = Number(telegramUser?.id)
   if (tx.type === 'deposit') return 'text-green-500'
   if (tx.type === 'withdrawal') return 'text-white'
-  if (tx.type === 'check') return tx.activatedByTelegramId === telegramUser?.id ? 'text-green-500' : 'text-white'
-  if (tx.type === 'invoice') return tx.creatorTelegramId === telegramUser?.id ? 'text-green-500' : 'text-white'
+  if (tx.type === 'check') return Number(tx.creatorTelegramId) === userId ? 'text-white' : 'text-green-500'
+  if (tx.type === 'invoice') return Number(tx.creatorTelegramId) === userId ? 'text-green-500' : 'text-white'
   return 'text-white'
 }
 
