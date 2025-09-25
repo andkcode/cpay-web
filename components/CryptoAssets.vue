@@ -19,7 +19,8 @@
       <li
         v-for="asset in filteredAssets"
         :key="asset.symbol"
-        class="flex items-center"
+        @click="handleTokenClick(asset)"
+        class="flex items-center cursor-pointer"
       >
         <!-- Left: Icon -->
         <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-3 rounded-full"/>
@@ -60,6 +61,7 @@
 
 <script setup lang="ts">
 import { ref, computed, defineProps, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 import { useTokenApi } from "../composables/useTokenApi"
@@ -82,6 +84,7 @@ const showSmallBalances = ref(false)
 const hidedBalance = "•••"
 const balances = ref<{ [key: string]: number }>({})
 const loading = ref(true)
+const router = useRouter()
 
 onMounted(async () => {
   loading.value = true
@@ -169,4 +172,10 @@ const filteredAssets = computed(() => {
 
   return filtered
 })
+
+const handleTokenClick = (token: Token) => {
+  router.push({
+      path: '/asset/'+token.id,
+    })
+}
 </script>

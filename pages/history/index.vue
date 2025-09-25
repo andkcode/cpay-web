@@ -1,6 +1,5 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
-
     <section class="flex flex-col items-center justify-center text-center w-full">
       <h2 class="text-base font-semibold self-start text-[#9b9b9b] mb-4">TRANSACTION HISTORY</h2>
     </section>
@@ -13,49 +12,13 @@
 
       <div v-else-if="error" class="text-red-500 text-center my-4">{{ error }}</div>
 
-      <div v-else>
-        <div v-if="transactionGroups.length === 0" class="text-[#9b9b9b] text-center my-4">
-          No transactions found.
-        </div>
-
-        <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
-          <h3 class="text-base font-semibold text-[#9b9b9b] mb-2">{{ group.displayDate }}</h3>
-
-          <UButton
-            v-for="tx in group.transactions"
-            :key="tx.id + tx.type"
-            :to="getTransactionLink(tx)"
-            class="flex bg-transparent w-full rounded-none items-center justify-center hover:bg-transparent active:bg-transparent px-0 py-0 cursor-pointer transition-colors min-w-[40px]"
-          >
-            <div class="flex-shrink-0">
-              <span
-                class="aspect-square w-11 h-11 rounded-full flex items-center justify-center"
-                :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-800'"
-              >
-                <UIcon 
-                  :name="getTransactionIcon(tx.type)" 
-                  class="w-6 h-6 rounded-full font-bold text-white"
-                />
-              </span>
-            </div>
-
-            <div class="flex w-full items-center border-b border-[#313131] py-4 justify-between">
-              <div class="flex flex-col items-start justify-center space-y-1 pl-1">
-                <h1 class="text-base font-semibold text-white">{{ getTransactionLabel(tx.type) }}</h1>
-                <h1 class="text-sm text-[#9b9b9b]">{{ formatDateTransaction(tx.date) }}</h1>
-              </div>
-              <div class="flex flex-col items-end justify-center space-y-1">
-                <h1 class="text-base font-semibold" :class="getTransactionColor(tx)">
-                  {{ getTransactionSign(tx) + tx.amount + ' ' + tx.token }}
-                </h1>
-                <h1 class="text-sm text-end text-[#9b9b9b]">
-                  ${{ formatAmount(Number(tx.amount) * (tx.tokenPrice || 0)) }}
-                </h1>
-              </div>
-            </div>
-          </UButton>
-        </div>
-      </div>
+      <TransactionHistory
+        v-else
+        :transactions="history"
+        :userId="userId"
+        :isClickable="true"
+        :showHeader="false"
+      />
     </section>
   </div>
 </template>
@@ -68,6 +31,7 @@ import { useCheckApi } from '~/composables/useCheckApi'
 import { useTransactionGroups } from '~/composables/useTransactionGroups'
 import { useTokenApi } from '~/composables/useTokenApi'
 import Spinner from '~/components/Spinner.vue'
+import TransactionHistory from '~/components/TransactionHistory.vue'
 
 interface TransactionGroup {
   id: number | string

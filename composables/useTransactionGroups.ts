@@ -4,43 +4,54 @@ interface TransactionGroup {
   transactions: TransactionGroup[]
 }
 
-export const useTransactionGroups = () => {
+export function useTransactionGroups() {
+  const formatGroupDate = (dateString: string) => {
+    const date = new Date(dateString)
+    const now = new Date()
 
-  const formatDateHeader = (dateStr: string): string => {
-    const date = new Date(dateStr)
-    const today = new Date()
-    const yesterday = new Date(today)
-    yesterday.setDate(yesterday.getDate() - 1)
-
-    const dateKey = date.toISOString().split('T')[0]
-    const todayKey = today.toISOString().split('T')[0]
-    const yesterdayKey = yesterday.toISOString().split('T')[0]
-
-    return date.toLocaleDateString('en-US', { day: 'numeric', month: 'long' }).toUpperCase()
-  }
-
-  const groupByDate = (transactions: TransactionGroup[]): TransactionGroup[] => {
-    const groupsMap: Record<string, TransactionGroup[]> = {}
-
-    for (const tx of transactions) {
-      const d = new Date(tx.date)
-      const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-
-      if (!groupsMap[dateKey]) groupsMap[dateKey] = []
-      groupsMap[dateKey].push(tx)
+    // Check if today
+    if (date.toDateString() === now.toDateString()) {
+      return 'Today'
     }
 
-    return Object.entries(groupsMap)
-      .map(([date, txs]) => ({
-        date,
-        displayDate: formatDateHeader(date),
-        transactions: txs,
-      }))
-      .sort((a, b) => b.date.localeCompare(a.date))
+    // Check if yesterday
+    const yesterday = new Date(now)
+    yesterday.setDate(yesterday.getDate() - 1)
+    if (date.toDateString() === yesterday.toDateString()) {
+      return 'Yesterday'
+    }
+
+    // For older dates
+    const day = date.getDate()
+    const month = date.toLocaleString('en-US', { month: 'short' })
+    return `${day} ${month}`
+  }
+
+  const groupByDate = (transactions: any[]) => {
+    if (!transactions?.length) return []
+
+    const groups = transactions.reduce((acc: any[], tx: any) => {
+      const date = new Date(tx.date).toDateString()
+      const existingGroup = acc.find(g => g.date === date)
+
+      if (existingGroup) {
+        existingGroup.transactions.push(tx)
+      } else {
+        acc.push({
+          date,
+          displayDate: formatGroupDate(tx.date),
+          transactions: [tx]
+        })
+      }
+
+      return acc
+    }, [])
+
+    // Sort groups by date (newest first)
+    return groups.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   }
 
   return {
-    groupByDate,
-    formatDateHeader,
+    groupByDate
   }
 }
