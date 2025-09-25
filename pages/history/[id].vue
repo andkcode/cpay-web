@@ -52,7 +52,7 @@
         <section class="flex flex-col items-center justify-center w-full space-y-4">
 
           <!-- Transaction ID Row -->
-          <div 
+          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
             class="flex flex-row items-center w-full justify-between overflow-hidden 
                   cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
             @click="copyToClipboard"
@@ -99,7 +99,7 @@
           </div>
 
           <!-- Address Row -->
-          <div 
+          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
             class="flex flex-row items-center w-full justify-between overflow-hidden 
                   cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
             @click="copyToClipboardAddress"
@@ -127,7 +127,8 @@
             </Transition>
           </div>
 
-          <div class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden 
+          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
+          class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden 
                       cursor-default rounded-xl transition-colors duration-200">
             <div class="flex flex-row space-x-3 items-center">
               <img  :src="chainData?.imageBase64 && chainData?.imageType ? `data:${chainData.imageType};base64,${chainData.imageBase64}` : chainImage"  class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600">
@@ -138,7 +139,8 @@
             </div>
           </div>
 
-          <div class="flex flex-col items-start w-full justify-between overflow-hidden 
+          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
+          class="flex flex-col items-start w-full justify-between overflow-hidden 
                       cursor-default  transition-colors duration-200">
             <div class="flex items-center flex-row space-y-4 space-x-3 relative">
               <img 
@@ -158,7 +160,8 @@
             </div>
 
             <!-- Fee -->
-            <div class="flex items-center px-13 space-y-4 relative">
+            <div 
+             class="flex items-center px-13 space-y-4 relative">
               <div class="flex flex-col ">
                 <p class="text-xs text-[#9b9b9b]">Fee</p>
                 <p class="font-semibold text-sm">
@@ -180,7 +183,7 @@
             </div>
           </div>
 
-          <a 
+          <a v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
             class="flex flex-row items-center w-full justify-between overflow-hidden 
                   cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
                   href="https://mempool.space/tx/{{ transaction.txHash }}"
