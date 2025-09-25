@@ -1,7 +1,5 @@
 <template>
   <div class="flex flex-col w-full mt-4">
-    <BackButton />
-
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col items-center justify-center">
       <Spinner />
