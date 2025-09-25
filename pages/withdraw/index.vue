@@ -3,11 +3,16 @@
     <!-- Search Bar -->
 
     <section class="flex flex-col items-center w-full mb-2">
-      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b] pb-4">WITHDRAW CRYPTOCURRENCY</h2>
+      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b] pb-4">
+        WITHDRAW CRYPTOCURRENCY
+      </h2>
       <div
         class="flex items-center border-2 w-full bg-transparent rounded-[0.7rem] border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600"
       >
-        <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#9b9b9b]" />
+        <UIcon
+          name="iconamoon:search-fill"
+          class="mx-4 text-[1.5rem] text-[#9b9b9b]"
+        />
         <input
           v-model="search"
           type="text"
@@ -18,7 +23,10 @@
         />
       </div>
     </section>
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full"
+    >
       <Spinner />
       <span class="text-[#9b9b9b]">Loading details...</span>
     </div>
@@ -31,17 +39,27 @@
         class="flex items-center gap-3 rounded-lg cursor-pointer transition-colors"
         @click="selectToken(token)"
       >
-        <img :src="token.imageDataUrl" alt="token" class="w-10 h-10 rounded-full" />
+        <img
+          :src="token.imageDataUrl"
+          alt="token"
+          class="w-10 h-10 rounded-full"
+        />
 
-        <div class="flex flex-1 justify-between items-center border-b hover:border-blue-600 duration-200 transition-colors active:border-blue-800 border-[#2c2c2c] py-3 group">
+        <div
+          class="flex flex-1 justify-between items-center border-b hover:border-blue-600 duration-200 transition-colors active:border-blue-800 border-[#2c2c2c] py-3 group"
+        >
           <div>
             <p class="font-semibold">{{ token.symbol }}</p>
             <p class="text-[#9b9b9b] text-sm">{{ token.name }}</p>
           </div>
           <div class="flex flex-col items-end rounded-full px-2">
-            <p class="font-semibold">{{ balances?.[token.symbol] || 0 }} {{ token.symbol }}</p>
+            <p class="font-semibold">
+              {{ balances?.[token.symbol] || 0 }} {{ token.symbol }}
+            </p>
             <p class="text-[#9b9b9b] text-sm">
-              ${{ formatTwoDigits((balances?.[token.symbol] || 0) * token.price) }}
+              ${{
+                formatTwoDigits((balances?.[token.symbol] || 0) * token.price)
+              }}
             </p>
           </div>
         </div>
@@ -58,7 +76,7 @@ import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
 
 const router = useRouter()
 const search = ref('')
-const isFocused = ref(false);
+const isFocused = ref(false)
 const tokens = ref<Token[]>([])
 const balances = ref(null)
 const loading = ref(true)
@@ -116,7 +134,9 @@ const filteredAssets = computed(() => {
   if (search.value) {
     const query = search.value.toLowerCase()
     filtered = filtered.filter(
-      (t) => t.symbol.toLowerCase().includes(query) || t.name.toLowerCase().includes(query)
+      (t) =>
+        t.symbol.toLowerCase().includes(query) ||
+        t.name.toLowerCase().includes(query)
     )
   }
 

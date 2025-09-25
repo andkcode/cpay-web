@@ -11,19 +11,21 @@
     <!-- Transaction Details -->
     <div v-else-if="transaction" class="flex flex-col w-full">
       <!-- Icon / Type / Summary -->
-      <section class="flex flex-col space-y-4 items-center justify-center w-full">
+      <section
+        class="flex flex-col space-y-4 items-center justify-center w-full"
+      >
         <!-- Icon -->
-        <div 
-          v-if="tokenData?.imageBase64 && tokenData?.imageType" 
+        <div
+          v-if="tokenData?.imageBase64 && tokenData?.imageType"
           class="w-20 h-20 flex items-center justify-center rounded-full overflow-hidden shadow-lg"
         >
-          <img 
+          <img
             :src="`data:${tokenData.imageType};base64,${tokenData.imageBase64}`"
             :alt="transaction?.token"
             class="w-20 object-cover rounded-full"
           />
         </div>
-        <span 
+        <span
           v-else
           class="text-xl font-bold w-20 h-20 flex items-center justify-center text-white rounded-full bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
         >
@@ -36,140 +38,200 @@
           <h1 class="text-base font-normal text-white">
             {{ getTransactionTypeText }}
           </h1>
-          
+
           <!-- Amount -->
-          <div :class="getTransactionSign(transaction) === '-' ? 'text-white' : 'text-green-500'" class="flex flex-col items-center space-y-1">
+          <div
+            :class="
+              getTransactionSign(transaction) === '-'
+                ? 'text-white'
+                : 'text-green-500'
+            "
+            class="flex flex-col items-center space-y-1"
+          >
             <h2 class="text-2xl font-semibold tracking-wide">
-              <span class="font-semibold">{{ getTransactionSign(transaction) }}</span>{{ transaction.amount }} 
+              <span class="font-semibold">{{
+                getTransactionSign(transaction)
+              }}</span
+              >{{ transaction.amount }}
               <span class="">{{ transaction.token }}</span>
             </h2>
             <h3 class="text-sm text-[#9b9b9b]">
-               ${{ formatBalance(transaction.amount * tokenPrice) }}
+              ${{ formatBalance(transaction.amount * tokenPrice) }}
             </h3>
           </div>
         </div>
 
-        <section class="flex flex-col items-center justify-center w-full space-y-4">
-
+        <section
+          class="flex flex-col items-center justify-center w-full space-y-4"
+        >
           <!-- Transaction ID Row -->
-          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
-            class="flex flex-row items-center w-full justify-between overflow-hidden 
-                  cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
+          <div
+            v-if="
+              transaction.type === 'deposit' ||
+              transaction.type === 'withdrawal'
+            "
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
             @click="copyToClipboard"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800
-                      text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="heroicons:hashtag-16-solid" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center">
                 <span class="text-xs text-[#9b9b9b]">Status and ID</span>
                 <h3 class="text-sm text-white font-bold space-y-0.5">
-                  {{ transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1) }}
-                  ⚬ <span class="text-blue-600 font-bold">#{{ transaction.id }}</span>
+                  {{
+                    transaction.status.charAt(0).toUpperCase() +
+                    transaction.status.slice(1)
+                  }}
+                  ⚬
+                  <span class="text-blue-600 font-bold"
+                    >#{{ transaction.id }}</span
+                  >
                 </h3>
               </div>
             </div>
             <Transition name="fade-scale" mode="out-in">
-              <UIcon 
-                :key="copyId" 
-                :name="copyId ? 'fluent-mdl2:accept-medium' : 'mi:copy'" 
-                class="w-5 h-5 duration-200 text-blue-600 transition-transform" 
+              <UIcon
+                :key="copyId"
+                :name="copyId ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
+                class="w-5 h-5 duration-200 text-blue-600 transition-transform"
               />
             </Transition>
           </div>
 
           <!-- Date Row -->
-          <div class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden 
-                      cursor-default rounded-xl transition-colors duration-200">
+          <div
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+          >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800
-                      text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
               >
                 <UIcon name="lets-icons:date-today" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start space-y-0.5 justify-center">
                 <span class="text-xs text-[#9b9b9b]">Date</span>
-                <h3 class="text-sm text-white font-semibold">{{ formatDate(transaction.date) }}</h3>
+                <h3 class="text-sm text-white font-semibold">
+                  {{ formatDate(transaction.date) }}
+                </h3>
               </div>
             </div>
           </div>
 
           <!-- Address Row -->
-          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
-            class="flex flex-row items-center w-full justify-between overflow-hidden 
-                  cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
+          <div
+            v-if="
+              transaction.type === 'deposit' ||
+              transaction.type === 'withdrawal'
+            "
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
             @click="copyToClipboardAddress"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800
-                      text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="ic:round-call-made" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
                 <span class="text-xs text-[#9b9b9b]">To</span>
                 <h3 class="text-sm text-white">
-                  <span class="text-blue-600 font-semibold">{{ formatTxHash(transaction.address) }}</span>
+                  <span class="text-blue-600 font-semibold">{{
+                    formatTxHash(transaction.address)
+                  }}</span>
                 </h3>
               </div>
             </div>
             <Transition name="fade-scale" mode="out-in">
-              <UIcon 
-                :key="copyAddress" 
-                :name="copyAddress ? 'fluent-mdl2:accept-medium' : 'mi:copy'" 
-                class="w-5 h-5 duration-200 text-blue-600 transition-transform" 
+              <UIcon
+                :key="copyAddress"
+                :name="copyAddress ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
+                class="w-5 h-5 duration-200 text-blue-600 transition-transform"
               />
             </Transition>
           </div>
 
-          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
-          class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden 
-                      cursor-default rounded-xl transition-colors duration-200">
+          <div
+            v-if="
+              transaction.type === 'deposit' ||
+              transaction.type === 'withdrawal'
+            "
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+          >
             <div class="flex flex-row space-x-3 items-center">
-              <img  :src="chainData?.imageBase64 && chainData?.imageType ? `data:${chainData.imageType};base64,${chainData.imageBase64}` : chainImage"  class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600">
+              <img
+                :src="
+                  chainData?.imageBase64 && chainData?.imageType
+                    ? `data:${chainData.imageType};base64,${chainData.imageBase64}`
+                    : chainImage
+                "
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+              />
               <div class="flex flex-col space-y-0.5 items-start justify-center">
                 <span class="text-xs text-[#9b9b9b]">Network</span>
-                <h3 class="text-sm text-white font-semibold">{{ chainFullName }}</h3>
+                <h3 class="text-sm text-white font-semibold">
+                  {{ chainFullName }}
+                </h3>
               </div>
             </div>
           </div>
 
-          <div v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
-          class="flex flex-col items-start w-full justify-between overflow-hidden 
-                      cursor-default  transition-colors duration-200">
-            <div class="flex items-center flex-row space-y-4 space-x-3 relative">
-              <img 
-                :src="tokenData?.imageBase64 && tokenData?.imageType ? `data:${tokenData.imageType};base64,${tokenData.imageBase64}` : tokenImage" 
-                alt="token" 
+          <div
+            v-if="
+              transaction.type === 'deposit' ||
+              transaction.type === 'withdrawal'
+            "
+            class="flex flex-col items-start w-full justify-between overflow-hidden cursor-default transition-colors duration-200"
+          >
+            <div
+              class="flex items-center flex-row space-y-4 space-x-3 relative"
+            >
+              <img
+                :src="
+                  tokenData?.imageBase64 && tokenData?.imageType
+                    ? `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
+                    : tokenImage
+                "
+                alt="token"
                 class="w-10 h-10 rounded-full"
               />
               <div class="flex flex-col space-y-0.5">
                 <p class="text-xs text-[#9b9b9b]">Total amount</p>
                 <p class="font-semibold text-sm">
-                  {{ formatBalance(transaction.amount) }} {{ transaction.token }} (${{ formatBalance(transaction.amount * tokenPrice) }})
+                  {{ formatBalance(transaction.amount) }}
+                  {{ transaction.token }} (${{
+                    formatBalance(transaction.amount * tokenPrice)
+                  }})
                 </p>
               </div>
               <!-- connecting lines -->
-              <div class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"></div>
-              <div class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"></div>
+              <div
+                class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"
+              ></div>
+              <div
+                class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"
+              ></div>
             </div>
 
             <!-- Fee -->
-            <div 
-             class="flex items-center px-13 space-y-4 relative">
-              <div class="flex flex-col ">
+            <div class="flex items-center px-13 space-y-4 relative">
+              <div class="flex flex-col">
                 <p class="text-xs text-[#9b9b9b]">Fee</p>
                 <p class="font-semibold text-sm">
-                  {{ withdrawalFee  }} {{ transaction.token }} (${{ formatBalance(tokenPrice) }})
+                  {{ withdrawalFee }} {{ transaction.token }} (${{
+                    formatBalance(tokenPrice)
+                  }})
                 </p>
               </div>
-              <div class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"></div>
-              <div class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"></div>
+              <div
+                class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"
+              ></div>
+              <div
+                class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"
+              ></div>
             </div>
 
             <!-- Sending Amount -->
@@ -177,33 +239,44 @@
               <div class="flex flex-col">
                 <p class="text-xs text-[#9b9b9b]">You Sent</p>
                 <p class="font-semibold text-sm">
-                  {{ formatBalance(transaction.amount - withdrawalFee) }} {{ transaction.token }} (${{ formatBalance(transaction.amount - withdrawalFee * tokenPrice) }})
+                  {{ formatBalance(transaction.amount - withdrawalFee) }}
+                  {{ transaction.token }} (${{
+                    formatBalance(
+                      transaction.amount - withdrawalFee * tokenPrice
+                    )
+                  }})
                 </p>
               </div>
             </div>
           </div>
 
-          <a v-if="transaction.type === 'deposit' || transaction.type === 'withdrawal'"
-            class="flex flex-row items-center w-full justify-between overflow-hidden 
-                  cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
-                  href="https://mempool.space/tx/{{ transaction.txHash }}"
+          <a
+            v-if="
+              transaction.type === 'deposit' ||
+              transaction.type === 'withdrawal'
+            "
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
+            href="https://mempool.space/tx/{{ transaction.txHash }}"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800
-                      text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="mynaui:bitcoin" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
                 <span class="text-xs text-[#9b9b9b]">Transaction</span>
                 <h3 class="text-sm text-white">
-                  <span class="text-blue-600 font-semibold flex flex-row">{{ formatTxHash(transaction.txHash) }} <UIcon name="mi:arrow-right-up" class="w-4 h-4 flex self-center justify-self-center"/></span>
+                  <span class="text-blue-600 font-semibold flex flex-row"
+                    >{{ formatTxHash(transaction.txHash) }}
+                    <UIcon
+                      name="mi:arrow-right-up"
+                      class="w-4 h-4 flex self-center justify-self-center"
+                  /></span>
                 </h3>
               </div>
             </div>
           </a>
-
         </section>
       </section>
     </div>
@@ -234,7 +307,7 @@ interface TransactionUI {
   txHash?: string
 }
 
-  declare global {
+declare global {
   interface Window {
     Telegram: any
   }
@@ -250,7 +323,9 @@ const chainFullName = ref('')
 const copyId = ref(false)
 const copyAddress = ref(false)
 const error = ref<string | null>(null)
-const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null')) // Replace 'any' with your Telegram user type
+const telegramUser = ref<any>(
+  JSON.parse(localStorage.getItem('telegramUser') || 'null')
+) // Replace 'any' with your Telegram user type
 
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 const { getInvoiceById } = useInvoiceApi()
@@ -262,15 +337,15 @@ const chainData = ref<any>(null)
 const chains = ref<any[]>([])
 
 const formatBalance = (value: number, maxDecimals = 8): string => {
-  if (!value) return '0';
-  
+  if (!value) return '0'
+
   // Round to maxDecimals without trailing zeros
-  const rounded = value.toFixed(maxDecimals).replace(/\.?0+$/, '');
-  
+  const rounded = value.toFixed(maxDecimals).replace(/\.?0+$/, '')
+
   // Add thousand separators
-  const [integer, decimal] = rounded.split('.');
-  const formattedInteger = Number(integer).toLocaleString('en-US');
-  return decimal ? `${formattedInteger}.${decimal}` : formattedInteger;
+  const [integer, decimal] = rounded.split('.')
+  const formattedInteger = Number(integer).toLocaleString('en-US')
+  return decimal ? `${formattedInteger}.${decimal}` : formattedInteger
 }
 
 const copyToClipboard = async () => {
@@ -296,21 +371,23 @@ const copyToClipboardAddress = async () => {
     alert('Failed to copy address')
   }
 }
-const formatTxHash = (hash?: string) => hash ? `${hash.slice(0,6)}...${hash.slice(-4)}` : ''
+const formatTxHash = (hash?: string) =>
+  hash ? `${hash.slice(0, 6)}...${hash.slice(-4)}` : ''
 
-onMounted(async () =>{
-    if (window.Telegram?.WebApp) {
+onMounted(async () => {
+  if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
 
-    WebApp.ready()           // mark WebApp as ready
-    WebApp.expand()          // optional: expand to full height
+    WebApp.ready() // mark WebApp as ready
+    WebApp.expand() // optional: expand to full height
 
     // Show the back button in the Telegram header
     WebApp.BackButton.show()
 
     // Handle the back button click
-    WebApp.BackButton.onClick(() => { // or whatever token you want to use
-      router.push("/history")
+    WebApp.BackButton.onClick(() => {
+      // or whatever token you want to use
+      router.push('/history')
     })
   }
 })
@@ -333,34 +410,34 @@ function getTransactionSign(tx: any) {
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
   const now = new Date()
-  
+
   // Check if today
   if (d.toDateString() === now.toDateString()) {
-    return `Today at ${d.toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
+    return `Today at ${d.toLocaleTimeString('en-US', {
+      hour: '2-digit',
       minute: '2-digit',
-      hour12: false 
+      hour12: false,
     })}`
   }
-  
+
   // Check if yesterday
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
   if (d.toDateString() === yesterday.toDateString()) {
-    return `Yesterday at ${d.toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
+    return `Yesterday at ${d.toLocaleTimeString('en-US', {
+      hour: '2-digit',
       minute: '2-digit',
-      hour12: false 
+      hour12: false,
     })}`
   }
-  
+
   // Otherwise show date
   return d.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false
+    hour12: false,
   })
 }
 
@@ -370,23 +447,25 @@ const isCreator = computed(() => {
   console.log('Creator ID:', transaction.value?.creatorTelegramId)
   console.log('Activator ID:', transaction.value?.activatedByTelegramId)
   console.log('Activator Username:', transaction.value?.activatedByUsername)
-  
+
   if (!transaction.value || !telegramUser.value) return false
-  
-  return ['invoice', 'check'].includes(transaction.value.type) && 
+
+  return (
+    ['invoice', 'check'].includes(transaction.value.type) &&
     transaction.value.creatorTelegramId === telegramUser.value.id
+  )
 })
 
 const getTransactionTypeText = computed(() => {
   if (!transaction.value) return ''
-  
+
   const typeMap = {
-    'deposit': 'Deposited funds',
-    'withdrawal': 'Made a withdrawal',
-    'invoice': isCreator.value ? 'Requested an invoice' : 'Paid an invoice',
-    'check': isCreator.value ? 'Created a check' : 'Activated a check'
+    deposit: 'Deposited funds',
+    withdrawal: 'Made a withdrawal',
+    invoice: isCreator.value ? 'Requested an invoice' : 'Paid an invoice',
+    check: isCreator.value ? 'Created a check' : 'Activated a check',
   }
-  
+
   return typeMap[transaction.value.type] || 'Unknown'
 })
 
@@ -418,7 +497,7 @@ async function fetchTransaction() {
             status: (res.data.status || 'unknown').toLowerCase(),
             address: res.data.depositAddress || '',
             type: 'deposit',
-            txHash: res.data.txHash
+            txHash: res.data.txHash,
           }
         }
         break
@@ -436,7 +515,7 @@ async function fetchTransaction() {
             status: (res.data.status || 'unknown').toLowerCase(),
             address: res.data.destinationAddress || '',
             type: 'withdrawal',
-            txHash: res.data.txHash
+            txHash: res.data.txHash,
           }
         }
         break
@@ -456,7 +535,7 @@ async function fetchTransaction() {
             creatorTelegramId: res.data.creatorTelegramId,
             activatedByTelegramId: res.data.activatedByTelegramId,
             activatedByUsername: res.data.activatedByUsername,
-            type: 'invoice'
+            type: 'invoice',
           }
         }
         break
@@ -476,7 +555,7 @@ async function fetchTransaction() {
             creatorTelegramId: res.data.creatorTelegramId,
             activatedByTelegramId: res.data.activatedByTelegramId,
             activatedByUsername: res.data.activatedByUsername,
-            type: 'check'
+            type: 'check',
           }
         }
         break
@@ -489,7 +568,6 @@ async function fetchTransaction() {
       await fetchTokenData()
       await fetchChainData()
     }
-
   } catch (err: any) {
     console.error('Error fetching transaction:', err)
     error.value = err.message || 'Failed to fetch transaction'
@@ -500,18 +578,18 @@ async function fetchTransaction() {
 
 const fetchTokenData = async () => {
   if (!transaction.value?.token) return
-  
+
   try {
     console.log('Fetching token data for:', transaction.value.token)
-    
+
     // Fetch all tokens if not already fetched
     if (tokens.value.length === 0) {
       tokens.value = await getAllTokens()
     }
 
     // Find matching token by symbol
-    const matchingToken = tokens.value.find(t => 
-      t.symbol.toLowerCase() === transaction.value?.token.toLowerCase()
+    const matchingToken = tokens.value.find(
+      (t) => t.symbol.toLowerCase() === transaction.value?.token.toLowerCase()
     )
 
     if (matchingToken) {
@@ -526,7 +604,6 @@ const fetchTokenData = async () => {
   }
 }
 
-
 const fetchChainData = async () => {
   if (!transaction.value?.chain) return
 
@@ -538,9 +615,10 @@ const fetchChainData = async () => {
       chains.value = await getChainsForToken(transaction.value.token)
     }
 
-    const matchingChain = chains.value.find(c =>
-      c.name?.toLowerCase() === transaction.value?.chain.toLowerCase() ||
-      c.symbol?.toLowerCase() === transaction.value?.chain.toLowerCase()
+    const matchingChain = chains.value.find(
+      (c) =>
+        c.name?.toLowerCase() === transaction.value?.chain.toLowerCase() ||
+        c.symbol?.toLowerCase() === transaction.value?.chain.toLowerCase()
     )
 
     if (matchingChain) {

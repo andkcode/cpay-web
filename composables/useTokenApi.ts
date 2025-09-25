@@ -55,7 +55,10 @@ export function useTokenApi() {
       const token = getToken()
       if (!token) throw new Error('JWT token not available')
 
-      const res = await $fetch<{ data: Token[] }>(`${config.public.apiBase}/tokens`, {})
+      const res = await $fetch<{ data: Token[] }>(
+        `${config.public.apiBase}/tokens`,
+        {}
+      )
 
       return res.data || []
     } catch (err) {
@@ -67,11 +70,11 @@ export function useTokenApi() {
     try {
       const response = await $fetch<ChainResponse>(
         `${config.public.apiBase}/tokens/${symbol}/chains`,
-        { 
+        {
           method: 'GET',
           headers: {
-            'Accept': 'application/json'
-          }
+            Accept: 'application/json',
+          },
         }
       )
       return response.data || []
@@ -91,11 +94,10 @@ export function useTokenApi() {
         {
           method: 'GET',
           headers: {
-            'Accept': 'application/json'
-          }
+            Accept: 'application/json',
+          },
         }
       )
-      
 
       return response.data || null
     } catch (error) {
@@ -106,4 +108,3 @@ export function useTokenApi() {
 
   return { getAllTokens, getChainsForToken, getTokenById }
 }
-

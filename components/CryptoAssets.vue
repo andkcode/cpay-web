@@ -1,7 +1,11 @@
 <template>
   <section class="w-full">
     <div class="flex flex-row justify-between items-center">
-      <h2 class="text-base font-semibold text-center justify-center items-center text-[#9b9b9b]">ASSETS</h2>
+      <h2
+        class="text-base font-semibold text-center justify-center items-center text-[#9b9b9b]"
+      >
+        ASSETS
+      </h2>
       <BalanceButton
         :show="showSmallBalances"
         @toggle="showSmallBalances = !showSmallBalances"
@@ -9,7 +13,10 @@
     </div>
 
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full my-6">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full my-6"
+    >
       <Spinner />
       <span class="text-gray-400">Loading assets...</span>
     </div>
@@ -23,34 +30,48 @@
         class="flex items-center cursor-pointer hover:bg-[#1a1a1a]"
       >
         <!-- Left: Icon -->
-        <img :src="asset.icon" :alt="asset.symbol" class="w-10 h-10 mr-3 rounded-full"/>
+        <img
+          :src="asset.icon"
+          :alt="asset.symbol"
+          class="w-10 h-10 mr-3 rounded-full"
+        />
 
         <!-- Right -->
-        <div class="flex flex-1 items-center justify-between border-b border-[#282828] py-3">
+        <div
+          class="flex flex-1 items-center justify-between border-b border-[#282828] py-3"
+        >
           <div>
             <p class="font-semibold text-base">{{ asset.name }}</p>
             <div class="flex flex-row items-center gap-1">
-              <span class="text-sm text-[#9b9b9b]">${{ formatPrice(asset.price) }}</span>
-              <span 
-              :class="{
-                'text-green-500': Number(asset.changePrice.toFixed(2)) > 0.00,
-                'text-red-500': Number(asset.changePrice.toFixed(2)) < 0.00,
-                'text-gray-400': Number(formatTwoDigits(asset.changePrice.toFixed(2))) === 0.00
-              }"
-              class="text-sm"
-            >
-              {{ formatChangePrice(asset.changePrice) }}%
-            </span>
+              <span class="text-sm text-[#9b9b9b]"
+                >${{ formatPrice(asset.price) }}</span
+              >
+              <span
+                :class="{
+                  'text-green-500': Number(asset.changePrice.toFixed(2)) > 0.0,
+                  'text-red-500': Number(asset.changePrice.toFixed(2)) < 0.0,
+                  'text-gray-400':
+                    Number(formatTwoDigits(asset.changePrice.toFixed(2))) ===
+                    0.0,
+                }"
+                class="text-sm"
+              >
+                {{ formatChangePrice(asset.changePrice) }}%
+              </span>
             </div>
           </div>
 
           <div class="text-right">
             <p class="font-semibold text-base">
               {{ showBalance ? formatBalance(asset.available) : hidedBalance }}
-              {{ showBalance ? asset.symbol : "" }}
+              {{ showBalance ? asset.symbol : '' }}
             </p>
             <p class="text-sm text-[#9b9b9b]">
-              {{ showBalance ? "$" + formatAmount(asset.available * asset.price) : hidedBalance }}
+              {{
+                showBalance
+                  ? '$' + formatAmount(asset.available * asset.price)
+                  : hidedBalance
+              }}
             </p>
           </div>
         </div>
@@ -64,8 +85,8 @@ import { ref, computed, defineProps, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
-import { useTokenApi } from "../composables/useTokenApi"
-import { useBalanceApi } from "~/composables/useBalanceApi"
+import { useTokenApi } from '../composables/useTokenApi'
+import { useBalanceApi } from '~/composables/useBalanceApi'
 
 // Add interface for Token type
 
@@ -79,7 +100,7 @@ const { getBalances } = useBalanceApi()
 const tokens = ref(null)
 
 const showSmallBalances = ref(false)
-const hidedBalance = "•••"
+const hidedBalance = '•••'
 const balances = ref<{ [key: string]: number }>({})
 const loading = ref(true)
 const router = useRouter()
@@ -102,45 +123,43 @@ function formatAmount(value: number) {
 }
 
 const formatChangePrice = (price: number) => {
-  const rounded = Number(price.toFixed(2));
+  const rounded = Number(price.toFixed(2))
 
-  if (rounded > 0) return "+" + rounded.toFixed(2);
-  if (rounded < 0) return rounded.toFixed(2); // preserves minus
-  return "0.00";
-};
-
-function formatPrice(value: number) {
-  const str = value.toString();
-  const [integer, decimal] = str.split(".");
-
-  const formattedInteger = Number(integer).toLocaleString("en-US");
-
-  if (!decimal || Number(decimal) === 0) return formattedInteger; 
-  if (decimal.length === 1) return formattedInteger + "." + decimal; 
-  return formattedInteger + "." + decimal.slice(0, 2); 
+  if (rounded > 0) return '+' + rounded.toFixed(2)
+  if (rounded < 0) return rounded.toFixed(2) // preserves minus
+  return '0.00'
 }
 
+function formatPrice(value: number) {
+  const str = value.toString()
+  const [integer, decimal] = str.split('.')
+
+  const formattedInteger = Number(integer).toLocaleString('en-US')
+
+  if (!decimal || Number(decimal) === 0) return formattedInteger
+  if (decimal.length === 1) return formattedInteger + '.' + decimal
+  return formattedInteger + '.' + decimal.slice(0, 2)
+}
 
 const formatTwoDigits = (num: number) => {
   return num.toLocaleString('en-US', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+    maximumFractionDigits: 2,
+  })
 }
 
 function formatBalance(value: number, maxDecimals = 8): string {
-  const [integer, decimal] = value.toString().split(".");
-  const formattedInteger = Number(integer).toLocaleString("en-US");
+  const [integer, decimal] = value.toString().split('.')
+  const formattedInteger = Number(integer).toLocaleString('en-US')
 
-  if (!decimal || Number(decimal) === 0) return formattedInteger;
-  return formattedInteger + "." + decimal.slice(0, maxDecimals);
+  if (!decimal || Number(decimal) === 0) return formattedInteger
+  return formattedInteger + '.' + decimal.slice(0, maxDecimals)
 }
-
 
 // Apply small-balance filter
 const filteredAssets = computed(() => {
   if (!tokens.value) return []
-  
+
   // Create a Map to store unique tokens by symbol
   const uniqueTokens = tokens.value.reduce((acc, token) => {
     if (!acc.has(token.symbol)) {
@@ -149,7 +168,7 @@ const filteredAssets = computed(() => {
         available: balances.value[token.symbol] || 0,
         price: token.price || 0,
         icon: token.imageDataUrl || '',
-        changePrice: token.changePrice || 0
+        changePrice: token.changePrice || 0,
       })
     }
     return acc
@@ -159,20 +178,20 @@ const filteredAssets = computed(() => {
   let filtered = Array.from(uniqueTokens.values())
 
   if (showSmallBalances.value) {
-    filtered = filtered.filter(token => {
+    filtered = filtered.filter((token) => {
       const valueInUsd = token.available * token.price
       return valueInUsd >= 1
     })
   }
 
-  filtered.sort((a, b) => (b.available * b.price) - (a.available * a.price))
+  filtered.sort((a, b) => b.available * b.price - a.available * a.price)
 
   return filtered
 })
 
 const handleTokenClick = (token: Token) => {
   router.push({
-      path: '/asset/'+token.id,
-    })
+    path: '/asset/' + token.id,
+  })
 }
 </script>

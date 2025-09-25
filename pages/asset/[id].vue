@@ -1,30 +1,42 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full"
+    >
       <Spinner />
       <span class="text-gray-400">Loading asset details...</span>
     </div>
 
     <template v-else-if="token">
       <!-- Token Icon & Balance -->
-      <section class="flex flex-col items-center space-y-3 justify-center w-full">
+      <section
+        class="flex flex-col items-center space-y-3 justify-center w-full"
+      >
         <!-- Token Icon -->
-        <div class="w-20 h-20 rounded-full bg-white flex self-center justify-self-center overflow-hidden">
-          <img 
-            :src="token.imageDataUrl" 
+        <div
+          class="w-20 h-20 rounded-full bg-white flex self-center justify-self-center overflow-hidden"
+        >
+          <img
+            :src="token.imageDataUrl"
             :alt="token.symbol"
             class="w-20 h-20"
           />
         </div>
 
         <!-- Balance -->
-        <div class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full">
-          
+        <div
+          class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full"
+        >
           <h1>You {{ token.name }} balance</h1>
           <!-- USD Balance -->
-          <h1 class="text-3xl font-bold text-white relative ">
-            {{ showBalance ? '$' + formatAmount(balance * (token.price || 0)) : hidedBalance }} 
+          <h1 class="text-3xl font-bold text-white relative">
+            {{
+              showBalance
+                ? '$' + formatAmount(balance * (token.price || 0))
+                : hidedBalance
+            }}
           </h1>
 
           <!-- Eye Button absolute, centered vertically & horizontally relative to h1 -->
@@ -37,31 +49,41 @@
 
           <!-- Token Balance -->
           <h2 class="text-[#9b9b9b] relative z-10">
-            {{ showBalance ? '$' + formatBalance(balance) + ' ' + token.symbol : hidedBalance}}
+            {{
+              showBalance
+                ? '$' + formatBalance(balance) + ' ' + token.symbol
+                : hidedBalance
+            }}
           </h2>
         </div>
       </section>
 
       <!-- Action Buttons -->
-      <section class="flex justify-center items-center w-full mt-4 mb-4 space-x-8">
-        <button class="cursor-pointer flex flex-col items-center justify-center">
-            <UButton
+      <section
+        class="flex justify-center items-center w-full mt-4 mb-4 space-x-8"
+      >
+        <button
+          class="cursor-pointer flex flex-col items-center justify-center"
+        >
+          <UButton
             @click="handleDepositClick"
-              icon="ic:round-call-received"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
-            />
-            <p class="mt-1 text-white font-semibold text-sm">Deposit</p>
-          </button>
+            icon="ic:round-call-received"
+            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
+          />
+          <p class="mt-1 text-white font-semibold text-sm">Deposit</p>
+        </button>
 
-          <!-- Withdraw -->
-          <button class="cursor-pointer flex flex-col items-center justify-center">
-            <UButton
-              icon="ic:round-call-made"
-              @click="handleDepositWIthdraw"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
-            />
-            <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
-          </button>
+        <!-- Withdraw -->
+        <button
+          class="cursor-pointer flex flex-col items-center justify-center"
+        >
+          <UButton
+            icon="ic:round-call-made"
+            @click="handleDepositWIthdraw"
+            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
+          />
+          <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
+        </button>
       </section>
 
       <!-- Transaction History -->
@@ -104,12 +126,14 @@ interface TransactionUI {
 const route = useRoute()
 const router = useRouter()
 const showBalance = ref(true)
-const hidedBalance = "•••"
+const hidedBalance = '•••'
 const loading = ref(true)
 const token = ref<Token | null>(null)
 const balance = ref(0)
 const transactions = ref([])
-const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null')) // Replace 'any' with your Telegram user type
+const telegramUser = ref<any>(
+  JSON.parse(localStorage.getItem('telegramUser') || 'null')
+) // Replace 'any' with your Telegram user type
 
 const userId = telegramUser.value?.id || 0
 
@@ -130,14 +154,16 @@ const transactionGroups = computed(() => groupByDate(transactions.value))
 const handleDepositClick = () => {
   router.push({
     path: '/deposit/chain',
-    query: { token: token.value?.symbol || '' }
-})}
+    query: { token: token.value?.symbol || '' },
+  })
+}
 
 const handleDepositWIthdraw = () => {
   router.push({
     path: '/withdraw/chain',
-    query: { token: token.value?.symbol || '' }
-})}
+    query: { token: token.value?.symbol || '' },
+  })
+}
 
 async function fetchTokenTransactions(tokenId: number) {
   try {
@@ -145,7 +171,7 @@ async function fetchTokenTransactions(tokenId: number) {
       getUserDeposits(),
       getUserWithdrawals(),
       getUserInvoices(),
-      getUserChecks()
+      getUserChecks(),
     ])
 
     const token = await getTokenById(tokenId)
@@ -158,21 +184,25 @@ async function fetchTokenTransactions(tokenId: number) {
       tokenId: tx.tokenId,
       date: tx.createdAt,
       status: (tx.status || 'unknown').toLowerCase(),
-      address: tx.depositAddress || tx.destinationAddress || tx.activatedByUsername || '',
+      address:
+        tx.depositAddress ||
+        tx.destinationAddress ||
+        tx.activatedByUsername ||
+        '',
       type,
       creatorTelegramId: tx.creatorTelegramId,
-      activatedByTelegramId: tx.activatedByTelegramId
+      activatedByTelegramId: tx.activatedByTelegramId,
     })
 
     // Combine and filter transactions for this token
     const allTransactions = [
-      ...deposits.data.map(tx => mapTransaction(tx, 'deposit')),
-      ...withdrawals.data.map(tx => mapTransaction(tx, 'withdrawal')),
-      ...invoices.data.map(tx => mapTransaction(tx, 'invoice')),
-      ...checks.data.map(tx => mapTransaction(tx, 'check'))
+      ...deposits.data.map((tx) => mapTransaction(tx, 'deposit')),
+      ...withdrawals.data.map((tx) => mapTransaction(tx, 'withdrawal')),
+      ...invoices.data.map((tx) => mapTransaction(tx, 'invoice')),
+      ...checks.data.map((tx) => mapTransaction(tx, 'check')),
     ]
-    .filter(tx => tx.token === token?.symbol)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .filter((tx) => tx.token === token?.symbol)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
     return allTransactions
   } catch (error) {
@@ -190,7 +220,7 @@ onMounted(async () => {
     WebApp.BackButton.onClick(() => router.push('/'))
   }
 
-  const tokenId = Number(route.params.id)  // Change from symbol to id
+  const tokenId = Number(route.params.id) // Change from symbol to id
   if (!tokenId || isNaN(tokenId)) {
     router.push('/')
     return
@@ -200,7 +230,7 @@ onMounted(async () => {
     loading.value = true
     const [tokenData, balanceData] = await Promise.all([
       getTokenById(tokenId),
-      getBalances()
+      getBalances(),
     ])
 
     if (!tokenData) {
@@ -209,7 +239,7 @@ onMounted(async () => {
 
     token.value = tokenData
     balance.value = balanceData.data?.available[tokenData.symbol] || 0
-    
+
     transactions.value = await fetchTokenTransactions(tokenId)
     console.log('Fetched transactions:', transactions.value)
   } catch (error) {
@@ -224,11 +254,10 @@ function formatAmount(value: number) {
 }
 
 function formatBalance(value: number, maxDecimals = 8): string {
-  const [integer, decimal] = value.toString().split(".");
-  const formattedInteger = Number(integer).toLocaleString("en-US");
+  const [integer, decimal] = value.toString().split('.')
+  const formattedInteger = Number(integer).toLocaleString('en-US')
 
-  if (!decimal || Number(decimal) === 0) return formattedInteger;
-  return formattedInteger + "." + decimal.slice(0, maxDecimals);
+  if (!decimal || Number(decimal) === 0) return formattedInteger
+  return formattedInteger + '.' + decimal.slice(0, maxDecimals)
 }
-
 </script>

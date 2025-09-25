@@ -1,14 +1,19 @@
 <template>
   <div class="flex flex-col justify-center items-center">
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full my-6">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full my-6"
+    >
       <Spinner />
       <span class="text-gray-400">Loading balance...</span>
     </div>
 
     <template v-else>
       <!-- Top balance -->
-      <section class="flex flex-col items-center justify-items-center w-full mt-6">
+      <section
+        class="flex flex-col items-center justify-items-center w-full mt-6"
+      >
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
@@ -27,10 +32,14 @@
       </section>
 
       <!-- Actions -->
-      <section class="flex flex-col items-center justify-center w-full mt-8 mb-12">
+      <section
+        class="flex flex-col items-center justify-center w-full mt-8 mb-12"
+      >
         <div class="flex flex-row items-center justify-center space-x-8">
           <!-- Deposit -->
-          <button class="cursor-pointer flex flex-col items-center justify-center">
+          <button
+            class="cursor-pointer flex flex-col items-center justify-center"
+          >
             <UButton
               to="/deposit"
               icon="ic:round-call-received"
@@ -40,7 +49,9 @@
           </button>
 
           <!-- Withdraw -->
-          <button class="cursor-pointer flex flex-col items-center justify-center">
+          <button
+            class="cursor-pointer flex flex-col items-center justify-center"
+          >
             <UButton
               icon="ic:round-call-made"
               to="/withdraw"
@@ -49,7 +60,9 @@
             <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
           </button>
 
-          <button class="cursor-pointer flex flex-col items-center justify-center">
+          <button
+            class="cursor-pointer flex flex-col items-center justify-center"
+          >
             <UButton
               icon="octicon:history-24"
               to="/history"
@@ -67,9 +80,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue"
-import { useBalanceApi } from "~/composables/useBalanceApi"
-import { useTokenApi } from "~/composables/useTokenApi"
+import { ref, computed, onMounted } from 'vue'
+import { useBalanceApi } from '~/composables/useBalanceApi'
+import { useTokenApi } from '~/composables/useTokenApi'
 import Spinner from '~/components/Spinner.vue'
 
 declare global {
@@ -81,7 +94,7 @@ declare global {
 // Add loading state
 const loading = ref(true)
 const showBalance = ref(true)
-const hidedBalance = "•••"
+const hidedBalance = '•••'
 
 const { getBalances } = useBalanceApi()
 const { getAllTokens } = useTokenApi()
@@ -94,20 +107,22 @@ const updateBackButton = () => {
   const WebApp = window.Telegram?.WebApp
   if (!WebApp) return
 
-  if (route.path === "/") {
+  if (route.path === '/') {
     WebApp.BackButton.hide()
   } else {
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-
       WebApp.close()
     })
   }
 }
 
-watch(() => route.path, () => {
-  updateBackButton()
-})
+watch(
+  () => route.path,
+  () => {
+    updateBackButton()
+  }
+)
 
 onMounted(async () => {
   const WebApp = window.Telegram?.WebApp
@@ -138,13 +153,13 @@ const totalBalanceUsd = computed(() => {
 
   // Deduplicate tokens by symbol
   const uniqueTokens = Array.from(
-    new Map(tokens.value.map(t => [t.symbol, t])).values()
+    new Map(tokens.value.map((t) => [t.symbol, t])).values()
   )
 
   return uniqueTokens.reduce((acc, token) => {
     const availableBalance = Number(balances.value.available[token.symbol] || 0)
     const price = Number(token.price || 0)
-    return acc + (availableBalance * price)
+    return acc + availableBalance * price
   }, 0)
 })
 

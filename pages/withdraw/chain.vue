@@ -2,17 +2,24 @@
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <!-- Header -->
     <section class="flex flex-col items-center w-full mb-2">
-      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">CHOOSE NETWORK</h2>
+      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">
+        CHOOSE NETWORK
+      </h2>
     </section>
 
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full"
+    >
       <Spinner />
       <span class="text-gray-400">Loading networks...</span>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
+    <div v-else-if="error" class="text-red-500 text-center py-4">
+      {{ error }}
+    </div>
 
     <!-- Chain List -->
     <section v-else class="flex flex-col w-full overflow-y-auto">
@@ -30,7 +37,9 @@
         />
 
         <!-- Chain Row -->
-        <div class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group">
+        <div
+          class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group"
+        >
           <div>
             <p class="font-semibold">{{ chain.fullName }}</p>
             <p class="text-gray-400 text-[0.8rem]">{{ chain.name }}</p>
@@ -120,7 +129,7 @@ onMounted(async () => {
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      router.back()  // Navigate to previous page in history
+      router.back() // Navigate to previous page in history
     })
   }
 })

@@ -1,41 +1,58 @@
 <template>
-  <section class="flex flex-col items-center justify-between w-full h-screen overflow-hidden fixed inset-0">
-    
+  <section
+    class="flex flex-col items-center justify-between w-full h-screen overflow-hidden fixed inset-0"
+  >
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full h-full">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full h-full"
+    >
       <Spinner />
       <span class="text-[#9b9b9b]">Loading withdrawal details...</span>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">{{ errorMessage }}</div>
+    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">
+      {{ errorMessage }}
+    </div>
 
     <!-- Success Content -->
-    <div v-else class="flex-1 flex flex-col items-center justify-center space-y-6">
-      
+    <div
+      v-else
+      class="flex-1 flex flex-col items-center justify-center space-y-6"
+    >
       <!-- Success Icon -->
-      <div class="w-17 h-17 border-green-600 border-4 rounded-full flex items-center justify-center animate-success"   @animationend="playSuccessSound">
+      <div
+        class="w-17 h-17 border-green-600 border-4 rounded-full flex items-center justify-center animate-success"
+        @animationend="playSuccessSound"
+      >
         <UIcon name="ph:check-bold" class="text-green-600 text-4xl" />
       </div>
-
-
 
       <!-- Withdrawal Info -->
       <div class="flex flex-col items-center jsutify-center mt-2">
         <div class="flex items-center space-x-2 mb-1">
           <img :src="tokenImage" alt="token" class="w-8 h-8 rounded-full" />
-          <span class="text-white text-3xl font-semibold">{{ formatAmount(Number(withdrawal?.amount)) }} {{ withdrawal?.token }}</span>
+          <span class="text-white text-3xl font-semibold"
+            >{{ formatAmount(Number(withdrawal?.amount)) }}
+            {{ withdrawal?.token }}</span
+          >
         </div>
 
         <div class="flex items-center justify-center mb-4">
-          <span class="text-[#9b9b9b] text-sm"> ${{ formatAmount(Number(withdrawal?.amount) * (tokenPrice)) }}</span>
+          <span class="text-[#9b9b9b] text-sm">
+            ${{ formatAmount(Number(withdrawal?.amount) * tokenPrice) }}</span
+          >
         </div>
 
         <p class="text-center text-sm text-white max-w-[18rem]">
-          Coins via {{ withdrawal?.chain }} will be sent to 
-          <span class="text-blue-500 break-all">{{ formatTxHash(withdrawal?.destinationAddress) }}</span> shortly.
+          Coins via {{ withdrawal?.chain }} will be sent to
+          <span class="text-blue-500 break-all">{{
+            formatTxHash(withdrawal?.destinationAddress)
+          }}</span>
+          shortly.
         </p>
-<!-- 
+        <!-- 
         <div class="flex justify-between w-full max-w-md text-sm">
           <span class="text-[#9b9b9b]">Transaction</span>
           <a 
@@ -95,13 +112,15 @@ function formatAmount(value: number) {
   return Number(value.toFixed(2)).toString()
 }
 
-const formatTxHash = (hash?: string) => hash ? `${hash.slice(0,6)}...${hash.slice(-4)}` : ''
-const formatDate = (dateStr?: string) => dateStr ? new Date(dateStr).toLocaleString() : ''
+const formatTxHash = (hash?: string) =>
+  hash ? `${hash.slice(0, 6)}...${hash.slice(-4)}` : ''
+const formatDate = (dateStr?: string) =>
+  dateStr ? new Date(dateStr).toLocaleString() : ''
 const getExplorerUrl = (chain?: string, txHash?: string) => {
   if (!chain || !txHash) return '#'
-  const explorers: Record<string,string> = {
-    'ARB': 'https://arbiscan.io/tx/',
-    'BEP20': 'https://bscscan.com/tx/',
+  const explorers: Record<string, string> = {
+    ARB: 'https://arbiscan.io/tx/',
+    BEP20: 'https://bscscan.com/tx/',
     // add more chains if needed
   }
   return `${explorers[chain] || '#'}${txHash}`
@@ -123,7 +142,7 @@ onMounted(async () => {
 
     // Fetch token info to get image
     const tokens = await getAllTokens()
-    const tokenData = tokens.find(t => t.symbol === withdrawal.value?.token)
+    const tokenData = tokens.find((t) => t.symbol === withdrawal.value?.token)
 
     if (tokenData) {
       tokenPrice.value = tokenData.price || 0
@@ -137,12 +156,13 @@ onMounted(async () => {
     }
 
     successSound.currentTime = 0
-    successSound.play().catch(err => {
+    successSound.play().catch((err) => {
       // Fallback if browser still blocks
       console.warn('Autoplay blocked, waiting for user interaction', err)
-      document.addEventListener('click', () => successSound.play(), { once: true })
+      document.addEventListener('click', () => successSound.play(), {
+        once: true,
+      })
     })
-
   } catch (err) {
     console.error(err)
     errorMessage.value = 'Failed to load withdrawal data'
@@ -179,5 +199,4 @@ onMounted(async () => {
 .animate-success {
   animation: success 0.6s ease-out forwards;
 }
-
 </style>

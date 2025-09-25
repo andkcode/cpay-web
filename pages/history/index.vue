@@ -1,7 +1,11 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
-    <section class="flex flex-col items-center justify-center text-center w-full">
-      <h2 class="text-base font-semibold self-start text-[#9b9b9b] mb-4">TRANSACTION HISTORY</h2>
+    <section
+      class="flex flex-col items-center justify-center text-center w-full"
+    >
+      <h2 class="text-base font-semibold self-start text-[#9b9b9b] mb-4">
+        TRANSACTION HISTORY
+      </h2>
     </section>
 
     <section class="flex flex-col w-full">
@@ -10,7 +14,9 @@
         <span class="text-[#9b9b9b]">Loading transactions...</span>
       </div>
 
-      <div v-else-if="error" class="text-red-500 text-center my-4">{{ error }}</div>
+      <div v-else-if="error" class="text-red-500 text-center my-4">
+        {{ error }}
+      </div>
 
       <TransactionHistory
         v-else
@@ -35,7 +41,7 @@ import TransactionHistory from '~/components/TransactionHistory.vue'
 
 interface TransactionGroup {
   id: number | string
-  publicId?: string  // Add this line
+  publicId?: string // Add this line
   amount: number
   token: string
   tokenPrice?: number
@@ -52,7 +58,9 @@ interface TransactionGroup {
 const history = ref<TransactionGroup[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
-const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null'))
+const telegramUser = ref<any>(
+  JSON.parse(localStorage.getItem('telegramUser') || 'null')
+)
 
 const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
 const { getUserInvoices } = useInvoiceApi()
@@ -73,7 +81,7 @@ declare global {
 }
 
 onMounted(() => {
-    if (window.Telegram?.WebApp) {
+  if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
@@ -127,8 +135,14 @@ function getTransactionSign(tx: TransactionGroup) {
 function getTransactionColor(tx: TransactionGroup) {
   if (tx.type === 'deposit') return 'text-green-500'
   if (tx.type === 'withdrawal') return 'text-white'
-  if (tx.type === 'check') return Number(tx.creatorTelegramId) === userId ? 'text-white' : 'text-green-500'
-  if (tx.type === 'invoice') return Number(tx.creatorTelegramId) === userId ? 'text-green-500' : 'text-white'
+  if (tx.type === 'check')
+    return Number(tx.creatorTelegramId) === userId
+      ? 'text-white'
+      : 'text-green-500'
+  if (tx.type === 'invoice')
+    return Number(tx.creatorTelegramId) === userId
+      ? 'text-green-500'
+      : 'text-white'
   return 'text-white'
 }
 
@@ -143,7 +157,9 @@ function formatDateTransaction(dateString: string) {
 
 function getTransactionLink(tx: TransactionGroup) {
   // Use publicId for checks and invoices, regular id for others
-  const transactionId = ['check', 'invoice'].includes(tx.type) ? tx.publicId : tx.id
+  const transactionId = ['check', 'invoice'].includes(tx.type)
+    ? tx.publicId
+    : tx.id
   return `/history/${transactionId}?type=${tx.type}`
 }
 
@@ -151,30 +167,40 @@ async function fetchHistory() {
   loading.value = true
   error.value = null
   try {
-    const [depositsResp, withdrawalsResp, invoicesResp, checksResp, tokens] = await Promise.all([
-      getUserDeposits(),
-      getUserWithdrawals(),
-      getUserInvoices(),
-      getUserChecks(),
-      getAllTokens()
-    ])
+    const [depositsResp, withdrawalsResp, invoicesResp, checksResp, tokens] =
+      await Promise.all([
+        getUserDeposits(),
+        getUserWithdrawals(),
+        getUserInvoices(),
+        getUserChecks(),
+        getAllTokens(),
+      ])
 
     if (depositsResp.status !== 'success') throw new Error(depositsResp.message)
-    if (withdrawalsResp.status !== 'success') throw new Error(withdrawalsResp.message)
+    if (withdrawalsResp.status !== 'success')
+      throw new Error(withdrawalsResp.message)
     if (invoicesResp.status !== 'success') throw new Error(invoicesResp.message)
     if (checksResp.status !== 'success') throw new Error(checksResp.message)
 
-    const getPrice = (token: string) => tokens.find(t => t.symbol === token)?.price || 0
+    const getPrice = (token: string) =>
+      tokens.find((t) => t.symbol === token)?.price || 0
 
-    const mapTransaction = (tx: any, type: TransactionGroup['type']): TransactionGroup => ({
+    const mapTransaction = (
+      tx: any,
+      type: TransactionGroup['type']
+    ): TransactionGroup => ({
       id: tx.id || 0,
-      publicId: tx.publicId,  // Add this line
+      publicId: tx.publicId, // Add this line
       amount: tx.amount || 0,
       token: tx.token || tx.tokenSymbol,
       tokenPrice: getPrice(tx.token || tx.tokenSymbol),
       date: tx.createdAt || new Date().toISOString(),
       status: (tx.status || 'unknown').toLowerCase(),
-      address: tx.depositAddress || tx.destinationAddress || tx.activatedByUsername || '',
+      address:
+        tx.depositAddress ||
+        tx.destinationAddress ||
+        tx.activatedByUsername ||
+        '',
       type,
       typeIcon: '',
       creatorTelegramId: tx.creatorTelegramId,
@@ -182,12 +208,11 @@ async function fetchHistory() {
     })
 
     history.value = [
-      ...depositsResp.data.map(d => mapTransaction(d, 'deposit')),
-      ...withdrawalsResp.data.map(w => mapTransaction(w, 'withdrawal')),
-      ...invoicesResp.data.map(inv => mapTransaction(inv, 'invoice')),
-      ...checksResp.data.map(ch => mapTransaction(ch, 'check')),
+      ...depositsResp.data.map((d) => mapTransaction(d, 'deposit')),
+      ...withdrawalsResp.data.map((w) => mapTransaction(w, 'withdrawal')),
+      ...invoicesResp.data.map((inv) => mapTransaction(inv, 'invoice')),
+      ...checksResp.data.map((ch) => mapTransaction(ch, 'check')),
     ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-
   } catch (err: any) {
     console.error(err)
     error.value = err.message || 'Error fetching transactions'

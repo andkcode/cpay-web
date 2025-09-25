@@ -1,17 +1,19 @@
 <template>
   <header class="header w-full flex items-center justify-center">
-    <UButton 
-      class="cursor-pointer px-0 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out" 
+    <UButton
+      class="cursor-pointer px-0 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out"
       to="/menu"
     >
       <img
-        class="ml-[0.2rem] rounded-full w-6 h-6 object-cover" 
+        class="ml-[0.2rem] rounded-full w-6 h-6 object-cover"
         :src="userInfo.photoUrl"
         alt="User avatar"
         loading="lazy"
       />
-      
-      <p class="text-sm font-semibold flex text-center px-1 mr-1 text-[#a1a1a1] ">
+
+      <p
+        class="text-sm font-semibold flex text-center px-1 mr-1 text-[#a1a1a1]"
+      >
         {{ userInfo.firstName || userInfo.username || 'User' }}
       </p>
     </UButton>
@@ -35,7 +37,7 @@ const userInfo = ref<TelegramUser>({
   firstName: '',
   lastName: '',
   photoUrl: '',
-  id: null
+  id: null,
 })
 
 const { avatarUrl, initFromWebApp } = useTelegramAvatar()
@@ -49,7 +51,7 @@ onMounted(() => {
       firstName: user.first_name || '',
       lastName: user.last_name || '',
       photoUrl: user.photo_url || '',
-      id: user.id || null
+      id: user.id || null,
     }
     // Store user in localStorage
     localStorage.setItem('telegramUser', JSON.stringify(userInfo.value))
@@ -60,7 +62,7 @@ onMounted(() => {
       userInfo.value = JSON.parse(storedUser)
     }
   }
-  
+
   console.log('User Info:', userInfo.value)
   console.log('Avatar URL:', avatarUrl.value)
   initFromWebApp()

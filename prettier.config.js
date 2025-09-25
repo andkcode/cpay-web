@@ -1,14 +1,14 @@
-module.exports = {
+export default {
   trailingComma: 'es5',
   singleQuote: true,
   semi: false,
   tabWidth: 2,
   printWidth: 80,
-  jsxBracketSameLine: false,
-  arrowParens: 'always',
-  insertPragma: false,
   bracketSpacing: true,
+  arrowParens: 'always',
   endOfLine: 'lf',
+  jsxBracketSameLine: false, // deprecated but kept if you still want
+  insertPragma: false,
   overrides: [
     {
       files: ['*.md'],
@@ -17,4 +17,4 @@ module.exports = {
       },
     },
   ],
-};
+}

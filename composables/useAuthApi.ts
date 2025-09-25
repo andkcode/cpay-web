@@ -76,7 +76,7 @@ export function useAuthApi() {
   if (process.client) {
     const storedToken = getStoredToken()
     const storedUser = getStoredUser()
-    
+
     if (storedToken) jwt.value = storedToken
     if (storedUser) telegramUser.value = storedUser
   }
@@ -99,7 +99,7 @@ export function useAuthApi() {
   const detectTelegramUser = async () => {
     if (!webApp.value) await initWebApp()
     const user = webApp.value?.initDataUnsafe?.user
-    
+
     // If no user from WebApp, try from localStorage
     if (!user && telegramUser.value) {
       return telegramUser.value
@@ -111,9 +111,9 @@ export function useAuthApi() {
       first_name: user.first_name,
       last_name: user.last_name,
       username: user.username,
-      language_code: user.language_code
+      language_code: user.language_code,
     }
-    
+
     // Store user in localStorage
     if (process.client) {
       localStorage.setItem('telegramUser', JSON.stringify(telegramUser.value))
@@ -124,11 +124,18 @@ export function useAuthApi() {
   // Base64 URL-safe encoder
   const base64UrlEncode = (bytes: Uint8Array) => {
     let binary = ''
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    for (let i = 0; i < bytes.length; i++)
+      binary += String.fromCharCode(bytes[i])
+    return btoa(binary)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '')
   }
 
-  const generateSignature = async (data: string, secret: string): Promise<string> => {
+  const generateSignature = async (
+    data: string,
+    secret: string
+  ): Promise<string> => {
     const encoder = new TextEncoder()
     const key = await crypto.subtle.importKey(
       'raw',
@@ -152,7 +159,7 @@ export function useAuthApi() {
       `${config.public.apiBase}/auth/secure-jwt`,
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }
     )
-    
+
     return response.data
   }
 
@@ -169,9 +176,12 @@ export function useAuthApi() {
   const fetchWithJwt = async <T>(endpoint: string) => {
     const token = getToken()
     if (!token) throw new Error('No JWT token available')
-    return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
+    return await $fetch<BaseResponse<T>>(
+      `${config.public.apiBase}${endpoint}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    )
   }
 
   const checkToken = async (token: string): Promise<boolean> => {
@@ -181,7 +191,7 @@ export function useAuthApi() {
         {
           method: 'POST',
           body: { token },
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
         }
       )
       return response.data?.expired ?? true
@@ -208,14 +218,14 @@ export function useAuthApi() {
     return true
   }
 
-  return { 
-    issueSecureJwt, 
-    getToken, 
-    fetchWithJwt, 
-    jwt, 
-    telegramUser, 
+  return {
+    issueSecureJwt,
+    getToken,
+    fetchWithJwt,
+    jwt,
+    telegramUser,
     detectTelegramUser,
     checkToken,
-    refreshTokenIfNeeded
+    refreshTokenIfNeeded,
   }
 }

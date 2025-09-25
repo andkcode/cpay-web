@@ -32,7 +32,7 @@ export function useTransactionGroups() {
 
     const groups = transactions.reduce((acc: any[], tx: any) => {
       const date = new Date(tx.date).toDateString()
-      const existingGroup = acc.find(g => g.date === date)
+      const existingGroup = acc.find((g) => g.date === date)
 
       if (existingGroup) {
         existingGroup.transactions.push(tx)
@@ -40,7 +40,7 @@ export function useTransactionGroups() {
         acc.push({
           date,
           displayDate: formatGroupDate(tx.date),
-          transactions: [tx]
+          transactions: [tx],
         })
       }
 
@@ -48,10 +48,12 @@ export function useTransactionGroups() {
     }, [])
 
     // Sort groups by date (newest first)
-    return groups.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    return groups.sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    )
   }
 
   return {
-    groupByDate
+    groupByDate,
   }
 }

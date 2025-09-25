@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-module.exports ={
+module.exports = {
   content: [
     './components/**/*.{vue,js,ts}',
     './layouts/**/*.{vue,js,ts}',

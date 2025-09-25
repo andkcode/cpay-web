@@ -1,12 +1,19 @@
 <template>
   <div class="flex flex-col items-center justify-start w-full text-white px-4">
-
-
     <div class="flex flex-col items-center w-full">
       <!-- Icon -->
-      <div class="my-4 relative flex items-center justify-center w-22 h-22 rounded-full bg-blue-600">
-        <img v-if="tokenImage" :src="tokenImage" class="w-12 h-12 rounded-full" />
-        <span class="py-1 px-1 bottom-0 right-0 border-2 border-[#232323] bg-red-500 flex justify-center items-center absolute rounded-full"><UIcon name="pepicons-pop:line-x" class="px-0 py-0"/></span>
+      <div
+        class="my-4 relative flex items-center justify-center w-22 h-22 rounded-full bg-blue-600"
+      >
+        <img
+          v-if="tokenImage"
+          :src="tokenImage"
+          class="w-12 h-12 rounded-full"
+        />
+        <span
+          class="py-1 px-1 bottom-0 right-0 border-2 border-[#232323] bg-red-500 flex justify-center items-center absolute rounded-full"
+          ><UIcon name="pepicons-pop:line-x" class="px-0 py-0"
+        /></span>
       </div>
 
       <!-- Message -->
@@ -18,21 +25,30 @@
         <table class="w-full text-start">
           <tr class="border-b border-[#2c2c2c]">
             <td class="py-3">Balance</td>
-            <td class="text-end font-semibold text-red-500">{{ balance }} {{ token }}</td>
+            <td class="text-end font-semibold text-red-500">
+              {{ balance }} {{ token }}
+            </td>
           </tr>
           <tr class="border-b border-[#2c2c2c]">
             <td class="py-3">Withdrawals from</td>
-            <td class="text-end font-semibold text-white">{{ minWithdrawal }} {{ token }}</td>
+            <td class="text-end font-semibold text-white">
+              {{ minWithdrawal }} {{ token }}
+            </td>
           </tr>
           <tr>
             <td class="py-3">Fee</td>
-            <td class="text-end font-semibold text-white">{{ withdrawalFee }} {{ token }}</td>
+            <td class="text-end font-semibold text-white">
+              {{ withdrawalFee }} {{ token }}
+            </td>
           </tr>
         </table>
       </div>
 
       <p class="text-center w-full text-gray-400">
-        Fees and limits for <span class="font-semibold">{{ token }}</span> in the network <span class="font-semibold">{{ chainFullName }} - {{ chain }}</span>.
+        Fees and limits for <span class="font-semibold">{{ token }}</span> in
+        the network
+        <span class="font-semibold">{{ chainFullName }} - {{ chain }}</span
+        >.
       </p>
 
       <p v-if="errorMessage" class="text-red-500">{{ errorMessage }}</p>
@@ -48,7 +64,6 @@
   </div>
 </template>
 
-
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
@@ -61,7 +76,7 @@ const token = ref('')
 const chain = ref('')
 const chainFullName = ref('')
 const balance = ref(0)
-const withdrawalFee = ref(0) 
+const withdrawalFee = ref(0)
 const minWithdrawal = ref(0)
 const tokenImage = ref('')
 const errorMessage = ref('')
@@ -73,7 +88,6 @@ onMounted(async () => {
   const tokenParam = route.query.token as string
   const chainParam = route.query.chain as string
 
-
   token.value = tokenParam
   chain.value = chainParam
 
@@ -81,8 +95,8 @@ onMounted(async () => {
     // Fetch all tokens to get the image
     const tokens = await getAllTokens()
     const chains = await getChainsForToken(tokenParam)
-    const tokenData = tokens.find(t => t.symbol === token.value)
-    const chainData = chains.find(c => c.name === chain.value)
+    const tokenData = tokens.find((t) => t.symbol === token.value)
+    const chainData = chains.find((c) => c.name === chain.value)
 
     if (tokenData) {
       tokenImage.value = tokenData.imageDataUrl || ''
@@ -90,7 +104,7 @@ onMounted(async () => {
       minWithdrawal.value = tokenData.minWithdrawal || 0
     }
 
-    if(chainData) {
+    if (chainData) {
       chainFullName.value = chainData.fullName
     }
 
@@ -105,6 +119,13 @@ onMounted(async () => {
   } catch (err) {
     errorMessage.value = 'Failed to fetch data'
   }
-  console.log('Token:', token.value, 'Chain:', chain.value, 'Balance:', balance.value)
+  console.log(
+    'Token:',
+    token.value,
+    'Chain:',
+    chain.value,
+    'Balance:',
+    balance.value
+  )
 })
 </script>

@@ -3,36 +3,53 @@
     <h3 v-if="showHeader" class="text-base font-semibold text-[#9b9b9b] mb-4">
       TRANSACTION HISTORY
     </h3>
-    
-    <div v-if="transactionGroups.length === 0" class="text-center text-[#9b9b9b]">
+
+    <div
+      v-if="transactionGroups.length === 0"
+      class="text-center text-[#9b9b9b]"
+    >
       No transactions found
     </div>
 
     <div v-else>
       <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
-        <h3 class="text-base font-semibold text-[#9b9b9b] mb-2">{{ group.displayDate }}</h3>
+        <h3 class="text-base font-semibold text-[#9b9b9b] mb-2">
+          {{ group.displayDate }}
+        </h3>
 
-        <div v-for="tx in group.transactions" :key="tx.id" 
+        <div
+          v-for="tx in group.transactions"
+          :key="tx.id"
           :class="[
             'flex items-center w-full',
-            isClickable ? 'cursor-pointer group' : ''
+            isClickable ? 'cursor-pointer group' : '',
           ]"
           @click="handleClick(tx)"
         >
           <!-- Transaction Icon -->
-          <span class="w-10 h-10 rounded-full flex items-center justify-center mr-3"
-                :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-800'"
+          <span
+            class="w-10 h-10 rounded-full flex items-center justify-center mr-3"
+            :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-800'"
           >
-            <UIcon :name="getTransactionIcon(tx.type)" class="w-5 h-5 text-white" />
+            <UIcon
+              :name="getTransactionIcon(tx.type)"
+              class="w-5 h-5 text-white"
+            />
           </span>
 
           <!-- Transaction Details -->
-          <div class="flex flex-1 items-center justify-between py-3 border-b group-hover:border-blue-600 transition-colors duration-200 border-[#313131]">
+          <div
+            class="flex flex-1 items-center justify-between py-3 border-b group-hover:border-blue-600 transition-colors duration-200 border-[#313131]"
+          >
             <div class="flex flex-col">
-              <span class="font-medium text-white">{{ getTransactionLabel(tx.type) }}</span>
-              <span class="text-sm text-[#9b9b9b]">{{ formatDateTransaction(tx.date) }}</span>
+              <span class="font-medium text-white">{{
+                getTransactionLabel(tx.type)
+              }}</span>
+              <span class="text-sm text-[#9b9b9b]">{{
+                formatDateTransaction(tx.date)
+              }}</span>
             </div>
-            
+
             <div class="flex flex-col items-end">
               <span :class="getTransactionColor(tx)" class="font-medium">
                 {{ getTransactionSign(tx) }}{{ tx.amount }} {{ tx.token }}
@@ -121,17 +138,21 @@ function getTransactionSign(tx: TransactionUI) {
 function getTransactionColor(tx: TransactionUI) {
   if (tx.type === 'deposit') return 'text-green-500'
   if (tx.type === 'withdrawal') return 'text-white'
-  if (tx.type === 'check') 
-    return Number(tx.creatorTelegramId) === props.userId ? 'text-white' : 'text-green-500'
-  if (tx.type === 'invoice') 
-    return Number(tx.creatorTelegramId) === props.userId ? 'text-green-500' : 'text-white'
+  if (tx.type === 'check')
+    return Number(tx.creatorTelegramId) === props.userId
+      ? 'text-white'
+      : 'text-green-500'
+  if (tx.type === 'invoice')
+    return Number(tx.creatorTelegramId) === props.userId
+      ? 'text-green-500'
+      : 'text-white'
   return 'text-white'
 }
 
 function formatDateTransaction(dateString: string) {
   const date = new Date(dateString)
   const now = new Date()
-  
+
   // Check if today
   if (date.toDateString() === now.toDateString()) {
     return `Today at ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
@@ -154,8 +175,10 @@ function formatDateTransaction(dateString: string) {
 
 function handleClick(tx: TransactionUI) {
   if (!props.isClickable) return
-  
-  const transactionId = ['check', 'invoice'].includes(tx.type) ? tx.publicId : tx.id
+
+  const transactionId = ['check', 'invoice'].includes(tx.type)
+    ? tx.publicId
+    : tx.id
   router.push(`/history/${transactionId}?type=${tx.type}`)
 }
 </script>

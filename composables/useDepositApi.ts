@@ -41,7 +41,11 @@ export function useFullDepositApi() {
   }
 
   /** Get QR code image for a deposit */
-  const getDepositQr = async (chainName: string, tokenSymbol: string, address: string) => {
+  const getDepositQr = async (
+    chainName: string,
+    tokenSymbol: string,
+    address: string
+  ) => {
     const blob = await $fetch(`${config.public.apiBase}/deposits/qr`, {
       method: 'GET',
       headers: await getAuthHeaders(),
@@ -53,7 +57,8 @@ export function useFullDepositApi() {
   /** Full flow: get deposit + QR */
   const getDepositWithQr = async (chainName: string, tokenSymbol: string) => {
     const depositResponse = await getDepositAddress(chainName)
-    if (!depositResponse || depositResponse.status === 'error') return depositResponse
+    if (!depositResponse || depositResponse.status === 'error')
+      return depositResponse
 
     const address = depositResponse.data
     const qrDataUrl = await getDepositQr(chainName, tokenSymbol, address)

@@ -28,7 +28,6 @@ export function useWithdrawalApi() {
     return token
   }
 
-
   const getAllTokens = async () => {
     try {
       const token = await getAuthToken()
@@ -57,7 +56,12 @@ export function useWithdrawalApi() {
   }
 
   /** Create a withdrawal */
-  const createWithdrawal = async (tokenSymbol: string, chainName: string, amount: string, toAddress: string) => {
+  const createWithdrawal = async (
+    tokenSymbol: string,
+    chainName: string,
+    amount: string,
+    toAddress: string
+  ) => {
     try {
       const token = await getAuthToken()
       return await $fetch(`${config.public.apiBase}/withdrawals/create`, {
@@ -74,13 +78,18 @@ export function useWithdrawalApi() {
   /**
    * Full flow: get chains for token -> create withdrawal on first chain
    */
-  const withdrawToken = async (tokenSymbol: string, amount: string, toAddress: string) => {
+  const withdrawToken = async (
+    tokenSymbol: string,
+    amount: string,
+    toAddress: string
+  ) => {
     const chainsResponse = await getChainsForToken(tokenSymbol)
     if (chainsResponse.status !== 'success' || !chainsResponse.data?.length) {
       return { status: 'error', message: 'No chains found for token' }
     }
 
-    const chainName = chainsResponse.data[0].name || chainsResponse.data[0].symbol
+    const chainName =
+      chainsResponse.data[0].name || chainsResponse.data[0].symbol
     return await createWithdrawal(tokenSymbol, chainName, amount, toAddress)
   }
 

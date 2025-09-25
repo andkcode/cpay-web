@@ -19,6 +19,7 @@ export const chainValidators: Record<string, (address: string) => boolean> = {
 }
 
 export function validateAddress(address: string, chain: string): boolean {
-  const validator = chainValidators[chain.toUpperCase()] || chainValidators.DEFAULT
+  const validator =
+    chainValidators[chain.toUpperCase()] || chainValidators.DEFAULT
   return validator(address)
 }

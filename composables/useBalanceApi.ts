@@ -4,7 +4,7 @@ import { $fetch } from 'ofetch'
 
 export function useBalanceApi() {
   const config = useRuntimeConfig()
-  const { getToken, refreshTokenIfNeeded, issueSecureJwt } = useAuthApi() 
+  const { getToken, refreshTokenIfNeeded, issueSecureJwt } = useAuthApi()
 
   const getBalances = async () => {
     try {
@@ -26,7 +26,6 @@ export function useBalanceApi() {
       })
 
       return balances
-
     } catch (err: any) {
       console.error('API fetch error:', err.message || err)
       return { success: false, message: 'Failed to fetch balances' }

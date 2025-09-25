@@ -1,9 +1,7 @@
 <template>
-    <span
-      class="text-blue-700 font-semibold mx-1" 
-    > 
-      {{ text }}
-    </span>
+  <span class="text-blue-700 font-semibold mx-1">
+    {{ text }}
+  </span>
 </template>
 
 <script lang="ts" setup>
@@ -12,6 +10,4 @@ defineProps({
 })
 </script>
 
-<style>
-
-</style>
+<style></style>

@@ -6,7 +6,10 @@ export function useDepositHistoryApi() {
   const config = useRuntimeConfig()
   const { getToken, issueSecureJwt } = useAuthApi()
 
-  const fetchWithAuth = async <T>(url: string, options: { method?: string; params?: Record<string, string> } = {}) => {
+  const fetchWithAuth = async <T>(
+    url: string,
+    options: { method?: string; params?: Record<string, string> } = {}
+  ) => {
     let token = getToken()
     if (!token) {
       const issued = await issueSecureJwt()
@@ -28,7 +31,15 @@ export function useDepositHistoryApi() {
     if (tokenParam) params.token = tokenParam
 
     return await fetchWithAuth<
-      { id: number; amount: number; token: string; chainName: string; status: string; createdAt: string; depositAddress: string }[]
+      {
+        id: number
+        amount: number
+        token: string
+        chainName: string
+        status: string
+        createdAt: string
+        depositAddress: string
+      }[]
     >(`${config.public.apiBase}/deposits/user`, { params })
   }
 
@@ -38,14 +49,28 @@ export function useDepositHistoryApi() {
     if (tokenParam) params.token = tokenParam
 
     return await fetchWithAuth<
-      { id: number; amount: number; token: string; chainName: string; status: string; createdAt: string; destinationAddress: string }[]
+      {
+        id: number
+        amount: number
+        token: string
+        chainName: string
+        status: string
+        createdAt: string
+        destinationAddress: string
+      }[]
     >(`${config.public.apiBase}/withdrawals/user`, { params })
   }
 
   const getDepositById = async (id: number) => {
-    return await fetchWithAuth<{ id: number; amount: number; token: string; chainName: string; status: string; createdAt: string; depositAddress: string }>(
-      `${config.public.apiBase}/deposits/${id}`
-    )
+    return await fetchWithAuth<{
+      id: number
+      amount: number
+      token: string
+      chainName: string
+      status: string
+      createdAt: string
+      depositAddress: string
+    }>(`${config.public.apiBase}/deposits/${id}`)
   }
 
   const getWithdrawalById = async (id: number) => {
