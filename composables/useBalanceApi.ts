@@ -4,13 +4,14 @@ import { $fetch } from 'ofetch'
 
 export function useBalanceApi() {
   const config = useRuntimeConfig()
-  const { getToken, issueSecureJwt } = useAuthApi() 
+  const { getToken, refreshTokenIfNeeded, issueSecureJwt } = useAuthApi() 
 
   const getBalances = async () => {
     try {
       // 1️⃣ Get JWT from storage
-      let token = getToken()
+      await refreshTokenIfNeeded()
 
+      let token = getToken()
       // 2️⃣ If no token, issue a new one
       if (!token) {
         const issued = await issueSecureJwt()

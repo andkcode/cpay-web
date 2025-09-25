@@ -29,6 +29,14 @@ interface SecureIssueRequest {
   signature: string
 }
 
+interface TokenCheckRequest {
+  token: string
+}
+
+interface TokenStatusResponse {
+  expired: boolean
+}
+
 export function useAuthApi() {
   const config = useRuntimeConfig()
   const jwt = ref<string | null>(null)
@@ -37,11 +45,13 @@ export function useAuthApi() {
 
   // Init Telegram WebApp DELETE ON PROD!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   const initFromStorage = () => {
-    const storedJwt = localStorage.getItem('jwt')
-    const storedUser = localStorage.getItem('telegramUser')
-    
-    if (storedJwt) jwt.value = storedJwt
-    if (storedUser) telegramUser.value = JSON.parse(storedUser)
+    if (process.client) {
+      const storedJwt = localStorage.getItem('jwt')
+      const storedUser = localStorage.getItem('telegramUser')
+      
+      if (storedJwt) jwt.value = storedJwt
+      if (storedUser) telegramUser.value = JSON.parse(storedUser)
+    }
   }
 
   const initWebApp = async () => {
@@ -78,7 +88,9 @@ export function useAuthApi() {
     }
     
     // Store user in localStorage
-    localStorage.setItem('telegramUser', JSON.stringify(telegramUser.value))
+    if (process.client) {
+      localStorage.setItem('telegramUser', JSON.stringify(telegramUser.value))
+    }
     return telegramUser.value
   }
 
@@ -122,7 +134,9 @@ export function useAuthApi() {
     if (!user) throw new Error('No Telegram user detected')
     const tokenData = await requestJwt(user.id)
     jwt.value = tokenData.bearer
-    localStorage.setItem('jwt', tokenData.bearer)
+    if (process.client) {
+      localStorage.setItem('jwt', tokenData.bearer)
+    }
     return tokenData
   }
 
@@ -136,6 +150,40 @@ export function useAuthApi() {
     })
   }
 
+  const checkToken = async (token: string): Promise<boolean> => {
+    try {
+      const response = await $fetch<BaseResponse<TokenStatusResponse>>(
+        `${config.public.apiBase}/auth/check-token`,
+        {
+          method: 'POST',
+          body: { token },
+          headers: { 'Content-Type': 'application/json' }
+        }
+      )
+      return response.data?.expired ?? true
+    } catch (error) {
+      console.error('Token check failed:', error)
+      return true // Assume token is expired on error
+    }
+  }
+
+  const refreshTokenIfNeeded = async () => {
+    const token = getToken()
+    if (!token) return false
+
+    const isExpired = await checkToken(token)
+    if (isExpired) {
+      try {
+        await issueSecureJwt()
+        return true
+      } catch (error) {
+        console.error('Token refresh failed:', error)
+        return false
+      }
+    }
+    return true
+  }
+
   // Call initFromStorage when the composable is created
   initFromStorage()
 
@@ -146,5 +194,7 @@ export function useAuthApi() {
     jwt, 
     telegramUser, 
     detectTelegramUser,
+    checkToken,
+    refreshTokenIfNeeded
   }
 }
