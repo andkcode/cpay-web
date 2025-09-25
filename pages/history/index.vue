@@ -24,14 +24,14 @@
           <UButton
             v-for="tx in group.transactions"
             :key="tx.id + tx.type"
-            :to="`/history/${tx.id}`"
+            :to="getTransactionLink(tx)"
             class="flex bg-transparent w-full rounded-none items-center justify-center hover:bg-transparent active:bg-transparent px-0 py-0 cursor-pointer transition-colors"
           >
             <span
-              class="w-11 h-11 flex items-center justify-center rounded-full"
+              class="w-12 h-12 flex items-center justify-center rounded-full"
               :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
             >
-              <UIcon :name="getTransactionIcon(tx.type)" class="w-5 h-5 font-bold text-white" />
+              <UIcon :name="getTransactionIcon(tx.type)" class="w-5 h-5 rounded-full font-bold text-white" />
             </span>
 
             <div class="flex w-full items-center border-b border-[#313131] py-4 justify-between">
@@ -66,6 +66,7 @@ import Spinner from '~/components/Spinner.vue'
 
 interface TransactionGroup {
   id: number | string
+  publicId?: string  // Add this line
   amount: number
   token: string
   tokenPrice?: number
@@ -171,6 +172,12 @@ function formatDateTransaction(dateString: string) {
   return `${day} ${month} at ${hours}:${minutes}`
 }
 
+function getTransactionLink(tx: TransactionGroup) {
+  // Use publicId for checks and invoices, regular id for others
+  const transactionId = ['check', 'invoice'].includes(tx.type) ? tx.publicId : tx.id
+  return `/history/${transactionId}?type=${tx.type}`
+}
+
 async function fetchHistory() {
   loading.value = true
   error.value = null
@@ -191,7 +198,8 @@ async function fetchHistory() {
     const getPrice = (token: string) => tokens.find(t => t.symbol === token)?.price || 0
 
     const mapTransaction = (tx: any, type: TransactionGroup['type']): TransactionGroup => ({
-      id: tx.id || tx.publicId || 0,
+      id: tx.id || 0,
+      publicId: tx.publicId,  // Add this line
       amount: tx.amount || 0,
       token: tx.token || tx.tokenSymbol,
       tokenPrice: getPrice(tx.token || tx.tokenSymbol),

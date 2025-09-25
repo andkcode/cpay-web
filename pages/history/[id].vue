@@ -77,7 +77,7 @@
         <UButton
           class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
         >
-          <span class="w-11 h-11 flex items-center justify-center rounded-full bg-blue-600">
+          <span class="h-12 w-12 flex items-center justify-center rounded-full bg-blue-600">
             <UIcon name="bitcoin-icons:send-filled" class="text-white text-[1.5rem]" />
           </span>
           <div class="flex w-full items-center pl-1 justify-between">
@@ -233,104 +233,93 @@ async function fetchTransaction() {
 
   try {
     const idParam = route.params.id
-    if (!idParam) throw new Error('Transaction ID not found')
-    
-    // Try numeric ID transactions first (deposits/withdrawals)
-    const numericId = Number(idParam)
-    
-    console.log('Fetching transaction:', { idParam, numericId })
+    const type = route.query.type as string
 
-    if (!isNaN(numericId)) {
-      // Try deposit
-      try {
-        const depositRes = await getDepositById(numericId)
-        if (depositRes.status === 'success' && depositRes.data) {
+    if (!idParam || !type) {
+      throw new Error('Transaction ID or type not found')
+    }
+
+    console.log('Fetching transaction:', { idParam, type })
+
+    switch (type) {
+      case 'deposit': {
+        const res = await getDepositById(Number(idParam))
+        if (res.status === 'success' && res.data) {
           transaction.value = {
-            id: depositRes.data.id,
-            amount: depositRes.data.amount || 0,
-            token: depositRes.data.token || '',
-            usdAmount: depositRes.data.usdValue ?? 0,
-            date: depositRes.data.createdAt || new Date().toISOString(),
-            status: (depositRes.data.status || 'unknown').toLowerCase(),
-            address: depositRes.data.depositAddress || '',
+            id: res.data.id,
+            amount: res.data.amount || 0,
+            token: res.data.token || '',
+            usdAmount: res.data.usdValue ?? 0,
+            date: res.data.createdAt || new Date().toISOString(),
+            status: (res.data.status || 'unknown').toLowerCase(),
+            address: res.data.depositAddress || '',
             type: 'deposit'
           }
-          return
         }
-      } catch (depositErr) {
-        console.log('Deposit fetch failed:', depositErr)
+        break
       }
-
-      // Try withdrawal
-      try {
-        const withdrawalRes = await getWithdrawalById(numericId)
-        if (withdrawalRes.status === 'success' && withdrawalRes.data) {
+      case 'withdrawal': {
+        const res = await getWithdrawalById(Number(idParam))
+        if (res.status === 'success' && res.data) {
           transaction.value = {
-            id: withdrawalRes.data.id,
-            amount: withdrawalRes.data.amount || 0,
-            token: withdrawalRes.data.token || '',
-            usdAmount: withdrawalRes.data.usdValue ?? 0,
-            date: withdrawalRes.data.createdAt || new Date().toISOString(),
-            status: (withdrawalRes.data.status || 'unknown').toLowerCase(),
-            address: withdrawalRes.data.destinationAddress || '',
+            id: res.data.id,
+            amount: res.data.amount || 0,
+            token: res.data.token || '',
+            usdAmount: res.data.usdValue ?? 0,
+            date: res.data.createdAt || new Date().toISOString(),
+            status: (res.data.status || 'unknown').toLowerCase(),
+            address: res.data.destinationAddress || '',
             type: 'withdrawal'
           }
-          return
         }
-      } catch (withdrawalErr) {
-        console.log('Withdrawal fetch failed:', withdrawalErr)
+        break
       }
+      case 'invoice': {
+        const res = await getInvoiceById(idParam.toString())
+        if (res.status === 'success' && res.data) {
+          transaction.value = {
+            id: res.data.publicId,
+            amount: res.data.amount || 0,
+            token: res.data.token || '',
+            usdAmount: res.data.usdAmount ?? 0,
+            date: res.data.createdAt || new Date().toISOString(),
+            status: (res.data.status || 'unknown').toLowerCase(),
+            address: res.data.publicId || '',
+            creatorTelegramId: res.data.creatorTelegramId,
+            activatedByTelegramId: res.data.activatedByTelegramId,
+            activatedByUsername: res.data.activatedByUsername,
+            type: 'invoice'
+          }
+        }
+        break
+      }
+      case 'check': {
+        const res = await getCheckById(idParam.toString())
+        if (res.status === 'success' && res.data) {
+          transaction.value = {
+            id: res.data.publicId,
+            amount: res.data.amount || 0,
+            token: res.data.token || '',
+            usdAmount: res.data.usdAmount ?? 0,
+            date: res.data.createdAt || new Date().toISOString(),
+            status: (res.data.status || 'unknown').toLowerCase(),
+            address: res.data.publicId || '',
+            creatorTelegramId: res.data.creatorTelegramId,
+            activatedByTelegramId: res.data.activatedByTelegramId,
+            activatedByUsername: res.data.activatedByUsername,
+            type: 'check'
+          }
+        }
+        break
+      }
+      default:
+        throw new Error('Invalid transaction type')
     }
 
-    // Try string ID transactions (invoices/checks)
-    // Try invoice
-    try {
-      const invoiceRes = await getInvoiceById(idParam.toString())
-      if (invoiceRes.status === 'success' && invoiceRes.data) {
-        transaction.value = {
-          id: invoiceRes.data.publicId,
-          amount: invoiceRes.data.amount || 0,
-          token: invoiceRes.data.token || '',
-          usdAmount: invoiceRes.data.usdAmount ?? 0,
-          date: invoiceRes.data.createdAt || new Date().toISOString(),
-          status: (invoiceRes.data.status || 'unknown').toLowerCase(),
-          address: invoiceRes.data.publicId || '',
-          creatorTelegramId: invoiceRes.data.creatorTelegramId,
-          activatedByTelegramId: invoiceRes.data.activatedByTelegramId,
-          activatedByUsername: invoiceRes.data.activatedByUsername,
-          type: 'invoice'
-        }
-        return
-      }
-    } catch (invoiceErr) {
-      console.log('Invoice fetch failed:', invoiceErr)
+    if (!transaction.value) {
+      throw new Error('Transaction not found')
     }
 
-    // Try check
-    try {
-      const checkRes = await getCheckById(idParam.toString())
-
-      if (checkRes.status === 'success' && checkRes.data) {
-        transaction.value = {
-          id: checkRes.data.publicId,
-          amount: checkRes.data.amount || 0,
-          token: checkRes.data.token || '',
-          usdAmount: checkRes.data.usdAmount ?? 0,
-          date: checkRes.data.createdAt || new Date().toISOString(),
-          status: (checkRes.data.status || 'unknown').toLowerCase(),
-          address: checkRes.data.publicId || '',
-          creatorTelegramId: checkRes.data.creatorTelegramId,
-          activatedByTelegramId: checkRes.data.activatedByTelegramId,
-          activatedByUsername: checkRes.data.activatedByUsername,
-          type: 'check'
-        }
-        return
-      }
-    } catch (checkErr) {
-      console.log('Check fetch failed:', checkErr)
-    }
-
-    throw new Error('Transaction not found')
   } catch (err: any) {
     console.error('Error fetching transaction:', err)
     error.value = err.message || 'Failed to fetch transaction'
