@@ -28,10 +28,10 @@
             class="flex bg-transparent w-full rounded-none items-center justify-center hover:bg-transparent active:bg-transparent px-0 py-0 cursor-pointer transition-colors"
           >
             <span
-              class="w-12 h-12 flex items-center justify-center rounded-full"
+              class="w-11 h-11 flex items-center justify-center rounded-full"
               :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
             >
-              <UIcon :name="getTransactionIcon(tx.type)" class="w-5 h-5 rounded-full font-bold text-white" />
+              <UIcon :name="getTransactionIcon(tx.type)" class="w-6 h-6 rounded-full font-bold text-white" />
             </span>
 
             <div class="flex w-full items-center border-b border-[#313131] py-4 justify-between">
