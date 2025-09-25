@@ -71,7 +71,6 @@ import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 import { useInvoiceApi } from '~/composables/useInvoiceApi'
 import { useCheckApi } from '~/composables/useCheckApi'
 import { useTransactionGroups } from '~/composables/useTransactionGroups'
-import { Token } from '~/models/Token'
 import Spinner from '~/components/Spinner.vue'
 import TransactionHistory from '~/components/TransactionHistory.vue'
 

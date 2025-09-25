@@ -39,19 +39,46 @@ interface TokenStatusResponse {
 
 export function useAuthApi() {
   const config = useRuntimeConfig()
-  const jwt = ref<string | null>(null)
-  const telegramUser = ref<TelegramUser | null>(null)
+  const jwt = useState<string>('jwt', () => '')
+  const telegramUser = useState<TelegramUser | null>('telegramUser', () => null)
   const webApp = ref<any>(null)
 
-  // Init Telegram WebApp DELETE ON PROD!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  const initFromStorage = () => {
+  const getStoredToken = () => {
     if (process.client) {
-      const storedJwt = localStorage.getItem('jwt')
-      const storedUser = localStorage.getItem('telegramUser')
-      
-      if (storedJwt) jwt.value = storedJwt
-      if (storedUser) telegramUser.value = JSON.parse(storedUser)
+      return localStorage.getItem('jwt')
     }
+    return null
+  }
+
+  const setStoredToken = (token: string) => {
+    if (process.client) {
+      localStorage.setItem('jwt', token)
+    }
+    jwt.value = token
+  }
+
+  const getStoredUser = () => {
+    if (process.client) {
+      const stored = localStorage.getItem('telegramUser')
+      return stored ? JSON.parse(stored) : null
+    }
+    return null
+  }
+
+  const setStoredUser = (user: TelegramUser) => {
+    if (process.client) {
+      localStorage.setItem('telegramUser', JSON.stringify(user))
+    }
+    telegramUser.value = user
+  }
+
+  // Initialize from storage only on client
+  if (process.client) {
+    const storedToken = getStoredToken()
+    const storedUser = getStoredUser()
+    
+    if (storedToken) jwt.value = storedToken
+    if (storedUser) telegramUser.value = storedUser
   }
 
   const initWebApp = async () => {
@@ -133,14 +160,11 @@ export function useAuthApi() {
     const user = await detectTelegramUser()
     if (!user) throw new Error('No Telegram user detected')
     const tokenData = await requestJwt(user.id)
-    jwt.value = tokenData.bearer
-    if (process.client) {
-      localStorage.setItem('jwt', tokenData.bearer)
-    }
+    setStoredToken(tokenData.bearer)
     return tokenData
   }
 
-  const getToken = () => jwt.value || localStorage.getItem('jwt')
+  const getToken = () => jwt.value || getStoredToken()
 
   const fetchWithJwt = async <T>(endpoint: string) => {
     const token = getToken()
@@ -183,9 +207,6 @@ export function useAuthApi() {
     }
     return true
   }
-
-  // Call initFromStorage when the composable is created
-  initFromStorage()
 
   return { 
     issueSecureJwt, 
