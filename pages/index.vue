@@ -70,7 +70,6 @@
 import { ref, computed, onMounted } from "vue"
 import { useBalanceApi } from "~/composables/useBalanceApi"
 import { useTokenApi } from "~/composables/useTokenApi"
-import { useAuthApi } from '~/composables/useAuthApi'
 import Spinner from '~/components/Spinner.vue'
 
 declare global {
@@ -84,7 +83,6 @@ const loading = ref(true)
 const showBalance = ref(true)
 const hidedBalance = "•••"
 
-const { issueSecureJwt } = useAuthApi()
 const { getBalances } = useBalanceApi()
 const { getAllTokens } = useTokenApi()
 
@@ -120,7 +118,6 @@ onMounted(async () => {
   updateBackButton()
   loading.value = true
   try {
-    await issueSecureJwt()
     const balanceRes = await getBalances()
     balances.value = balanceRes.data
     tokens.value = await getAllTokens()

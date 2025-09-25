@@ -62,9 +62,7 @@ const isFocused = ref(false);
 const tokens = ref<Token[]>([])
 const balances = ref(null)
 const loading = ref(true)
-const { createWithdrawal } = useWithdrawalApi()
 const { getAllTokens } = useTokenApi()
-const { issueSecureJwt } = useAuthApi()
 const { getBalances } = useBalanceApi()
 
 declare global {
@@ -76,7 +74,6 @@ declare global {
 onMounted(async () => {
   loading.value = true
   try {
-    await issueSecureJwt()
     const balanceRes = await getBalances()
     balances.value = balanceRes.data?.available || {}
 
