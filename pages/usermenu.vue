@@ -1,9 +1,9 @@
 <template>
-  <div class="flex flex-col w-full mt-4 space-y-4 justify-center overflow-hidden">
+  <div class="flex flex-col w-full mt-4 space-y-6 justify-center overflow-hidden">
     <div class="flex flex-col justify-between items-center">
     <CustomButton text="Settings" icon="carbon:settings" />
     <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>
-    <CustomButton text="Adress Book" icon="stash:save-ribbon-duotone" />
+    <CustomButton text="Address Book" icon="stash:save-ribbon-duotone" />
     </div>
     <CustomButton text="Security" icon="prime:lock" />
     <div class="flex flex-col justify-between items-center">
