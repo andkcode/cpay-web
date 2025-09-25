@@ -2,7 +2,7 @@
   <header class="header w-full flex items-center justify-center">
     <UButton 
       class="cursor-pointer px-0 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out" 
-      to="/usermenu"
+      to="/menu"
     >
       <img
         class="ml-[0.2rem] rounded-full w-6 h-6 object-cover" 
