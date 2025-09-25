@@ -29,7 +29,7 @@
           >
             <span
               class="w-11 h-11 flex items-center justify-center rounded-full"
-              :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-600'"
+              :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-gray-700'"
             >
               <UIcon :name="getTransactionIcon(tx.type)" class="w-6 h-6 rounded-full font-bold text-white" />
             </span>

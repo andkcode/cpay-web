@@ -34,9 +34,9 @@
             <UButton
               to="/deposit"
               icon="ic:round-call-received"
-              class="bg-blue-600 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
+              class="bg-blue-700 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-blue-600 font-semibold">Deposit</p>
+            <p class="mt-1 text-white">Deposit</p>
           </button>
 
           <!-- Withdraw -->
@@ -44,18 +44,18 @@
             <UButton
               icon="ic:round-call-made"
               to="/withdraw"
-              class="bg-blue-600 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
+              class="bg-blue-700 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-blue-600 font-semibold">Withdraw</p>
+            <p class="mt-1 text-white">Withdraw</p>
           </button>
 
           <button class="cursor-pointer flex flex-col items-center justify-center">
             <UButton
               icon="material-symbols:history-rounded"
               to="/history"
-              class="bg-blue-600 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
+              class="bg-blue-700 active:bg-blue-800 hover:bg-blue-800 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-blue-600 font-semibold">History</p>
+            <p class="mt-1 text-white">History</p>
           </button>
         </div>
       </section>

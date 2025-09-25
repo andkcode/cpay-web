@@ -12,102 +12,50 @@
 
     <!-- Transaction Details -->
     <div v-else-if="transaction" class="flex flex-col w-full">
-      <!-- Icon / Type -->
-      <section class="flex flex-col mb-4 justify-center items-center w-full">
-        <span
-          class="text-base font-bold w-20 h-20 flex items-center justify-center text-white rounded-full bg-blue-600"
+      <!-- Icon / Type / Summary -->
+      <section class="flex flex-col space-y-6 items-center justify-center w-full">
+        <!-- Icon -->
+        <div 
+          v-if="tokenData?.imageBase64 && tokenData?.imageType" 
+          class="w-20 h-20 flex items-center justify-center rounded-full overflow-hidden bg-gray-700 p-1 shadow-lg"
         >
-          {{ 
-            {
-              'deposit': 'Deposit',
-              'withdrawal': 'Withdrwal',
-              'invoice': 'Invoice',
-              'check': 'Check'
-            }[transaction?.type || ''] || '?' 
-          }}
+          <img 
+            :src="`data:${tokenData.imageType};base64,${tokenData.imageBase64}`"
+            :alt="transaction?.token"
+            class="w-16 h-16 object-contain"
+          />
+        </div>
+        <span 
+          v-else
+          class="text-xl font-bold w-20 h-20 flex items-center justify-center text-white rounded-full bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
+        >
+          {{ transaction?.token || '?' }}
         </span>
-      </section>
 
-      <!-- Summary -->
-      <section class="flex flex-col space-y-2 justify-center items-center w-full">
-        <h1 class="text-base font-semibold">
-          {{ getTransactionTypeText }}
-        </h1>
-        <i class="text-2xl text-white">
-          {{ transaction.amount }} {{ transaction.token }}
-        </i>
-        <h2 v-if="transaction.usdAmount" class="text-sm text-gray-400">
-          ~${{ transaction.usdAmount.toFixed(2) }} USD
-        </h2>
-      </section>
-
-      <!-- Details Buttons -->
-      <section class="flex flex-col space-y-2 mt-2 w-full">
-        <!-- ID -->
-        <UButton
-          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
-        >
-          <span class="w-11 h-11 flex items-center justify-center rounded-full bg-blue-600">
-            <UIcon name="gravity-ui:hashtag" class="text-white text-[1.5rem]" />
-          </span>
-          <div class="flex w-full items-center pl-1 justify-between">
-            <div class="flex flex-col items-start justify-center space-y-0.5">
-              <h1 class="text-[0.8rem] font-bold text-gray-400">ID</h1>
-              <h1 class="text-sm text-white">{{ transaction.id }}</h1>
-            </div>
+        <!-- Transaction Info -->
+        <div class="flex flex-col items-center space-y-3">
+          <!-- Type -->
+          <h1 class="text-base font-medium text-gray-400">
+            {{ getTransactionTypeText }}
+          </h1>
+          
+          <!-- Amount -->
+          <div class="flex flex-col items-center">
+            <h2 class="text-2xl font-semibold text-white tracking-wide">
+              <span class="font-normal">{{ getTransactionSign(transaction) }}</span>{{ transaction.amount }} 
+              <span class="text-gray-300">{{ transaction.token }}</span>
+            </h2>
+            <h3 v-if="transaction.usdAmount" class="text-sm text-gray-500 mt-1">
+              ≈ ${{ transaction.usdAmount.toFixed(2) }}
+            </h3>
           </div>
-        </UButton>
+        </div>
 
         <!-- Date -->
-        <UButton
-          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
-        >
-          <span class="w-11 h-11 flex items-center justify-center rounded-full bg-blue-600">
-            <UIcon name="lets-icons:date-today" class="text-white text-[1.5rem]" />
-          </span>
-          <div class="flex w-full items-center pl-1 justify-between">
-            <div class="flex flex-col items-start justify-center space-y-0.5">
-              <h1 class="text-[0.8rem] font-bold text-gray-400">Date</h1>
-              <h1 class="text-sm text-white">{{ formatDate(transaction.date) }}</h1>
-            </div>
-          </div>
-        </UButton>
-
-        <!-- Address / To -->
-        <UButton
-          class="flex bg-transparent w-full hover:bg-blue-600/20 active:bg-blue-800/20 items-center justify-center px-0 rounded-lg cursor-pointer transition-colors"
-        >
-          <span class="h-12 w-12 flex items-center justify-center rounded-full bg-blue-600">
-            <UIcon name="bitcoin-icons:send-filled" class="text-white text-[1.5rem]" />
-          </span>
-          <div class="flex w-full items-center pl-1 justify-between">
-            <div class="flex flex-col items-start justify-center space-y-0.5">
-              <h1 class="text-[0.8rem] font-bold text-gray-400">
-                {{ 
-                  {
-                    'deposit': 'From',
-                    'withdrawal': 'To',
-                    'invoice': isCreator ? 'Paid by' : 'Created by',
-                    'check': isCreator ? 'Claimed by' : 'Created by'
-                  }[transaction?.type || ''] || 'Address' 
-                }}
-              </h1>
-              <h1 class="text-sm text-white">
-                {{ 
-                  ['invoice', 'check'].includes(transaction?.type || '') 
-                    ? (isCreator ? transaction.activatedByUsername : transaction.activatedByUsername) || 'Unknown'
-                    : truncateAddress(transaction.address) 
-                }}
-              </h1>
-            </div>
-            <button 
-              @click.stop="copyToClipboard(transaction.address)"
-              class="p-2 text-gray-400 hover:text-white transition-colors"
-            >
-              <UIcon name="ph:copy" class="text-[1.2rem]" />
-            </button>
-          </div>
-        </UButton>
+        <div class="flex items-center justify-center space-x-2 mt-2">
+          <UIcon name="heroicons:clock" class="text-gray-500 w-4 h-4" />
+          <span class="text-sm text-gray-500 font-medium">{{ formatDate(transaction.date) }}</span>
+        </div>
       </section>
     </div>
   </div>
@@ -119,6 +67,7 @@ import { useRoute } from 'vue-router'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 import { useInvoiceApi } from '~/composables/useInvoiceApi'
 import { useCheckApi } from '~/composables/useCheckApi'
+import { useTokenApi } from '~/composables/useTokenApi'
 
 interface TransactionUI {
   id: number | string
@@ -150,6 +99,9 @@ const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') ||
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
 const { getInvoiceById } = useInvoiceApi()
 const { getCheckById } = useCheckApi()
+const { getAllTokens, getTokenById } = useTokenApi()
+const tokenData = ref<Token | null>(null)
+const tokens = ref<Token[]>([])
 
 onMounted(async () =>{
     if (window.Telegram?.WebApp) {
@@ -168,30 +120,53 @@ onMounted(async () =>{
   }
 })
 
-const isDeposit = computed(() => transaction.value?.type === 'deposit')
-
-const truncateAddress = (address: string) => {
-  if (!address) return ''
-  return address.length <= 16 ? address : `${address.slice(0, 6)}...${address.slice(-6)}`
+function getTransactionSign(tx: any) {
+  switch (tx.type) {
+    case 'deposit':
+      return '+'
+    case 'withdrawal':
+      return '-'
+    case 'check':
+      return Number(tx.creatorTelegramId) === telegramUser.value.id ? '-' : '+'
+    case 'invoice':
+      return Number(tx.creatorTelegramId) === telegramUser.value.id ? '+' : '-'
+    default:
+      return ''
+  }
 }
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
-  const day = d.getDate()
-  const month = d.toLocaleString('en-US', { month: 'long' })
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  return `${day} ${month} at ${hours}:${minutes}`
-}
-
-const copyToClipboard = async (text: string) => {
-  try {
-    await navigator.clipboard.writeText(text)
-    alert('Address copied to clipboard!')
-  } catch (err) {
-    console.error('Failed to copy:', err)
-    alert('Failed to copy address')
+  const now = new Date()
+  
+  // Check if today
+  if (d.toDateString() === now.toDateString()) {
+    return `Today at ${d.toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: false 
+    })}`
   }
+  
+  // Check if yesterday
+  const yesterday = new Date(now)
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (d.toDateString() === yesterday.toDateString()) {
+    return `Yesterday at ${d.toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: false 
+    })}`
+  }
+  
+  // Otherwise show date
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  })
 }
 
 const isCreator = computed(() => {
@@ -207,21 +182,14 @@ const isCreator = computed(() => {
     transaction.value.creatorTelegramId === telegramUser.value.id
 })
 
-const isActivator = computed(() => {
-  if (!transaction.value || !telegramUser.value) return false
-  
-  return ['invoice', 'check'].includes(transaction.value.type) && 
-    transaction.value.activatedByTelegramId === telegramUser.value.id
-})
-
 const getTransactionTypeText = computed(() => {
   if (!transaction.value) return ''
   
   const typeMap = {
     'deposit': 'Received',
     'withdrawal': 'Sent',
-    'invoice': isCreator.value ? 'Requested' : 'Paid',
-    'check': isCreator.value ? 'Created' : 'Claimed'
+    'invoice': isCreator.value ? 'Requested an invoice' : 'Paid an invoice',
+    'check': isCreator.value ? 'Created a check' : 'Activated a check'
   }
   
   return typeMap[transaction.value.type] || 'Unknown'
@@ -316,8 +284,8 @@ async function fetchTransaction() {
         throw new Error('Invalid transaction type')
     }
 
-    if (!transaction.value) {
-      throw new Error('Transaction not found')
+    if (transaction.value) {
+      await fetchTokenData()
     }
 
   } catch (err: any) {
@@ -325,6 +293,32 @@ async function fetchTransaction() {
     error.value = err.message || 'Failed to fetch transaction'
   } finally {
     loading.value = false
+  }
+}
+
+const fetchTokenData = async () => {
+  if (!transaction.value?.token) return
+  
+  try {
+    console.log('Fetching token data for:', transaction.value.token)
+    
+    // Fetch all tokens if not already fetched
+    if (tokens.value.length === 0) {
+      tokens.value = await getAllTokens()
+    }
+
+    // Find matching token by symbol
+    const matchingToken = tokens.value.find(t => 
+      t.symbol.toLowerCase() === transaction.value?.token.toLowerCase()
+    )
+
+    if (matchingToken) {
+      tokenData.value = matchingToken
+    } else {
+      console.warn('Token not found:', transaction.value.token)
+    }
+  } catch (err) {
+    console.error('Failed to fetch token data:', err)
   }
 }
 

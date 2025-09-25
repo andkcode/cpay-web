@@ -32,6 +32,20 @@ interface ChainResponse {
   message?: string
 }
 
+interface TokenResponse {
+  id: number
+  symbol: string
+  name: string
+  decimals: number
+  minDeposit: number
+  price: number
+  changePrice: number
+  withdrawalFee: number
+  imageBase64?: string
+  imageType?: string
+  minWithdrawal: number
+}
+
 export function useTokenApi() {
   const config = useRuntimeConfig()
   const { getToken } = useAuthApi()
@@ -67,6 +81,28 @@ export function useTokenApi() {
     }
   }
 
-  return { getAllTokens, getChainsForToken }
+  const getTokenById = async (id: number): Promise<Token | null> => {
+    try {
+      const token = getToken()
+      if (!token) throw new Error('JWT token not available')
+
+      const response = await $fetch<BaseResponse<TokenResponse>>(
+        `${config.public.apiBase}/tokens/${id}`,
+        {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json'
+          }
+        }
+      )
+
+      return response.data || null
+    } catch (error) {
+      console.error(`Failed to fetch token ${id}:`, error)
+      return null
+    }
+  }
+
+  return { getAllTokens, getChainsForToken, getTokenById }
 }
 
