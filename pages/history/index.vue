@@ -25,14 +25,19 @@
             v-for="tx in group.transactions"
             :key="tx.id + tx.type"
             :to="getTransactionLink(tx)"
-            class="flex bg-transparent w-full rounded-none items-center justify-center hover:bg-transparent active:bg-transparent px-0 py-0 cursor-pointer transition-colors"
+            class="flex bg-transparent w-full rounded-none items-center justify-center hover:bg-transparent active:bg-transparent px-0 py-0 cursor-pointer transition-colors min-w-[40px]"
           >
-            <span
-              class="w-11 h-11 flex items-center justify-center rounded-full"
-              :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-gray-700'"
-            >
-              <UIcon :name="getTransactionIcon(tx.type)" class="w-6 h-6 rounded-full font-bold text-white" />
-            </span>
+            <div class="flex-shrink-0">
+              <span
+                class="aspect-square w-11 h-11 rounded-full flex items-center justify-center"
+                :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-800'"
+              >
+                <UIcon 
+                  :name="getTransactionIcon(tx.type)" 
+                  class="w-6 h-6 rounded-full font-bold text-white"
+                />
+              </span>
+            </div>
 
             <div class="flex w-full items-center border-b border-[#313131] py-4 justify-between">
               <div class="flex flex-col items-start justify-center space-y-1 pl-1">

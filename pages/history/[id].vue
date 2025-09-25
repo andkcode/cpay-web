@@ -17,12 +17,12 @@
         <!-- Icon -->
         <div 
           v-if="tokenData?.imageBase64 && tokenData?.imageType" 
-          class="w-20 h-20 flex items-center justify-center rounded-full overflow-hidden bg-gray-700 p-1 shadow-lg"
+          class="w-20 h-20 flex items-center justify-center rounded-full overflow-hidden p-1 shadow-lg"
         >
           <img 
             :src="`data:${tokenData.imageType};base64,${tokenData.imageBase64}`"
             :alt="transaction?.token"
-            class="w-16 h-16 object-contain"
+            class="w-20 object-cover rounded-full"
           />
         </div>
         <span 
