@@ -120,7 +120,7 @@ onMounted(async () => {
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      router.push('/withdraw')
+      router.back()  // Navigate to previous page in history
     })
   }
 })

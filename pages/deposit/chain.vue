@@ -90,20 +90,17 @@
     }
 
     if (window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
+      const WebApp = window.Telegram.WebApp
 
-    WebApp.ready()           // mark WebApp as ready
-    WebApp.expand()          // optional: expand to full height
+      WebApp.ready()
+      WebApp.expand()
+      WebApp.BackButton.show()
 
-    // Show the back button in the Telegram header
-    WebApp.BackButton.show()
-
-    // Handle the back button click
-    WebApp.BackButton.onClick(() => {
-      router.push('/deposit')       // closes the WebView
-      // or router.back() if you want in-app navigation
-    })
-  }
+      // Handle the back button click
+      WebApp.BackButton.onClick(() => {
+        router.back()  // Navigate to previous page in history
+      })
+    }
   })
   
   const selectChain = (chain) => {
