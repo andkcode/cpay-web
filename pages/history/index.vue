@@ -116,7 +116,7 @@ onMounted(() => {
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
       const token = route.query.token || ''
-      router.push(`/withdraw/chain?token=${token}`)
+      router.push(`/`)
     })
   }
 })
