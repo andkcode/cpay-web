@@ -4,18 +4,15 @@
     <CustomButton text="Settings" icon="carbon:settings" link="/menu/settings" />
     <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>
     <CustomButton text="Address Book" icon="stash:save-ribbon-duotone" />
-    </div>
-    <CustomButton text="Security" icon="prime:lock" />
-    <div class="flex flex-col justify-between items-center">
-    <CustomButton text="Privacy Policy" icon="f7:doc" />
+    <!-- <CustomButton text="Security" icon="prime:lock" link="/menu/security" /> -->
         <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>
-    <CustomButton text="Compliance Policy" icon="ic:outline-policy" />
+    <CustomButton text="Privacy Policy" icon="f7:doc" link="/menu/privacy_policy" />
         <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>
-    <CustomButton text="Crypto Bot FAQ" icon="mingcute:question-line" />
+    <CustomButton text="Compliance Policy" icon="ic:outline-policy" link="/menu/compliance_policy" />
         <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>
-    <CustomButton text="Crypto Bot Features" icon="lets-icons:lamp" />
+    <CustomButton text="cPay FAQ" icon="mingcute:question-line" link="/menu/faq" />
         <span class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"></span>
-    <CustomButton text="Contact Us" icon="mingcute:chat-1-line" />
+    <CustomButton text="Contact Us" icon="mingcute:chat-1-line" link="/menu/contact" />
     </div>
   </div>
 </template>
