@@ -15,7 +15,7 @@
         <div v-for="tx in group.transactions" :key="tx.id" 
           :class="[
             'flex items-center w-full',
-            isClickable ? 'cursor-pointer hover:bg-gray-800/20' : ''
+            isClickable ? 'cursor-pointer group' : ''
           ]"
           @click="handleClick(tx)"
         >
@@ -27,7 +27,7 @@
           </span>
 
           <!-- Transaction Details -->
-          <div class="flex flex-1 items-center justify-between py-3 border-b border-[#313131]">
+          <div class="flex flex-1 items-center justify-between py-3 border-b group-hover:border-blue-600 transition-colors duration-200 border-[#313131]">
             <div class="flex flex-col">
               <span class="font-medium text-white">{{ getTransactionLabel(tx.type) }}</span>
               <span class="text-sm text-[#9b9b9b]">{{ formatDateTransaction(tx.date) }}</span>
