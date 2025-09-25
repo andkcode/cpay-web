@@ -109,7 +109,7 @@
                 class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800
                       text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
-                <UIcon name="lets-icons:date-today" class="w-6 h-6" />
+                <UIcon name="ic:round-call-made" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
                 <span class="text-xs text-[#9b9b9b]">To</span>
