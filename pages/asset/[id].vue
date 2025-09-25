@@ -121,7 +121,8 @@ async function fetchTokenTransactions(tokenId: number) {
     const token = await getTokenById(tokenId)
 
     const mapTransaction = (tx: any, type: string): TransactionUI => ({
-      id: tx.id || tx.publicId,
+      id: tx.id,
+      publicId: tx.publicId,
       amount: tx.amount || 0,
       token: tx.token || tx.tokenSymbol,
       tokenId: tx.tokenId,
