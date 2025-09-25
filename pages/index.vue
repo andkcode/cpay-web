@@ -8,7 +8,7 @@
 
     <template v-else>
       <!-- Top balance -->
-      <section class="flex flex-col items-center justify-items-center w-full mt-8">
+      <section class="flex flex-col items-center justify-items-center w-full mt-6">
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
