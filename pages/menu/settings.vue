@@ -8,7 +8,7 @@
     <!-- Loading State -->
     <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-gray-400">Loading coins...</span>
+      <span class="text-gray-400">Loading settings...</span>
     </div>
 
     <!-- Error State -->
