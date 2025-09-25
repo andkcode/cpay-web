@@ -1,43 +1,56 @@
 <template>
-  <div class="flex flex-col items-center justify-start w-full mt-4">
+  <div class="flex flex-col items-center justify-center w-full mt-4">
     <!-- Loading State -->
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full my-6">
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
       <span class="text-gray-400">Loading asset details...</span>
     </div>
 
     <template v-else-if="token">
       <!-- Token Icon & Balance -->
-      <section class="flex flex-col items-center space-y-4 mt-5 w-full">
+      <section class="flex flex-col items-center space-y-3 justify-center w-full">
         <!-- Token Icon -->
-        <div class="w-20 h-20 rounded-full bg-white flex items-center mb-4 justify-center overflow-hidden">
+        <div class="w-20 h-20 rounded-full bg-white flex self-center justify-self-center overflow-hidden">
           <img 
             :src="token.imageDataUrl" 
             :alt="token.symbol"
-            class="w-20 object-cover"
+            class="w-20 h-20"
           />
         </div>
 
         <!-- Balance -->
-        <div class="flex flex-col items-center space-y-1 mt-5">
-          <h2 class="text-2xl font-bold text-white">
-            ${{ formatAmount(balance * (token.price || 0)) }}
+        <div class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full">
+          
+          <h1>You {{ token.name }} balance</h1>
+          <!-- USD Balance -->
+          <h1 class="text-3xl font-bold text-white relative ">
+            {{ showBalance ? '$' + formatAmount(balance * (token.price || 0)) : hidedBalance }} 
+          </h1>
+
+          <!-- Eye Button absolute, centered vertically & horizontally relative to h1 -->
+          <UButton
+            size="xl"
+            :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
+            @click="toggleShowBalance"
+            class="absolute cursor-pointer top-1/2 right-[69rem] -translate-x-1/2 -translate-y-1/2 text-[#9b9b9b] bg-transparent hover:bg-transparent active:bg-transparent"
+          />
+
+          <!-- Token Balance -->
+          <h2 class="text-[#9b9b9b] relative z-10">
+            {{ showBalance ? '$' + formatBalance(balance) + ' ' + token.symbol : hidedBalance}}
           </h2>
-          <p class="text-[#9b9b9b]">
-            {{ formatBalance(balance) }} {{ token.symbol }}
-          </p>
         </div>
       </section>
 
       <!-- Action Buttons -->
-      <section class="flex justify-center space-x-20 w-full mb-8 mt-5">
+      <section class="flex justify-center items-center w-full mt-4 mb-4 space-x-8">
         <button class="cursor-pointer flex flex-col items-center justify-center">
             <UButton
             @click="handleDepositClick"
               icon="ic:round-call-received"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
+              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
             />
-            <p class="mt-1 text-gray-200">Deposit</p>
+            <p class="mt-1 text-white font-semibold text-sm">Deposit</p>
           </button>
 
           <!-- Withdraw -->
@@ -45,9 +58,9 @@
             <UButton
               icon="ic:round-call-made"
               @click="handleDepositWIthdraw"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
+              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
             />
-            <p class="mt-1 text-gray-200">Withdraw</p>
+            <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
           </button>
       </section>
 
@@ -90,6 +103,8 @@ interface TransactionUI {
 
 const route = useRoute()
 const router = useRouter()
+const showBalance = ref(true)
+const hidedBalance = "•••"
 const loading = ref(true)
 const token = ref<Token | null>(null)
 const balance = ref(0)
@@ -97,6 +112,10 @@ const transactions = ref([])
 const telegramUser = ref<any>(JSON.parse(localStorage.getItem('telegramUser') || 'null')) // Replace 'any' with your Telegram user type
 
 const userId = telegramUser.value?.id || 0
+
+function toggleShowBalance() {
+  showBalance.value = !showBalance.value
+}
 
 // Get APIs
 const { getTokenById } = useTokenApi()
