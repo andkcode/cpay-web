@@ -33,7 +33,7 @@
       <section class="flex justify-center space-x-20 w-full mb-8 mt-5">
         <button class="cursor-pointer flex flex-col items-center justify-center">
             <UButton
-              to="/deposit"
+            @click="handleDepositClick"
               icon="ic:round-call-received"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
@@ -44,7 +44,7 @@
           <button class="cursor-pointer flex flex-col items-center justify-center">
             <UButton
               icon="ic:round-call-made"
-              to="/withdraw"
+              @click="handleDepositWIthdraw"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
             <p class="mt-1 text-gray-200">Withdraw</p>
@@ -107,6 +107,18 @@ const { getUserChecks } = useCheckApi()
 
 const { groupByDate } = useTransactionGroups()
 const transactionGroups = computed(() => groupByDate(transactions.value))
+
+const handleDepositClick = () => {
+  router.push({
+    path: '/deposit/chain',
+    query: { token: token.value?.symbol || '' }
+})}
+
+const handleDepositWIthdraw = () => {
+  router.push({
+    path: '/withdraw/chain',
+    query: { token: token.value?.symbol || '' }
+})}
 
 async function fetchTokenTransactions(tokenId: number) {
   try {
