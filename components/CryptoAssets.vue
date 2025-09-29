@@ -86,7 +86,6 @@ import { useRouter } from 'vue-router'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 import { useTokenApi } from '../composables/useTokenApi'
-import { useBalanceApi } from '~/composables/useBalanceApi'
 
 // Add interface for Token type
 

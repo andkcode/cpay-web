@@ -1,4 +1,4 @@
-import { useRuntimeConfig } from '#app'
+import { $fetch } from 'ofetch'
 import { useAuthApi } from './useAuthApi'
 
 export interface Token {
