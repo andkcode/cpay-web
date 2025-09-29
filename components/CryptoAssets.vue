@@ -50,9 +50,7 @@
                 :class="{
                   'text-green-500': Number(asset.changePrice.toFixed(2)) > 0.0,
                   'text-red-500': Number(asset.changePrice.toFixed(2)) < 0.0,
-                  'text-gray-400':
-                    Number(formatTwoDigits(asset.changePrice.toFixed(2))) ===
-                    0.0,
+                  'text-gray-400': Number(asset.changePrice.toFixed(2)) === 0,
                 }"
                 class="text-sm"
               >
@@ -85,9 +83,8 @@ import { ref, computed, defineProps, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
+import { useBalanceApi } from '../composables/useBalanceApi'
 import { useTokenApi } from '../composables/useTokenApi'
-
-// Add interface for Token type
 
 const props = defineProps<{
   showBalance: boolean
@@ -116,9 +113,8 @@ onMounted(async () => {
     loading.value = false
   }
 })
-
 function formatAmount(value: number) {
-  return Number(value.toFixed(2)).toString()
+  return Number(value.toFixed(2)).toLocaleString('en-US')
 }
 
 const formatChangePrice = (price: number) => {
@@ -138,13 +134,6 @@ function formatPrice(value: number) {
   if (!decimal || Number(decimal) === 0) return formattedInteger
   if (decimal.length === 1) return formattedInteger + '.' + decimal
   return formattedInteger + '.' + decimal.slice(0, 2)
-}
-
-const formatTwoDigits = (num: number) => {
-  return num.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
 }
 
 function formatBalance(value: number, maxDecimals = 8): string {

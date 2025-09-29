@@ -1,4 +1,3 @@
-import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
 import { $fetch } from 'ofetch'
 
