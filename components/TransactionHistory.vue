@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useTransactionGroups } from '~/composables/useTransactionGroups'
+import { useTransactionGroups } from '../composables/useTransactionGroups'
 import { useRouter } from 'vue-router'
 
 interface TransactionUI {
