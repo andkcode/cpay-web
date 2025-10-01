@@ -1,5 +1,6 @@
 import { useAuthApi } from './useAuthApi'
 import { $fetch } from 'ofetch'
+import { useRuntimeConfig } from '#app'
 
 export function useBalanceApi() {
   const config = useRuntimeConfig()
