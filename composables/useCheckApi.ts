@@ -1,4 +1,3 @@
-// composables/useCheckApi.ts
 import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
 import type { CheckRequest, CheckResponse } from '~/types/invoice'
