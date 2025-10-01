@@ -6,7 +6,7 @@
     >
       <img
         class="ml-[0.2rem] rounded-full w-6 h-6 object-cover"
-        :src="userInfo.photoUrl"
+        :src="userInfo.photoUrl || avatar"
         alt="User avatar"
         loading="lazy"
       />
@@ -23,6 +23,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useTelegramAvatar } from '../composables/useTelegramAvatar'
+
+const avatar = ref(defaultAvatar)
+import defaultAvatar from '../public/avatar/default-avatar.png'
 
 interface TelegramUser {
   username: string
