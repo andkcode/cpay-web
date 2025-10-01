@@ -93,7 +93,7 @@ const props = defineProps<{
 const { getAllTokens } = useTokenApi()
 const { getBalances } = useBalanceApi()
 
-const tokens = ref(null)
+const tokens = ref()
 
 const showSmallBalances = ref(false)
 const hidedBalance = '•••'
@@ -121,7 +121,7 @@ const formatChangePrice = (price: number) => {
   const rounded = Number(price.toFixed(2))
 
   if (rounded > 0) return '+' + rounded.toFixed(2)
-  if (rounded < 0) return rounded.toFixed(2) // preserves minus
+  if (rounded < 0) return rounded.toFixed(2)
   return '0.00'
 }
 
