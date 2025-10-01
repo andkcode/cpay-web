@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useTelegramAvatar } from '~/composables/useTelegramAvatar'
+import { useTelegramAvatar } from '../composables/useTelegramAvatar'
 
 interface TelegramUser {
   username: string

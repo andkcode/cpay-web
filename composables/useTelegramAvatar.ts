@@ -1,5 +1,5 @@
 import { ref, onMounted, watch } from 'vue'
-import { useRuntimeConfig } from '#imports'
+import { useRuntimeConfig } from '#app'
 
 export interface TelegramUser {
   id: number
@@ -9,16 +9,16 @@ export interface TelegramUser {
   photo_url?: string
 }
 
-const config = useRuntimeConfig()
-
 export function useTelegramAvatar() {
   const user = ref<TelegramUser | null>(null)
   const avatarUrl = ref<string>('')
   const size = ref(128)
 
+  const runtimeConfig = useRuntimeConfig()
+
   const buildAvatarUrl = () => {
     if (!user.value?.id) return '/default-avatar.png'
-    const base = config.public.apiBase.replace('/api/v1', '')
+    const base = runtimeConfig.public.apiBase.replace('/api/v1', '')
     return `${base}/avatars/${user.value.id}.png?sizePx=${size.value}`
   }
 
