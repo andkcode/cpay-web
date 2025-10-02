@@ -1,5 +1,6 @@
 import { $fetch } from 'ofetch'
 import { useAuthApi } from './useAuthApi'
+import { useRuntimeConfig } from '#app'
 
 export interface Token {
   id: number

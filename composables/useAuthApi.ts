@@ -1,6 +1,6 @@
 import { ref } from 'vue'
-
 import { $fetch } from 'ofetch'
+import { useRuntimeConfig, useState } from '#app'
 
 interface IssueResponse {
   bearer: string

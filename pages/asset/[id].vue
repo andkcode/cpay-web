@@ -105,7 +105,7 @@ import { useBalanceApi } from '~/composables/useBalanceApi'
 import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
 import { useInvoiceApi } from '~/composables/useInvoiceApi'
 import { useCheckApi } from '~/composables/useCheckApi'
-import { useTransactionGroups } from '~/composables/useTransactionGroups'
+import { useTransactionGroups } from '~/composables/useTransactionGroupsApi'
 import Spinner from '~/components/Spinner.vue'
 import TransactionHistory from '~/components/TransactionHistory.vue'
 
