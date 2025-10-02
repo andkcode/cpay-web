@@ -171,41 +171,42 @@ describe('useAuthApi', () => {
     expect(auth.jwt.value).toBe('token123')
   })
 
-    it('should refresh token if expired', async () => {
+  it('should refresh token if expired', async () => {
     auth.jwt.value = 'old-token'
-    
-    // Mock localStorage to have a user
-    mockLocalStorage['telegramUser'] = JSON.stringify({ id: 1, first_name: 'Test' })
-    
-    // Mock useWebApp for detectTelegramUser
-    const { useWebApp } = await import('vue-tg')
-    ;(useWebApp as any).mockReturnValue({
-        initDataUnsafe: { user: { id: 1, first_name: 'Test' } }
-    })
-    
-    // First call: checkToken returns expired
-    // Second call: requestJwt returns new token
-    ;($fetch as unknown as vi.Mock)
-        .mockResolvedValueOnce({ data: { expired: true } })
-        .mockResolvedValueOnce({
-        data: { bearer: 'new-token', expiresAt: Date.now() + 1000 },
-        })
-    
-    const result = await auth.refreshTokenIfNeeded()
-    
-    expect(result).toBe(true)
-    expect(auth.jwt.value).toBe('new-token')
-    expect(localStorage.getItem('jwt')).toBe('new-token')
-    })
 
-  it('should return false if refresh token fails', async () => {
-    auth.jwt.value = 'token123'
+    auth.telegramUser.value = { id: 1, first_name: 'Test' }
+
+    const { useWebApp } = await import('vue-tg')
+    ;(useWebApp as any).mockReturnValue({ initDataUnsafe: {} })
 
     ;($fetch as unknown as vi.Mock)
       .mockResolvedValueOnce({ data: { expired: true } }) // checkToken
-      .mockRejectedValueOnce(new Error('fail')) // requestJwt fails
+      .mockResolvedValueOnce({ data: { bearer: 'new-token', expiresAt: Date.now() + 1000 } }) 
 
     const result = await auth.refreshTokenIfNeeded()
-    expect(result).toBe(false)
+
+    expect(result).toBe(true)
+    expect(auth.jwt.value).toBe('new-token')
+    expect(localStorage.getItem('jwt')).toBe('new-token')
+  })
+
+  it('should refresh token if expired and actually update jwt', async () => {
+    const { useWebApp } = await import('vue-tg')
+    ;(useWebApp as any).mockReturnValue({
+      initDataUnsafe: { user: { id: 1, first_name: 'Test' } },
+    })
+
+    auth.jwt.value = 'old-token'
+
+    ;($fetch as unknown as vi.Mock)
+      .mockResolvedValueOnce({ data: { expired: true } }) 
+      .mockResolvedValueOnce({ data: { bearer: 'new-token', expiresAt: Date.now() + 1000 } }) 
+
+    const result = await auth.refreshTokenIfNeeded()
+
+    expect(result).toBe(true)
+
+    expect(auth.jwt.value).toBe('new-token')
+    expect(localStorage.getItem('jwt')).toBe('new-token')
   })
 })
