@@ -2,6 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { useAuthApi } from '../composables/useAuthApi'
 import { $fetch } from 'ofetch'
 
+vi.mock('#app', () => ({
+  useRuntimeConfig: () => ({
+    public: { apiBase: 'https://api.test', botSecret: 'secret' },
+  }),
+  useState: (key: string, init: () => any) => ({ value: init() }),
+}))
+
 vi.mock('ofetch', () => ({
   $fetch: vi.fn(),
 }))
