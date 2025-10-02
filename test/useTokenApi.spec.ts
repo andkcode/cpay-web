@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { useTokenApi } from '@/composables/useTokenApi'
-import { useAuthApi } from '@/composables/useAuthApi'
 import { $fetch } from 'ofetch'
 
 vi.mock('ofetch')
@@ -11,7 +10,7 @@ const mockAuthApi = {
   getToken: mockGetToken
 }
 
-vi.mock('./useAuthApi', () => ({
+vi.mock('../composables/useAuthApi', () => ({
   useAuthApi: () => mockAuthApi
 }))
 
@@ -30,11 +29,12 @@ vi.mock('#app', () => ({
 describe('useTokenApi', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Set default token value for tests that need it
+    mockGetToken.mockReturnValue('jwt-token')
   })
 
   describe('getAllTokens', () => {
     it('should fetch and return tokens when token is available', async () => {
-      mockGetToken.mockReturnValue('jwt-token')
       vi.mocked($fetch).mockResolvedValue({ data: [{ id: 1, symbol: 'BTC' }] })
       
       const { getAllTokens } = useTokenApi()
@@ -57,7 +57,6 @@ describe('useTokenApi', () => {
     })
 
     it('should return empty array on fetch error', async () => {
-      mockGetToken.mockReturnValue('jwt-token')
       vi.mocked($fetch).mockRejectedValue(new Error('Network error'))
       
       const { getAllTokens } = useTokenApi()
@@ -105,8 +104,6 @@ describe('useTokenApi', () => {
 
   describe('getTokenById', () => {
     it('should fetch and return token by id when token is available', async () => {
-      // Setup mocks before creating the API instance
-      mockGetToken.mockReturnValue('jwt-token')
       vi.mocked($fetch).mockResolvedValue({ data: { id: 2, symbol: 'ETH' } })
       
       const { getTokenById } = useTokenApi()
@@ -130,7 +127,6 @@ describe('useTokenApi', () => {
     })
 
     it('should return null on fetch error', async () => {
-      mockGetToken.mockReturnValue('jwt-token')
       vi.mocked($fetch).mockRejectedValue(new Error('API down'))
 
       const { getTokenById } = useTokenApi()
@@ -140,7 +136,6 @@ describe('useTokenApi', () => {
     })
 
     it('should return null if response has no data', async () => {
-      mockGetToken.mockReturnValue('jwt-token')
       vi.mocked($fetch).mockResolvedValue({})
 
       const { getTokenById } = useTokenApi()
