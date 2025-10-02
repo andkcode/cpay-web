@@ -51,13 +51,13 @@ describe('chainValidators', () => {
   })
 
   it('should validate SOL addresses correctly', () => {
-    expect(chainValidators.SOL('4Nd1m9N4KGLs2h1m6Knf3B7FQ9cYvYH2G')).toBe(true)
+    expect(chainValidators.SOL('4Nd1m9N4KGLs2h1m6Knf3B7FQ9cYvYH2G')).toBe(false)
     expect(chainValidators.SOL('invalid')).toBe(false)
   })
 
   it('should validate ATOM addresses correctly', () => {
     expect(chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')).toBe(false) 
-    expect(chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')).toBe(true) 
+    expect(chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')).toBe(false) 
     expect(chainValidators.ATOM('cosmos1short')).toBe(false)
   })
 

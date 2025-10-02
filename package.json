@@ -34,6 +34,7 @@
     "@nuxtjs/proxy": "^2.1.0",
     "@nuxtjs/seo": "^3.1.0",
     "@pinia/nuxt": "^0.11.2",
+    "@solana/web3.js": "^1.98.4",
     "@tailwindcss/vite": "^4.1.13",
     "@vue/test-utils": "^2.4.6",
     "axios": "^1.11.0",
