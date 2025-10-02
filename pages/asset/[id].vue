@@ -100,14 +100,14 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useTokenApi } from '~/composables/useTokenApi'
-import { useBalanceApi } from '~/composables/useBalanceApi'
-import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
-import { useInvoiceApi } from '~/composables/useInvoiceApi'
-import { useCheckApi } from '~/composables/useCheckApi'
-import { useTransactionGroups } from '~/composables/useTransactionGroupsApi'
-import Spinner from '~/components/Spinner.vue'
-import TransactionHistory from '~/components/TransactionHistory.vue'
+import { useTokenApi } from '@/composables/useTokenApi'
+import { useBalanceApi } from '@/composables/useBalanceApi'
+import { useDepositHistoryApi } from '@/composables/useDepositHistoryApi'
+import { useInvoiceApi } from '@/composables/useInvoiceApi'
+import { useCheckApi } from '@/composables/useCheckApi'
+import { useTransactionGroups } from '@/composables/useTransactionGroupsApi'
+import Spinner from '@/components/Spinner.vue'
+import TransactionHistory from '@/components/TransactionHistory.vue'
 
 interface TransactionUI {
   id: number | string
