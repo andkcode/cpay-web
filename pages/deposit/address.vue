@@ -137,7 +137,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useFullDepositApi } from '~/composables/useDepositApi'
+import { useFullDepositApi } from '@/composables/useDepositApi'
+import { useTokenApi } from '@/composables/useTokenApi'
 
 const route = useRoute()
 const router = useRouter()
