@@ -1,7 +1,6 @@
-// types/api.ts
 
 export interface BalanceResponse {
-  available: Record<string, string> // string instead of BigDecimal for JSON safety
+  available: Record<string, string> 
   locked: Record<string, string>
 }
 
