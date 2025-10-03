@@ -23,7 +23,7 @@ export function useTransactionGroups() {
 
     // For older dates
     const day = date.getDate()
-    const month = date.toLocaleString('en-US', { month: 'short' })
+    const month = date.toLocaleString('en-US', { month: 'long' })
     return `${day} ${month}`
   }
 

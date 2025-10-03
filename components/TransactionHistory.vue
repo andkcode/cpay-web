@@ -28,7 +28,7 @@
         >
           <!-- Transaction Icon -->
           <span
-            class="w-11 h-11 rounded-full flex items-center justify-center mr-3"
+            class="w-10.5 h-10.5 rounded-full flex items-center justify-center mr-3"
             :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-800'"
           >
             <UIcon
