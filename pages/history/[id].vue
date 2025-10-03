@@ -285,11 +285,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
-import { useInvoiceApi } from '~/composables/useInvoiceApi'
-import { useCheckApi } from '~/composables/useCheckApi'
-import { useTokenApi } from '~/composables/useTokenApi'
+import { useRouter, useRoute } from 'vue-router'
+import { useDepositHistoryApi } from '@/composables/useDepositHistoryApi'
+import { useInvoiceApi } from '@/composables/useInvoiceApi'
+import { useCheckApi } from '@/composables/useCheckApi'
+import { useTokenApi } from '@/composables/useTokenApi'
 
 interface TransactionUI {
   id: number | string
