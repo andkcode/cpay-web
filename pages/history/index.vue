@@ -31,13 +31,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { useDepositHistoryApi } from '~/composables/useDepositHistoryApi'
-import { useInvoiceApi } from '~/composables/useInvoiceApi'
-import { useCheckApi } from '~/composables/useCheckApi'
-import { useTransactionGroups } from '~/composables/useTransactionGroupsApi'
-import { useTokenApi } from '~/composables/useTokenApi'
-import Spinner from '~/components/Spinner.vue'
-import TransactionHistory from '~/components/TransactionHistory.vue'
+import { useDepositHistoryApi } from '@/composables/useDepositHistoryApi'
+import { useInvoiceApi } from '@/composables/useInvoiceApi'
+import { useCheckApi } from '@/composables/useCheckApi'
+import { useRouter, useRoute } from 'vue-router'
+import { useTransactionGroups } from '@/composables/useTransactionGroupsApi'
+import { useTokenApi } from '@/composables/useTokenApi'
+import Spinner from '@/components/Spinner.vue'
+import TransactionHistory from '@/components/TransactionHistory.vue'
 
 interface TransactionGroup {
   id: number | string
