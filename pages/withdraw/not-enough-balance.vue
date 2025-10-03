@@ -67,8 +67,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { useTokenApi } from '~/composables/useTokenApi'
-import { useBalanceApi } from '~/composables/useBalanceApi'
+import { useTokenApi } from '@/composables/useTokenApi'
+import { useBalanceApi } from '@/composables/useBalanceApi'
 
 const route = useRoute()
 
