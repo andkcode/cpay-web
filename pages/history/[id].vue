@@ -70,12 +70,12 @@
               transaction.type === 'deposit' ||
               transaction.type === 'withdrawal'
             "
-            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 group"
             @click="copyToClipboard"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="heroicons:hashtag-16-solid" class="w-6 h-6" />
               </UButton>
@@ -88,7 +88,7 @@
                   }}
                   ⚬
                   <span class="text-blue-600 font-bold"
-                    >#{{ transaction.id }}</span
+                    >#{{ transaction.publicId }}</span
                   >
                 </h3>
               </div>
@@ -97,7 +97,7 @@
               <UIcon
                 :key="copyId"
                 :name="copyId ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 duration-200 text-blue-600 transition-transform"
+                class="w-5 h-5 duration-200 text-blue-700 transition-text group-hover:text-white group-active:text-white"
               />
             </Transition>
           </div>
@@ -127,12 +127,12 @@
               transaction.type === 'deposit' ||
               transaction.type === 'withdrawal'
             "
-            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 "
             @click="copyToClipboardAddress"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="ic:round-call-made" class="w-6 h-6" />
               </UButton>
@@ -149,7 +149,7 @@
               <UIcon
                 :key="copyAddress"
                 :name="copyAddress ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 duration-200 text-blue-600 transition-transform"
+                class="w-5 h-5 duration-200 text-blue-600 transition-text group-hover:text-white group-active:text-white"
               />
             </Transition>
           </div>
@@ -255,12 +255,12 @@
               transaction.type === 'deposit' ||
               transaction.type === 'withdrawal'
             "
-            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 hover:bg-blue-900 active:bg-blue-800"
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200"
             href="https://mempool.space/tx/{{ transaction.txHash }}"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="mynaui:bitcoin" class="w-6 h-6" />
               </UButton>
@@ -296,6 +296,7 @@ interface TransactionUI {
   amount: number
   token: string
   chain: string
+  publicId?: string
   usdAmount?: number
   date: string
   status: string
