@@ -81,9 +81,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useBalanceApi } from '~/composables/useBalanceApi'
-import { useTokenApi } from '~/composables/useTokenApi'
-import Spinner from '~/components/Spinner.vue'
+import { useBalanceApi } from '@/composables/useBalanceApi'
+import { useTokenApi } from '@/composables/useTokenApi'
+import Spinner from '@/components/Spinner.vue'
+import { watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 
 declare global {
   interface Window {
