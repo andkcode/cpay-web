@@ -85,8 +85,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useTokenApi } from '~/composables/useTokenApi'
-import Spinner from '~/components/Spinner.vue'
+import { useTokenApi } from '@/composables/useTokenApi'
+import Spinner from '@/components/Spinner.vue'
 
 interface Withdrawal {
   token: string
