@@ -61,10 +61,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
-import { useBalanceApi } from '~/composables/useBalanceApi'
-import { useTokenApi } from '~/composables/useTokenApi'
-import Spinner from '~/components/Spinner.vue'
+import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
+import { useBalanceApi } from '@/composables/useBalanceApi'
+import { useTokenApi } from '@/composables/useTokenApi'
+import Spinner from '@/components/Spinner.vue'
 
 const route = useRoute()
 const router = useRouter()
