@@ -71,8 +71,9 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import type { Token } from '~/composables/useTokenApi'
-import { useWithdrawalApi } from '~/composables/useWithdrawalApi'
+import { useTokenApi } from '@/composables/useTokenApi'
+import { useBalanceApi } from '@/composables/useBalanceApi'
+import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
 
 const router = useRouter()
 const search = ref('')
@@ -133,11 +134,19 @@ const filteredAssets = computed(() => {
 
   if (search.value) {
     const query = search.value.toLowerCase()
-    filtered = filtered.filter(
-      (t) =>
-        t.symbol.toLowerCase().includes(query) ||
-        t.name.toLowerCase().includes(query)
-    )
+  filtered = filtered.filter((t) => {
+    const query = search.value.toLowerCase()
+    const symbol = t.symbol.toLowerCase()
+    const name = t.name.toLowerCase()
+
+    if (symbol === query) return true
+
+    if (symbol.startsWith(query)) return true
+
+    if (name.includes(query)) return true
+
+    return false
+  })
   }
 
   filtered.sort((a, b) => b.available * b.price - a.available * a.price)
