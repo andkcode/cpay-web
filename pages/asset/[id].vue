@@ -68,7 +68,7 @@
           <UButton
             @click="handleDepositClick"
             icon="ic:round-call-received"
-            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
+            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
           />
           <p class="mt-1 text-white font-semibold text-sm">Deposit</p>
         </button>
@@ -80,7 +80,7 @@
           <UButton
             icon="ic:round-call-made"
             @click="handleDepositWIthdraw"
-            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full transition-colors duration-200"
+            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
           />
           <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
         </button>

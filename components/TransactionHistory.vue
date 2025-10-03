@@ -28,18 +28,18 @@
         >
           <!-- Transaction Icon -->
           <span
-            class="w-10 h-10 rounded-full flex items-center justify-center mr-3"
+            class="w-11 h-11 rounded-full flex items-center justify-center mr-3"
             :class="tx.status === 'pending' ? 'bg-yellow-600' : 'bg-blue-800'"
           >
             <UIcon
               :name="getTransactionIcon(tx.type)"
-              class="w-5 h-5 text-white"
+              class="w-6 h-6 text-white"
             />
           </span>
 
           <!-- Transaction Details -->
           <div
-            class="flex flex-1 items-center justify-between py-3 border-b group-hover:border-blue-600 transition-colors duration-200 border-[#313131]"
+            class="flex flex-1 items-center justify-between py-3 border-b group-hover:border-blue-700 transition-colors duration-200 border-[#313131]"
           >
             <div class="flex flex-col">
               <span class="font-medium text-white">{{
