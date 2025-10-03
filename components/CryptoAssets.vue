@@ -27,7 +27,7 @@
         v-for="asset in filteredAssets"
         :key="asset.symbol"
         @click="handleTokenClick(asset)"
-        class="flex items-center cursor-pointer hover:bg-[#1a1a1a]"
+        class="flex items-center cursor-pointer group"
       >
         <!-- Left: Icon -->
         <img
@@ -38,7 +38,7 @@
 
         <!-- Right -->
         <div
-          class="flex flex-1 items-center justify-between border-b border-[#282828] py-3"
+          class="flex flex-1 items-center justify-between border-b border-[#282828] group-hover:border-blue-700 duration-200 transition-colors py-3"
         >
           <div>
             <p class="font-semibold text-base">{{ asset.name }}</p>

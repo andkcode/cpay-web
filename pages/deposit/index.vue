@@ -56,7 +56,7 @@
             <p class="text-[#9b9b9b] text-sm">{{ token.name }}</p>
           </div>
           <div
-            class="flex flex-col items-end group-hover:bg-blue-600 rounded-full duration-200 transition-colors group-active:bg-blue-800"
+            class="flex flex-col items-end group-hover:bg-blue-700 rounded-full duration-200 transition-colors group-active:bg-blue-800"
           >
             <UIcon
               name="iconamoon:arrow-right-2"
