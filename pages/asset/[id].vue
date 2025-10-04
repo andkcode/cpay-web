@@ -181,6 +181,7 @@ async function fetchTokenTransactions(tokenId: number) {
       publicId: tx.publicId,
       amount: tx.amount || 0,
       token: tx.token || tx.tokenSymbol,
+      tokenPrice: token?.price || 0,
       tokenId: tx.tokenId,
       date: tx.createdAt,
       status: (tx.status || 'unknown').toLowerCase(),
