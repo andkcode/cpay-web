@@ -253,25 +253,19 @@ const copyToClipboard = async () => {
 }
 
 const shareAddress = async () => {
-  const message = `Here's my address for 💰 ${token.value} coin on 🌐 ${chainFullName.value}:\n${depositAddress.value}`
-
   if (window.Telegram?.WebApp) {
     try {
-      const WebApp = window.Telegram.WebApp
-
-      // send prepared message
-      WebApp.sendPreparedMessage({
-        id: depositAddress.value, // unique identifier for caching
-        text: message,
+      await window.Telegram.WebApp.shareMessage({
+        message: `Here's my address for 💰 ${token.value} coin on 🌐 ${chainFullName.value}:\n${depositAddress.value}`
       })
     } catch (err) {
-      console.error('Telegram sendPreparedMessage failed', err)
-      copyToClipboard()
+      console.error('Failed to share address:', err)
     }
   } else {
-    copyToClipboard()
+    console.warn('Telegram WebApp not available')
   }
 }
+
 
 const generateNewAddress = async () => {
   loading.value = true
