@@ -170,6 +170,13 @@ onMounted(async () => {
   const chainImageParam = route.query.chainImage as string
   const tokenImageParam = route.query.tokenImage as string
 
+  if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+    WebApp.ready()
+    WebApp.expand()
+    WebApp.enableClosingConfirmation()
+  }
+
   if (!tokenParam) {
     router.push('/deposit')
     return
@@ -253,19 +260,21 @@ const copyToClipboard = async () => {
 }
 
 const shareAddress = async () => {
-  if (window.Telegram?.WebApp) {
-    try {
-      await window.Telegram.WebApp.shareMessage({
-        message: `Here's my address for 💰 ${token.value} coin on 🌐 ${chainFullName.value}:\n${depositAddress.value}`
-      })
-    } catch (err) {
-      console.error('Failed to share address:', err)
-    }
-  } else {
+  const WebApp = window.Telegram?.WebApp
+  if (!WebApp) {
     console.warn('Telegram WebApp not available')
+    return
+  }
+
+  try {
+    // Telegram will automatically open the contact chooser
+    await WebApp.shareMessage(
+      `💰 Deposit address for ${token.value} (${chainFullName.value}):\n${depositAddress.value}`
+    )
+  } catch (error) {
+    console.error('Failed to share via Telegram:', error)
   }
 }
-
 
 const generateNewAddress = async () => {
   loading.value = true
