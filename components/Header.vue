@@ -1,20 +1,20 @@
 <template>
-  <header class="header w-full flex items-center justify-center">
+  <header class="header w-full flex items-center justify-center mt-2">
     <UButton
-      class="cursor-pointer px-0 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out"
+      class="cursor-pointer px-1 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out"
       to="/menu"
     >
       <img
-        class="ml-[0.2rem] rounded-full w-6 h-6 object-cover"
+        class="rounded-full w-6 h-6 object-cover"
         :src="userInfo.photoUrl || avatar"
         alt="User avatar"
         loading="lazy"
       />
 
       <p
-        class="text-sm font-semibold flex text-center px-1 mr-1 text-[#a1a1a1]"
+        class="text-sm font-semibold flex text-center mx-1 pr-1 text-[#8a8a8a]"
       >
-        {{ userInfo.firstName || userInfo.username || 'User' }}
+        Andrew
       </p>
     </UButton>
   </header>

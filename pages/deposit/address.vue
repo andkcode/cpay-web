@@ -260,19 +260,56 @@ const copyToClipboard = async () => {
 }
 
 const shareAddress = async () => {
+  const message = `💰 Deposit address for ${token.value} (${chainFullName.value}):\n${depositAddress.value}`
+
   const WebApp = window.Telegram?.WebApp
-  if (!WebApp) {
-    console.warn('Telegram WebApp not available')
-    return
+
+  // --- Ensure Telegram context is fresh ---
+  if (WebApp) {
+    try {
+      WebApp.ready()
+      WebApp.expand()
+
+      // Try Telegram’s native share first
+      await WebApp.shareMessage(message)
+
+      // Optional confirmation (works only if no exception)
+      WebApp.showPopup({
+        title: 'Shared!',
+        message: 'Your deposit address was successfully shared.',
+        buttons: [{ id: 'ok', type: 'ok', text: 'OK' }]
+      })
+      return
+    } catch (err: any) {
+      console.warn('Telegram share failed:', err)
+
+      // Handle the MESSAGE_EXPIRED or other Telegram errors
+      if (err?.error === 'MESSAGE_EXPIRED' || err?.code === 'MESSAGE_EXPIRED') {
+        console.log('Session expired — using Telegram fallback link')
+        WebApp.openTelegramLink(
+          `https://t.me/share/url?text=${encodeURIComponent(message)}`
+        )
+        return
+      }
+    }
   }
 
+  // --- Browser fallback (outside Telegram) ---
+  if (navigator.share) {
+    try {
+      await navigator.share({ text: message })
+      return
+    } catch (e) {
+      console.error('Web Share API failed:', e)
+    }
+  }
+
+  // --- Ultimate fallback: copy to clipboard ---
   try {
-    // Telegram will automatically open the contact chooser
-    await WebApp.shareMessage(
-      `💰 Deposit address for ${token.value} (${chainFullName.value}):\n${depositAddress.value}`
-    )
-  } catch (error) {
-    console.error('Failed to share via Telegram:', error)
+    await navigator.clipboard.writeText(message)
+    alert('Address copied to clipboard!')
+  } catch {
+    alert('Please copy the address manually.')
   }
 }
 
