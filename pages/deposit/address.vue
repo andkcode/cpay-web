@@ -259,19 +259,47 @@ const copyToClipboard = async () => {
   }
 }
 
-const shareAddress = () => {
-  const message = `💰 Here's my address for 🪙 ${token.value} coin on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
-  const url = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
+const shareAddress = async () => {
+  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
+  const tgShareUrl = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
 
-  // Detect if Telegram WebApp is available
-  if (window.Telegram?.WebApp) {
-    // For Telegram mobile app
-    window.Telegram.WebApp.openTelegramLink(url);
-  } else {
-    // For desktop / browser fallback
-    window.open(`tg://msg_url?text=${encodeURIComponent(message)}`, '_blank');
+  try {
+    // ✅ 1. Telegram WebApp (мобильная версия)
+    if (window.Telegram?.WebApp) {
+      const platform = window.Telegram.WebApp.platform;
+
+      if (platform === 'android' || platform === 'ios' || platform === 'mobile') {
+        // откроет pop-up "Forward to"
+        window.Telegram.WebApp.openTelegramLink(tgShareUrl);
+        return;
+      }
+
+      // ✅ 2. Telegram Desktop
+      if (platform === 'tdesktop' || platform === 'web' || platform === 'macos') {
+        // попробуем tg:// протокол
+        window.open(`tg://msg_url?text=${encodeURIComponent(message)}`, '_blank');
+        return;
+      }
+    }
+
+    // ✅ 3. Fallback для браузеров
+    if (navigator.share) {
+      await navigator.share({
+        title: 'Deposit Address',
+        text: message,
+      });
+      return;
+    }
+
+    // ✅ 4. Последний вариант — просто открыть ссылку или скопировать
+    await navigator.clipboard.writeText(message);
+    alert('Address copied to clipboard! You can paste it in Telegram manually.');
+  } catch (err) {
+    console.error('Share failed:', err);
+    alert('Unable to share this address. Try copying it manually.');
   }
 };
+
 
 const generateNewAddress = async () => {
   loading.value = true
