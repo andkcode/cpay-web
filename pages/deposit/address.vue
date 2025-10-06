@@ -260,18 +260,24 @@ const copyToClipboard = async () => {
 }
 
 const shareAddress = () => {
-  const message = `💰 Here's my address for 🪙 ${token.value} coin on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
+  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
   const url = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
 
-  // Detect if Telegram WebApp is available
   if (window.Telegram?.WebApp) {
-    // For Telegram mobile app
+    // Telegram Mobile WebApp
     window.Telegram.WebApp.openTelegramLink(url);
+  } else if (navigator.share) {
+    // Fallback для браузера / Telegram Desktop
+    navigator.share({
+      title: 'Deposit Address',
+      text: message,
+    });
   } else {
-    // For desktop / browser fallback
+    // Если даже это не поддерживается — просто открыть ссылку
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 };
+
 
 const generateNewAddress = async () => {
   loading.value = true
