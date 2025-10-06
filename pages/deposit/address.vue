@@ -260,20 +260,18 @@ const copyToClipboard = async () => {
 }
 
 const shareAddress = () => {
-  const WebApp = window.Telegram?.WebApp
-  if (!WebApp) {
-    console.error("Telegram WebApp not found")
-    return
+  const message = `💰 Here's my address for 🪙 ${token.value} coin on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
+  const url = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
+
+  // Detect if Telegram WebApp is available
+  if (window.Telegram?.WebApp) {
+    // For Telegram mobile app
+    window.Telegram.WebApp.openTelegramLink(url);
+  } else {
+    // For desktop / browser fallback
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
-
-  const message = `💰 Here's my address for 🪙 ${ token } coin on 💎 ${ chainFullName }:\n\n${ depositAddress }`
-
-  // ✅ Open native Telegram share popup
-  WebApp.openTelegramLink(
-    `https://t.me/share/url?text=${encodeURIComponent(message)}`
-  )
-}
-
+};
 
 const generateNewAddress = async () => {
   loading.value = true
