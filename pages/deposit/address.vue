@@ -275,25 +275,6 @@ const shareAddress = () => {
 }
 
 
-  // --- Browser fallback (outside Telegram) ---
-  if (navigator.share) {
-    try {
-      await navigator.share({ text: message })
-      return
-    } catch (e) {
-      console.error('Web Share API failed:', e)
-    }
-  }
-
-  // --- Ultimate fallback: copy to clipboard ---
-  try {
-    await navigator.clipboard.writeText(message)
-    alert('Address copied to clipboard!')
-  } catch {
-    alert('Please copy the address manually.')
-  }
-}
-
 const generateNewAddress = async () => {
   loading.value = true
   try {

@@ -14,7 +14,7 @@
       <p
         class="text-sm font-semibold flex text-center mx-1 pr-1 text-[#8a8a8a]"
       >
-        Andrew
+        {{ userInfo.firstName || userInfo.username || 'User' }}
       </p>
     </UButton>
   </header>
