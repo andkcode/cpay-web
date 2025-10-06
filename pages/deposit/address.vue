@@ -1,14 +1,13 @@
 <template>
   <div class="flex flex-col mt-4 items-center justify-center w-full">
-    <div class="rounded-lg w-full">
       <!-- QR and Address Section -->
-      <div class="rounded-lg">
         <div v-if="loading" class="flex flex-col items-center justify-center">
           <Spinner />
           <span class="text-gray-400">Loading transaction...</span>
         </div>
+        
         <div v-else-if="error" class="text-red-500">{{ error }}</div>
-        <div v-else class="flex flex-col items-center gap-6">
+        <div v-else class="flex flex-col items-center">
           <!-- QR Code -->
           <div class="flex flex-col items-center bg-[#242424] rounded-lg">
             <img
@@ -73,14 +72,11 @@
                 Share this Address
               </UButton>
             </div>
-          </div>
         </div>
-      </div>
-
       <div
-        class="flex flex-col mt-6 items-center justify-self-center space-y-2 max-w-[17rem]"
+        class="flex flex-col mt-4 items-center space-y-2"
       >
-        <span
+        <div
           class="text-[#9b9b9b] text-sm flex flex-row items-center text-center"
         >
           {{ token }} ({{ chain }})
@@ -94,22 +90,19 @@
             Deposit Address
             <UIcon name="mi:arrow-right-up" class="w-4 h-4" />
           </a>
-        </span>
+        </div>
 
-        <div
-          class="flex items-center justify-center flex-wrap rounded-md w-full"
-        >
-          <p class="text-white break-all text-center">
-            {{ depositAddress }}
+          <div class="text-white flex break-all max-w-[17rem] flex-col items-center space-y-1 justify-center text-center">
+            <p class="">{{ depositAddress }}</p>
             <Transition name="fade-scale" mode="out-in">
               <UIcon
                 :key="copy"
                 :name="copy ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 cursor-pointer duration-200 transition-transform text-[#9b9b9b]"
+                class="w-5 h-5 flex self-center justify-self-center cursor-pointer duration-200 transition-transform text-[#9b9b9b]"
                 @click="copyToClipboard"
               />
             </Transition>
-          </p>
+
         </div>
       </div>
 
