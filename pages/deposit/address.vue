@@ -143,6 +143,7 @@ const router = useRouter()
 let copy = ref(false)
 const tokenImage = ref('')
 const minDeposit = ref('')
+const toast = useToast()
 const chainFullName = ref('')
 const chainImage = ref('')
 const token = ref('')
@@ -356,10 +357,9 @@ const shareAddress = async () => {
 
     // ✅ 4. Последний вариант — просто открыть ссылку или скопировать
     await navigator.clipboard.writeText(message);
-    alert('Address copied to clipboard! You can paste it in Telegram manually.');
+    toast.success({ title: 'Success!', message: 'Your action was completed successfully.' })
   } catch (err) {
-    console.error('Share failed:', err);
-    alert('Unable to share this address. Try copying it manually.');
+    toast.error({ title: 'Errpr!', message: 'Unable to share this address. Try copying it manually.'});
   }
 };
 

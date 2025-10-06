@@ -34,6 +34,7 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     '@nuxtjs/i18n',
     '@nuxtjs/color-mode',
+    'nuxt-toast',
     'nuxt-security',
     'nuxt-swiper',
     '@nuxtjs/seo',
