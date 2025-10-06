@@ -85,12 +85,15 @@
         >
           {{ token }} ({{ chain }})
           <span class="text-white px-1">•</span>
-          <NuxtLink
-            class="gap-1 text-blue-600 flex items-center text-sm font-semibold justify-center flex-row"
+          <a 
+            :href="explorerUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-blue-600 cursor-pointer flex items-center text-sm font-semibold justify-center flex-row"
           >
             Deposit Address
-            <UIcon name="entypo:link" class="w-3 h-3" />
-          </NuxtLink>
+            <UIcon name="mi:arrow-right-up" class="w-4 h-4" />
+          </a>
         </span>
 
         <div
@@ -122,13 +125,13 @@
           <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
           Deposit from TON Wallet
         </UButton>
-        <UButton
+        <!-- <UButton
           @click="generateNewAddress"
           class="py-2 font-bold cursor-pointer rounded-sm w-full flex items-center justify-center bg-transparent text-blue-600 hover:text-blue-800 hover:bg-transparent active:text-blue-800 active:bg-transparent"
         >
           <UIcon name="basil:add-outline" class="w-5 h-5" />
           Generate New Address
-        </UButton>
+        </UButton> -->
       </div>
     </div>
   </div>
@@ -139,6 +142,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useFullDepositApi } from '@/composables/useDepositApi'
 import { useTokenApi } from '@/composables/useTokenApi'
+import { computed } from 'vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -163,6 +167,72 @@ declare global {
     Telegram: any
   }
 }
+
+const chainExplorers: Record<string, string> = {
+  // 🔹 Mainnets
+  ETH: 'https://etherscan.io/address/',
+  ETHEREUM: 'https://etherscan.io/address/',
+
+  BEP20: 'https://bscscan.com/address/',
+  BNB_SMART_CHAIN: 'https://bscscan.com/address/',
+  BINANCE_SMART_CHAIN: 'https://bscscan.com/address/',
+
+  TRON: 'https://tronscan.io/#/address/',
+  TRX: 'https://tronscan.io/#/address/',
+
+  TON: 'https://tonviewer.com/',
+
+  MATIC: 'https://polygonscan.com/address/',
+  POLYGON: 'https://polygonscan.com/address/',
+
+  ARB: 'https://arbiscan.io/address/',
+  ARBITRUM: 'https://arbiscan.io/address/',
+
+  OP: 'https://optimistic.etherscan.io/address/',
+  OPTIMISM: 'https://optimistic.etherscan.io/address/',
+
+  AVAX: 'https://snowtrace.io/address/',
+  AVALANCHE: 'https://snowtrace.io/address/',
+
+  BASE: 'https://basescan.org/address/',
+  
+  FTM: 'https://ftmscan.com/address/',
+  FANTOM: 'https://ftmscan.com/address/',
+
+  CELO: 'https://celoscan.io/address/',
+  GNOSIS: 'https://gnosisscan.io/address/',
+  NEAR: 'https://nearblocks.io/address/',
+  
+  SOL: 'https://solscan.io/account/',
+  SOLANA: 'https://solscan.io/account/',
+
+  ZKSYNC: 'https://explorer.zksync.io/address/',
+  SCROLL: 'https://scrollscan.com/address/',
+  LINEA: 'https://lineascan.build/address/',
+  MANTLE: 'https://mantlescan.xyz/address/',
+  BLAST: 'https://blastscan.io/address/',
+  METIS: 'https://andromeda-explorer.metis.io/address/',
+  AURORA: 'https://explorer.aurora.dev/address/',
+
+  GOERLI: 'https://goerli.etherscan.io/address/',
+  SEPOLIA: 'https://sepolia.etherscan.io/address/',
+  MUMBAI: 'https://mumbai.polygonscan.com/address/',
+  BSCTEST: 'https://testnet.bscscan.com/address/',
+  ARBSEPOLIA: 'https://sepolia.arbiscan.io/address/',
+  OPSEPOLIA: 'https://sepolia-optimism.etherscan.io/address/',
+}
+
+const explorerUrl = computed(() => {
+  const key = chain.value?.toUpperCase().trim().replace(/\s+/g, '')
+  const base = chainExplorers[key]
+
+  if (base && depositAddress.value) {
+    return `${base}${depositAddress.value}`
+  }
+  return `https://www.google.com/search?q=${encodeURIComponent(
+    `${chain.value} explorer ${depositAddress.value}`
+  )}`
+})
 
 onMounted(async () => {
   const tokenParam = route.query.token as string
@@ -301,22 +371,23 @@ const shareAddress = async () => {
 };
 
 
-const generateNewAddress = async () => {
-  loading.value = true
-  try {
-    const response = await getDepositWithQr(chain.value, token.value)
-    if (response.status === 'success') {
-      depositAddress.value = response.data.address
-      qrDataUrl.value = response.data.qrDataUrl
-    } else {
-      error.value = response.message
-    }
-  } catch (err) {
-    error.value = 'Failed to generate new address'
-  } finally {
-    loading.value = false
-  }
-}
+// const generateNewAddress = async () => {
+//   loading.value = true
+//   try {
+//     const response = await getDepositWithQr(chain.value, token.value)
+//     if (response.status === 'success') {
+//       depositAddress.value = response.data.address
+//       qrDataUrl.value = response.data.qrDataUrl
+//     } else {
+//       error.value = response.message
+//     }
+//   } catch (err) {
+//     error.value = 'Failed to generate new address'
+//   } finally {
+//     loading.value = false
+//   }
+// }
+
 </script>
 <style scoped>
 .fade-scale-enter-active,
