@@ -266,7 +266,7 @@ const shareAddress = () => {
     return
   }
 
-  const message = `💰 Here's my address for 💎 USDT coin on 🌕 Tron:\n\nTLWCxwabwshh39u9Rg2lXqgg5BTk3yuNsq`
+  const message = `💰 Here's my address for 🪙 ${ token } coin on 💎 ${ chainFullName }:\n\n${ depositAddress }`
 
   // ✅ Open native Telegram share popup
   WebApp.openTelegramLink(
