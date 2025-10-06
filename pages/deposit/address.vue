@@ -259,40 +259,21 @@ const copyToClipboard = async () => {
   }
 }
 
-const shareAddress = async () => {
-  const message = `💰 Deposit address for ${token.value} (${chainFullName.value}):\n${depositAddress.value}`
-
+const shareAddress = () => {
   const WebApp = window.Telegram?.WebApp
-
-  // --- Ensure Telegram context is fresh ---
-  if (WebApp) {
-    try {
-      WebApp.ready()
-      WebApp.expand()
-
-      // Try Telegram’s native share first
-      await WebApp.shareMessage(message)
-
-      // Optional confirmation (works only if no exception)
-      WebApp.showPopup({
-        title: 'Shared!',
-        message: 'Your deposit address was successfully shared.',
-        buttons: [{ id: 'ok', type: 'ok', text: 'OK' }]
-      })
-      return
-    } catch (err: any) {
-      console.warn('Telegram share failed:', err)
-
-      // Handle the MESSAGE_EXPIRED or other Telegram errors
-      if (err?.error === 'MESSAGE_EXPIRED' || err?.code === 'MESSAGE_EXPIRED') {
-        console.log('Session expired — using Telegram fallback link')
-        WebApp.openTelegramLink(
-          `https://t.me/share/url?text=${encodeURIComponent(message)}`
-        )
-        return
-      }
-    }
+  if (!WebApp) {
+    console.error("Telegram WebApp not found")
+    return
   }
+
+  const message = `💰 Here's my address for 💎 USDT coin on 🌕 Tron:\n\nTLWCxwabwshh39u9Rg2lXqgg5BTk3yuNsq`
+
+  // ✅ Open native Telegram share popup
+  WebApp.openTelegramLink(
+    `https://t.me/share/url?text=${encodeURIComponent(message)}`
+  )
+}
+
 
   // --- Browser fallback (outside Telegram) ---
   if (navigator.share) {
