@@ -359,11 +359,16 @@ const shareTelegramMobile = async () => {
 // Desktop / Telegram client sharing
 const shareTelegramDesktop = () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
-  const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`;
+  const telegramLink = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
 
-  window.Telegram.WebApp.open(telegramLink);
-
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openLink(telegramLink);
+  } else {
+    // fallback for browsers
+    window.open(telegramLink, "_blank");
   }
+};
+
 
 const shareTelegram = () => {
   if (window.Telegram?.WebApp) {
