@@ -4,7 +4,7 @@
   >
     <div class="flex flex-col justify-between items-center">
       <CustomButton
-        text="Settings"
+        :text="$t('settings')"
         icon="carbon:settings"
         link="/menu/settings"
       />
@@ -15,7 +15,7 @@
         class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"
       ></span>
       <CustomButton
-        text="Privacy Policy"
+        :text="$t('privacyPolicy')"
         icon="f7:doc"
         link="/menu/privacy_policy"
       />
@@ -23,7 +23,7 @@
         class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"
       ></span>
       <CustomButton
-        text="Compliance Policy"
+        :text="$t('compliancePolicy')"
         icon="ic:outline-policy"
         link="/menu/compliance_policy"
       />
@@ -31,7 +31,7 @@
         class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"
       ></span>
       <CustomButton
-        text="cPay FAQ"
+        :text="$t('cPayFAQ')"
         icon="mingcute:question-line"
         link="/menu/faq"
       />
@@ -39,7 +39,7 @@
         class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"
       ></span>
       <CustomButton
-        text="Contact Us"
+        :text="$t('contactUs')"
         icon="mingcute:chat-1-line"
         link="/menu/contact"
       />

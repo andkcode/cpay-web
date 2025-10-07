@@ -1,3 +1,13 @@
 {
-  "settings": "Settings"
+  "settings": "Settings",
+  "language": "Language",
+  "enableSounds": "Enable Sounds",
+  "privacyPolicy": "Privacy Policy",
+  "compliancePolicy": "Compliance Policy",
+  "cPayFAQ": "cPay FAQ",
+  "contactUs": "Contact Us",
+  "addressBook": "Address Book",
+  "loading": "Loading",
+  "error": "Error",
+  "security": "Security"
 }

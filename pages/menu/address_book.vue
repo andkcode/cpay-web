@@ -1,8 +1,8 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <section class="flex flex-col items-center w-full mb-8">
-      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">
-        ADDRESS BOOK
+      <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]">
+        {{ $t('addressBook') }}
       </h2>
     </section>
 
@@ -12,12 +12,12 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-gray-400">Loading address book...</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
     <div v-else-if="error" class="text-red-500 text-center py-4">
-      {{ error }}
+      {{ $t(error) }}
     </div>
 
     <section class="flex flex-col items-center w-full"></section>

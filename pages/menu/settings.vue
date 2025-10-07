@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <section class="flex flex-col items-center w-full mb-8">
-      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">
+      <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]">
         {{ $t('settings') }}
       </h2>
     </section>
@@ -9,12 +9,12 @@
     <!-- Loading State -->
     <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-gray-400">{{ $t('loadingSettings') }}</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
     <div v-else-if="error" class="text-red-500 text-center py-4">
-      {{ error }}
+      {{ $t(error) }}
     </div>
 
     <section class="flex flex-col items-center w-full space-y-4 overflow-hidden">
@@ -24,7 +24,7 @@
           @click="toggleDropdown"
           class="text-sm w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
         >
-          <p>Language</p>
+          <p>{{ $t('language') }}</p>
           <div class="flex items-center space-x-3 text-[#9b9b9b] justify-center flex-row">
             <p class="text-end">{{ selectedLanguageName }}</p>
             <UIcon name="mingcute:down-line" class="text-sm" />
