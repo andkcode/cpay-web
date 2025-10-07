@@ -361,7 +361,7 @@ const shareTelegramDesktop = () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
   const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`;
 
-  window.Telegram.WebApp.openLink(telegramLink);
+  window.Telegram.WebApp.openTelegramLink(telegramLink);
 
   }
 
