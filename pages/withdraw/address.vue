@@ -6,12 +6,12 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-[#9b9b9b]">Loading details...</span>
+      <span class="text-[#9b9b9b]">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
     <div v-else-if="errorMessage" class="text-red-500 text-center py-4">
-      {{ errorMessage }}
+      {{ $t(error) }}
     </div>
 
     <!-- Main Content -->
@@ -31,7 +31,7 @@
             <h3 class="text-white font-semibold">{{ name }}</h3>
             <div class="flex justify-center">
               <p class="flex items-center gap-1 text-blue-600 text-sm">
-                Change asset
+                {{ $t("changeAsset") }}
                 <UIcon name="mingcute:right-line" class="text-[0.8rem]" />
               </p>
             </div>
@@ -59,7 +59,7 @@
             <h3 class="text-white font-semibold">{{ chainFullName }}</h3>
             <div class="flex justify-center">
               <p class="flex items-center gap-1 text-blue-600 text-sm">
-                Change network
+                {{ $t("changeNetwork") }}
                 <UIcon name="mingcute:right-line" class="text-[0.8rem]" />
               </p>
             </div>
@@ -69,7 +69,7 @@
           <p class="font-semibold text-white">
             {{ withdrawalFee }} {{ token }}
           </p>
-          <p class="text-[#9b9b9b] text-sm">Fee</p>
+          <p class="text-[#9b9b9b] text-sm">{{ $t("fee") }}</p>
         </div>
       </UButton>
 
@@ -96,7 +96,7 @@
               for="address"
               class="absolute left-4 top-2.5 text-sm transition-all peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b] peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
             >
-              Address
+              {{ $t("address") }}
             </label>
           </div>
           <p v-if="addressError" class="text-red-500 px-4 text-sm">
@@ -128,7 +128,7 @@
                 for="amount"
                 class="absolute left-4 top-2.5 text-sm transition-all peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b] peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
               >
-                Amount {{ token }}
+                {{ $t("amountLower") }} {{ token }}
               </label>
 
               <!-- Max Button inside input -->
@@ -137,7 +137,7 @@
                 @click="withdrawAmount = balance.toString()"
                 class="absolute cursor-pointer right-4 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
               >
-                Max
+                {{ $t("max") }}
               </UButton>
             </div>
             <p v-if="amountError" class="text-red-500 text-sm px-4">
@@ -160,7 +160,7 @@
         v-if="!toggleComment && chain === 'TON'"
         class="w-full cursor-pointer text-blue-600 bg-transparent hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transaparent text-sm rounded-sm"
       >
-        + Add comment
+        + {{ $t("addComment") }}
       </UButton>
 
       <!-- Messages -->
@@ -172,7 +172,7 @@
       :disabled="!isValid"
       :class="{ 'opacity-50 cursor-not-allowed': !isValid }"
     >
-      Continue
+      {{ $t("continue") }}
     </button>
   </div>
 </template>

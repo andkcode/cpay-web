@@ -3,7 +3,7 @@
     <!-- Header -->
     <section class="flex flex-col items-center w-full mb-2">
       <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">
-        CHOOSE NETWORK
+        {{ $t('chooseNetwork') }}
       </h2>
     </section>
 
@@ -13,12 +13,12 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-gray-400">Loading networks...</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
     <div v-else-if="error" class="text-red-500 text-center py-4">
-      {{ error }}
+      {{ $t(error) }}
     </div>
 
     <!-- Chain List -->

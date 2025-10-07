@@ -18,25 +18,25 @@
 
       <!-- Message -->
       <h1 class="text-2xl font-bold text-center w-full">
-        Not enough {{ token }} to withdraw
+        {{ $t('notEnough') }} {{ token }} {{ $t('toWithdraw') }}
       </h1>
 
       <div class="w-full text-gray-400 bg-[#232323] px-4 py-1 rounded-lg my-4">
         <table class="w-full text-start">
           <tr class="border-b border-[#2c2c2c]">
-            <td class="py-3">Balance</td>
+            <td class="py-3">{{ $t('balance') }}</td>
             <td class="text-end font-semibold text-red-500">
               {{ balance }} {{ token }}
             </td>
           </tr>
           <tr class="border-b border-[#2c2c2c]">
-            <td class="py-3">Withdrawals from</td>
+            <td class="py-3">{{ $t('withdrawFrom') }}</td>
             <td class="text-end font-semibold text-white">
               {{ minWithdrawal }} {{ token }}
             </td>
           </tr>
           <tr>
-            <td class="py-3">Fee</td>
+            <td class="py-3">{{ $t('fee') }}</td>
             <td class="text-end font-semibold text-white">
               {{ withdrawalFee }} {{ token }}
             </td>
@@ -45,8 +45,7 @@
       </div>
 
       <p class="text-center w-full text-gray-400">
-        Fees and limits for <span class="font-semibold">{{ token }}</span> in
-        the network
+        {{ $t('feesAndLimits') }} <span class="font-semibold">{{ token }}</span> {{ $t('inTheNetwork') }}
         <span class="font-semibold">{{ chainFullName }} - {{ chain }}</span
         >.
       </p>
@@ -59,7 +58,7 @@
       :to="`/`"
       class="bottom-1 w-[calc(100%-2rem)] mb-2 fixed rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
     >
-      Back
+      {{ $t('back') }}
     </UButton>
   </div>
 </template>

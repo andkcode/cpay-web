@@ -6,7 +6,7 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-[#9b9b9b]">Loading details...</span>
+      <span class="text-[#9b9b9b]">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
@@ -20,7 +20,7 @@
       <div class="flex flex-row items-center space-x-3 relative">
         <img :src="tokenImage" alt="token" class="w-10 h-10 rounded-full" />
         <div class="">
-          <p class="text-sm text-[#9b9b9b]">Total amount</p>
+          <p class="text-sm text-[#9b9b9b]">{{ $t('totalAmount') }}</p>
           <p class="font-semibold">
             {{ formatBalance(totalAmount) }} {{ token }} (${{
               formatBalance(totalAmount * tokenPrice)
@@ -37,7 +37,7 @@
       <!-- Fee -->
       <div class="flex relative justify-between items-center pl-15 pt-4">
         <div>
-          <p class="text-sm text-[#9b9b9b]">Fee</p>
+          <p class="text-sm text-[#9b9b9b]">{{ $t('fee') }}</p>
           <p class="font-semibold">
             {{ formatBalance(withdrawalFee) }} {{ token }} (${{
               formatBalance(withdrawalFee * tokenPrice)
@@ -55,7 +55,7 @@
       <!-- Sending Amount -->
       <div class="flex justify-between items-center pl-15 pt-4 pb-2">
         <div>
-          <p class="text-sm text-[#9b9b9b]">Sending</p>
+          <p class="text-sm text-[#9b9b9b]">{{ $t('sending') }}</p>
           <p class="font-semibold">
             {{ formatBalance(amount) }} {{ token }} (${{
               formatBalance(amount * tokenPrice)
@@ -68,7 +68,7 @@
       <div class="flex items-center space-x-3">
         <img :src="chainImage" alt="chain" class="w-9 h-9 rounded-full" />
         <div>
-          <p class="text-sm text-[#9b9b9b]">Network</p>
+          <p class="text-sm text-[#9b9b9b]">{{ $t('network') }}</p>
           <p class="font-semibold">{{ chainFullName }} ({{ chain }})</p>
         </div>
       </div>
@@ -81,7 +81,7 @@
           <UIcon name="ci:arrow-up-right-md" class="text-white text-xl" />
         </div>
         <div class="break-all">
-          <p class="text-sm text-[#9b9b9b]">To</p>
+          <p class="text-sm text-[#9b9b9b]">{{ $t('to') }}</p>
           <div class="flex flex-row items-center justify-center space-x-2">
             <p class="font-semibold text-blue-700">{{ address }}</p>
             <Transition name="fade-scale" mode="out-in">
@@ -104,7 +104,7 @@
       :disabled="loading"
       :class="{ 'opacity-50 cursor-not-allowed': loading }"
     >
-      Confirm Withdrawal
+      {{ $t("confirm") }}
     </button>
   </div>
 </template>

@@ -8,7 +8,7 @@
       class="flex flex-col items-center justify-center w-full h-full"
     >
       <Spinner />
-      <span class="text-[#9b9b9b]">Loading withdrawal details...</span>
+      <span class="text-[#9b9b9b]">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
@@ -46,11 +46,11 @@
         </div>
 
         <p class="text-center text-sm text-white max-w-[18rem]">
-          Coins via {{ withdrawal?.chain }} will be sent to
+          {{ $t('coinsVia') }} {{ withdrawal?.chain }} {{ $t('willBeSendTo') }}
           <span class="text-blue-500 break-all">{{
             formatTxHash(withdrawal?.destinationAddress)
           }}</span>
-          shortly.
+          {{ $t('shortly') }}
         </p>
         <!-- 
         <div class="flex justify-between w-full max-w-md text-sm">
@@ -77,7 +77,7 @@
       @click="goToHome"
       class="w-[calc(100%-2rem)] cursor-pointer mb-2 rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
     >
-      Open Wallet
+      {{ $t('openWallet') }}
     </button>
   </section>
 </template>
