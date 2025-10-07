@@ -67,7 +67,7 @@
               <UButton
                 icon="uil:share"
                 class="w-full text-blue-600 font-bold text-center flex items-center justify-center cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent"
-                @click="shareAddress"
+                @click="shareTelegram"
               >
                 Share this Address
               </UButton>
@@ -323,6 +323,13 @@ const copyToClipboard = async () => {
   }
 }
 
+const shareTelegram = () => {
+  const shareUrl = encodeURIComponent("https://core.telegram.org/widgets/share");
+  const telegramUrl = `https://t.me/share/url?url=${shareUrl}&text=${encodeURIComponent("Check this out!")}`;
+  
+  window.open(telegramUrl, "_blank");
+};
+
 const shareAddress = async () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
   const encodedMessage = encodeURIComponent(message);
@@ -403,8 +410,7 @@ setTimeout(() => {
 //     loading.value = false
 //   }
 // }
-
-</script>
+</script> 
 <style scoped>
 .fade-scale-enter-active,
 .fade-scale-leave-active {
