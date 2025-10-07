@@ -73,7 +73,11 @@ export default {
       selectedLanguage: localStorage.getItem('lang') || this.$i18n.locale,
       languages: [
         { code: 'en', name: 'English' },
+        { code: 'es', name: 'Español' },
+        { code: 'pr', name: 'Português' },
         { code: 'ru', name: 'Русский' },
+        { code: 'zh', name: '中文' },
+        { code: 'ar', name: 'العربية' },
       ],
     }
   },
