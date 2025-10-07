@@ -1,21 +1,21 @@
-// plugins/telegram-lang.client.js
+// client-side only
 export default defineNuxtPlugin(async (nuxtApp) => {
-  // Wait until i18n is injected
   const i18n = nuxtApp.$i18n
   if (!i18n) return
 
-  // Get Telegram user's language
   const tgLang = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code
   const supported = ['en', 'es', 'pt', 'ru', 'zh', 'ar']
   const normalized = supported.includes(tgLang) ? tgLang : 'en'
 
-  try {
-    // ✅ Use i18n.setLocale() which automatically lazy-loads JSON
-    await i18n.setLocale(normalized)
+  const stored = localStorage.getItem('lang')
+  const langToSet = stored || normalized
 
-    // Save for later use
-    localStorage.setItem('lang', normalized)
+  try {
+    // dynamically fetch JSON and set locale
+    await i18n.setLocale(langToSet)
+    localStorage.setItem('lang', langToSet)
+    console.log('[i18n] Locale set to', langToSet)
   } catch (err) {
-    console.error('[i18n] Failed to set Telegram locale:', err)
+    console.error('[i18n] Failed to set locale:', err)
   }
 })
