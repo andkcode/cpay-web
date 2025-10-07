@@ -369,6 +369,7 @@ const shareTelegramDesktop = () => {
   }
 };
 
+//IT IS POSSIBLE TO SHARE THE ADDRESS VIA COPYBOARD
 
 const shareTelegram = () => {
   if (window.Telegram?.WebApp) {

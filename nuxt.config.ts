@@ -41,6 +41,18 @@ export default defineNuxtConfig({
     '@nuxt/test-utils/module',
     'nuxt-cron',
   ],
+  i18n: {
+    defaultLocale: 'en',
+    langDir: 'locales',
+    locales: [
+      { code: 'en', name: 'English', file: 'en.json' },
+      { code: 'es', name: 'Spanish', file: 'es.json' },
+      { code: 'pt', name: 'Portuguese', file: 'pt.json' },
+      { code: 'ru', name: 'Russian', file: 'ru.json' },
+      { code: 'zh', name: 'Chinese', file: 'zh.json' },
+      { code: 'ar', name: 'Arabic', file: 'ar.json' },
+    ],
+  },
   css: ['~/assets/css/main.css'],
   postcss: {
     plugins: {
@@ -114,16 +126,6 @@ export default defineNuxtConfig({
         },
       },
     },
-  },
-  i18n: {
-    bundle: {
-      optimizeTranslationDirective: false,
-    },
-    locales: [
-      { code: 'en', language: 'en-US' },
-      { code: 'fr', language: 'fr-FR' },
-    ],
-    defaultLocale: 'en',
   },
   cron: {
     jobs: [

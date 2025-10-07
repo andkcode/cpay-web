@@ -2,17 +2,14 @@
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <section class="flex flex-col items-center w-full mb-8">
       <h2 class="text-base font-semibold flex self-start text-[#9b9b9b]">
-        SETTINGS
+        {{ $t('settings') }}
       </h2>
     </section>
 
     <!-- Loading State -->
-    <div
-      v-if="loading"
-      class="flex flex-col items-center justify-center w-full"
-    >
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-gray-400">Loading settings...</span>
+      <span class="text-gray-400">{{ $t('loadingSettings') }}</span>
     </div>
 
     <!-- Error State -->
@@ -20,13 +17,7 @@
       {{ error }}
     </div>
 
-    <section
-      class="flex flex-col items-center w-full space-y-4 overflow-hidden"
-    >
-      <!-- <UButton class="text-sm rounded-none w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent">
-        <p>Time Zone</p>
-      </UButton>
-    <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span> -->
+    <section class="flex flex-col items-center w-full space-y-4 overflow-hidden">
       <!-- Language Dropdown -->
       <div class="relative w-full rounded-none">
         <UButton
@@ -34,9 +25,7 @@
           class="text-sm w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
         >
           <p>Language</p>
-          <div
-            class="flex items-center space-x-3 text-[#9b9b9b] justify-center flex-row"
-          >
+          <div class="flex items-center space-x-3 text-[#9b9b9b] justify-center flex-row">
             <p class="text-end">{{ selectedLanguageName }}</p>
             <UIcon name="mingcute:down-line" class="text-sm" />
           </div>
@@ -59,26 +48,17 @@
           </li>
         </ul>
       </div>
-      <!-- <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span>
-      <UButton class="text-sm rounded-none flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent">
-        <p>Local Currency</p>
-      </UButton> -->
-      <span
-        class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"
-      ></span>
+
+      <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span>
+
       <UButton
         class="text-sm rounded-none flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
       >
-        <p>Enable Sounds</p>
+        <p>{{ $t('enableSounds') }}</p>
         <USwitch color="neutral" />
       </UButton>
-      <span
-        class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"
-      ></span>
-      <!-- <UButton class="text-sm rounded-none flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent">
-        <p>Diagnostic</p>
-      </UButton>
-          <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span> -->
+
+      <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span>
     </section>
   </div>
 </template>
@@ -87,18 +67,20 @@
 export default {
   data() {
     return {
+      loading: false,
+      error: null,
       dropdownOpen: false,
-      selectedLanguage: 'en',
+      selectedLanguage: localStorage.getItem('lang') || this.$i18n.locale,
       languages: [
         { code: 'en', name: 'English' },
-        { code: 'ru', name: 'Russian' },
+        { code: 'ru', name: 'Русский' },
       ],
     }
   },
   computed: {
     selectedLanguageName() {
       const lang = this.languages.find((l) => l.code === this.selectedLanguage)
-      return lang ? lang.name : 'Select Language'
+      return lang ? lang.name : this.$t('selectLanguage')
     },
   },
   methods: {
@@ -107,12 +89,13 @@ export default {
     },
     selectLanguage(lang) {
       this.selectedLanguage = lang.code
+      this.$i18n.locale = lang.code
+      localStorage.setItem('lang', lang.code)
       this.dropdownOpen = false
-      console.log('Selected:', lang.code)
+      console.log('Language changed to:', lang.code)
     },
   },
   mounted() {
-    // Close dropdown if clicked outside
     document.addEventListener('click', (e) => {
       const dropdown = this.$el.querySelector('.relative')
       if (!dropdown.contains(e.target)) {
