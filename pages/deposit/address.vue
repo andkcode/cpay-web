@@ -3,10 +3,10 @@
       <!-- QR and Address Section -->
         <div v-if="loading" class="flex flex-col items-center justify-center">
           <Spinner />
-          <span class="text-gray-400">Loading transaction...</span>
+          <span class="text-gray-400">{{ $t('loading') }}</span>
         </div>
         
-        <div v-else-if="error" class="text-red-500">{{ error }}</div>
+        <div v-else-if="error" class="text-red-500">{{ $t(error) }}</div>
         <div v-else class="flex flex-col items-center">
           <!-- QR Code -->
           <div class="flex flex-col items-center bg-[#242424] rounded-lg">
@@ -22,7 +22,7 @@
               <p
                 class="flex flex-wrap items-center justify-center gap-1 py-4 px-4"
               >
-                <span>Send only</span>
+                <span>{{ $t('sendOnly') }}</span>
 
                 <!-- Token -->
                 <span class="flex items-center gap-1">
@@ -34,7 +34,7 @@
                   <span class="text-[#9b9b9b] font-bold">{{ token }}</span>
                 </span>
 
-                <span>via</span>
+                <span>{{ $t('via') }}</span>
 
                 <!-- Chain -->
                 <span class="flex items-center gap-1">
@@ -48,7 +48,7 @@
                   }}</span>
                 </span>
 
-                <span>to this address, otherwise coins will be lost.</span>
+                <span>{{ $t('toThisAddress') }}</span>
               </p>
             </div>
 
@@ -56,7 +56,7 @@
               class="flex flex-col w-full border-t-1 border-b-1 border-[#313131] items-center justify-center px-4"
             >
               <p class="space-x-1 py-3">
-                <span class="text-[#929292] text-sm">Min deposit:</span
+                <span class="text-[#929292] text-sm">{{ $t('minDeposit') }}</span
                 ><span class="text-[#9b9b9b] text-sm font-semibold"
                   >{{ minDeposit }} {{ token }}</span
                 >
@@ -69,7 +69,7 @@
                 class="w-full text-blue-600 font-bold text-center flex items-center justify-center cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent"
                 @click="shareTelegram"
               >
-                Share this Address
+                {{ $t('shareAddress') }}
               </UButton>
             </div>
         </div>
@@ -87,7 +87,7 @@
             rel="noopener noreferrer"
             class="text-blue-600 cursor-pointer flex items-center text-sm font-semibold justify-center flex-row"
           >
-            Deposit Address
+            {{ $t('depositAddress') }}
             <UIcon name="mi:arrow-right-up" class="w-4 h-4" />
           </a>
         </div>
@@ -116,7 +116,7 @@
           class="py-2 cursor-pointer rounded-sm w-full flex items-center justify-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800"
         >
           <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
-          Deposit from TON Wallet
+          {{ $t('depositFromTON') }}
         </UButton>
         <!-- <UButton
           @click="generateNewAddress"

@@ -2,8 +2,8 @@
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <!-- Search Bar -->
     <section class="flex flex-col items-center w-full mb-2">
-      <h2 class="text-base font-semibold flex self-start text-[#9b9b9b] pb-4">
-        DEPOSIT CRYPTOCURRENCY
+      <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b] pb-4">
+        ${{ $t('depositCrypto') }}
       </h2>
 
       <div
@@ -30,7 +30,7 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-gray-400">Loading coins...</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->

@@ -16,4 +16,15 @@
   "withdraw": "Withdraw",
   "totalBalanceIn": "Total Balance in",
   "history": "History",
+  "sendOnly": "Send Only",
+  "via": "via",
+  "toThisAddress": "to this address, otherwise coins will be lost.",
+  "minDeposit": "Min deposit",
+  "shareAddress": "Share this Address",
+  "depositAddress": "Deposit Address",
+  "depositFromTON": "Deposit from TON Wallet",
+  "chooseNetwork": "Choose Network",
+  "depositCrypto": "Deposit Cryptocurrency",
+
+
 }
