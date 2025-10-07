@@ -323,74 +323,98 @@ const copyToClipboard = async () => {
   }
 }
 
-const shareTelegram = () => {
-  const shareUrl = encodeURIComponent("https://core.telegram.org/widgets/share");
-  const telegramUrl = `https://t.me/share/url?url=${shareUrl}&text=${encodeURIComponent("Check this out!")}`;
-  
-  window.open(telegramUrl, "_blank");
-};
-
-const shareAddress = async () => {
+const shareTelegramMobile = async () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
   const encodedMessage = encodeURIComponent(message);
-
-  // Universal Telegram share link (works on web + mobile)
   const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`;
 
-  // Native Telegram app link (works on desktop clients if tg:// protocol is handled)
-  const tgDesktopLink = `tg://msg_url?text=${encodedMessage}`;
+try {
+  if (window.Telegram?.WebApp) {
+    const platform = window.Telegram.WebApp.platform;
 
-  try {
-    // ✅ 1. Telegram WebApp (mobile + in-app)
-    if (window.Telegram?.WebApp) {
-      const platform = window.Telegram.WebApp.platform;
-
-      if (['android', 'ios', 'mobile'].includes(platform)) {
-        // Opens "Forward to..." popup inside Telegram mobile app
-        window.Telegram.WebApp.openTelegramLink(tgWebShareUrl);
-        return;
-      }
-
-      if (['tdesktop', 'macos', 'web'].includes(platform)) {
-        // Try native Telegram app protocol first
-        const opened = window.open(tgDesktopLink, '_blank');
-
-        // If that fails, open web.telegram.org share link
-        setTimeout(() => {
-          if (!opened || opened.closed || typeof opened.closed === 'undefined') {
-            window.open(tgWebShareUrl, '_blank');
-          }
-        }, 300);
-        return;
-      }
-    }
-
-    // ✅ 2. Browser fallback (not in Telegram)
-    if (navigator.share) {
-      await navigator.share({
-        title: 'Deposit Address',
-        text: message,
-      });
+    if (['android', 'ios', 'mobile'].includes(platform)) {
+      window.Telegram.WebApp.openTelegramLink(tgWebShareUrl);
       return;
     }
+  }
 
-    // ✅ 3. As last fallback, copy text
-    await navigator.clipboard.writeText(message);
-      setTimeout(() => {
-        toast.success({
-          title: 'Shared!',
-          message: 'Your message has been copied.',
-        });
-      }, 1500);
+  if (navigator.share) {
+    await navigator.share({
+      title: 'Deposit Address',
+      text: message,
+    });
+    return;
+  }
+
+  const opened = window.open(tgWebShareUrl, '_blank');
+
+  await navigator.clipboard.writeText(message);
+  if (opened) {
+    if (window.Telegram?.WebApp) {
+      window.Telegram.WebApp.showAlert('Message opened in Telegram!');
+    } else {
+      alert('Message opened in Telegram!');
+    }
+  }
+} catch (err) {
+  console.error(err)
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.showAlert('Failed to open Telegram!');
+  } else {
+    alert('Failed to open Telegram!');
+  }
+}
+}
+
+
+// Desktop / Telegram client sharing
+const shareTelegramDesktop = () => {
+  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
+  const telegramLink = `https://t.me/share/url?url=Cpay&text=${encodeURIComponent(message)}`;
+
+  try {
+    const opened = window.open(telegramLink, '_blank');
+
+    if (opened) {
+      // Show a simple notification that message is being shared
+      if (window.Telegram?.WebApp) {
+        window.Telegram.WebApp.showAlert('Message has been copied to clipboard! You can now share it in Telegram.');
+      } else {
+        // Fallback browser notification`
+        alert('Message opened in Telegram!');
+      }
+    }
   } catch (err) {
-setTimeout(() => {
-      toast.error({
-        title: 'Failed!',
-        message: 'Failed to copy message.',
-      });
-    }, 1500);
+    if (window.Telegram?.WebApp) {
+      window.Telegram.WebApp.showAlert('Failed to open Telegram!');
+    } else {
+      alert('Failed to open Telegram!');
+    }
   }
 };
+
+const shareTelegram = () => {
+  if (window.Telegram?.WebApp) {
+    const platform = window.Telegram.WebApp.platform;
+
+    if (['android', 'ios', 'mobile'].includes(platform)) {
+      shareTelegramMobile();
+    } else if (['tdesktop', 'macos', 'web'].includes(platform)) {
+      shareTelegramDesktop();
+    } else {
+      // Unknown platform fallback
+      shareTelegramDesktop();
+    }
+  } else {
+    // Not inside Telegram: detect mobile vs desktop via window width
+    if (window.innerWidth <= 768) {
+      shareTelegramMobile();
+    } else {
+      shareTelegramDesktop();
+    }
+  }
+};
+
 
 
 
