@@ -363,11 +363,6 @@ const shareTelegramDesktop = () => {
 
   window.Telegram.WebApp.openLink(telegramLink);
 
-    if (!window.Telegram?.WebApp) {
-      window.Telegram.WebApp.showAlert('Failed to open Telegram!');
-    } else {
-      alert('Failed to open Telegram!');
-    }
   }
 
 const shareTelegram = () => {
