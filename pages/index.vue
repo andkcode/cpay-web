@@ -6,7 +6,7 @@
       class="flex flex-col items-center justify-center w-full my-6"
     >
       <Spinner />
-      <span class="text-gray-400">Loading balance...</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <template v-else>
@@ -27,7 +27,7 @@
           />
         </div>
         <span class="text-[#9b9b9b] text-[1rem] pt-1 flex flex-row">
-          Total balance in <CurrencyLink text="USD" />
+          {{ $t('totalBalanceIn') }} <CurrencyLink text="USD" />
         </span>
       </section>
 
@@ -45,7 +45,7 @@
               icon="ic:round-call-received"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-white font-semibold text-sm">Deposit</p>
+            <p class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</p>
           </button>
 
           <!-- Withdraw -->
@@ -57,7 +57,7 @@
               to="/withdraw"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
+            <p class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</p>
           </button>
 
           <button
@@ -68,7 +68,7 @@
               to="/history"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-white font-semibold text-sm">History</p>
+            <p class="mt-1 text-white font-semibold text-sm">{{ $t('history') }}</p>
           </button>
         </div>
       </section>
