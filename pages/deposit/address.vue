@@ -325,28 +325,40 @@ const copyToClipboard = async () => {
 
 const shareAddress = async () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
-  const tgShareUrl = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
+  const encodedMessage = encodeURIComponent(message);
+
+  // Universal Telegram share link (works on web + mobile)
+  const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`;
+
+  // Native Telegram app link (works on desktop clients if tg:// protocol is handled)
+  const tgDesktopLink = `tg://msg_url?text=${encodedMessage}`;
 
   try {
-    // ✅ 1. Telegram WebApp (мобильная версия)
+    // ✅ 1. Telegram WebApp (mobile + in-app)
     if (window.Telegram?.WebApp) {
       const platform = window.Telegram.WebApp.platform;
 
-      if (platform === 'android' || platform === 'ios' || platform === 'mobile') {
-        // откроет pop-up "Forward to"
-        window.Telegram.WebApp.openTelegramLink(tgShareUrl);
+      if (['android', 'ios', 'mobile'].includes(platform)) {
+        // Opens "Forward to..." popup inside Telegram mobile app
+        window.Telegram.WebApp.openTelegramLink(tgWebShareUrl);
         return;
       }
 
-      // ✅ 2. Telegram Desktop
-      if (platform === 'tdesktop' || platform === 'web' || platform === 'macos') {
-        // попробуем tg:// протокол
-        window.open(`tg://msg_url?text=${encodeURIComponent(message)}`, '_blank');
+      if (['tdesktop', 'macos', 'web'].includes(platform)) {
+        // Try native Telegram app protocol first
+        const opened = window.open(tgDesktopLink, '_blank');
+
+        // If that fails, open web.telegram.org share link
+        setTimeout(() => {
+          if (!opened || opened.closed || typeof opened.closed === 'undefined') {
+            window.open(tgWebShareUrl, '_blank');
+          }
+        }, 300);
         return;
       }
     }
 
-    // ✅ 3. Fallback для браузеров
+    // ✅ 2. Browser fallback (not in Telegram)
     if (navigator.share) {
       await navigator.share({
         title: 'Deposit Address',
@@ -355,13 +367,20 @@ const shareAddress = async () => {
       return;
     }
 
-    // ✅ 4. Последний вариант — просто открыть ссылку или скопировать
+    // ✅ 3. As last fallback, copy text
     await navigator.clipboard.writeText(message);
-    toast.success({ title: 'Success!', message: 'Your action was completed successfully.' })
+    toast.success({
+      title: 'Success!',
+      message: 'Address copied to clipboard!',
+    });
   } catch (err) {
-    toast.error({ title: 'Errpr!', message: 'Unable to share this address. Try copying it manually.'});
+    toast.error({
+      title: 'Error!',
+      message: 'Unable to share this address. Try copying it manually.',
+    });
   }
 };
+
 
 
 // const generateNewAddress = async () => {
