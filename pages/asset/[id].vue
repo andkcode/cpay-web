@@ -6,7 +6,7 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-gray-400">Loading asset details...</span>
+      <span class="text-gray-400">{{ $t('loading')}}</span>
     </div>
 
     <template v-else-if="token">
@@ -29,7 +29,7 @@
         <div
           class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full"
         >
-          <h1>You {{ token.name }} balance</h1>
+          <h1>{{ $t('your')}} {{ token.name }} {{ $t('balance')}}</h1>
           <!-- USD Balance -->
           <h1 class="text-3xl font-bold text-white relative">
             {{
@@ -70,7 +70,7 @@
             icon="ic:round-call-received"
             class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
           />
-          <p class="mt-1 text-white font-semibold text-sm">Deposit</p>
+          <p class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</p>
         </button>
 
         <!-- Withdraw -->
@@ -82,7 +82,7 @@
             @click="handleDepositWIthdraw"
             class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
           />
-          <p class="mt-1 text-white font-semibold text-sm">Withdraw</p>
+          <p class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</p>
         </button>
       </section>
 

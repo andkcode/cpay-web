@@ -9,5 +9,9 @@
   "addressBook": "Address Book",
   "loading": "Loading",
   "error": "Error",
-  "security": "Security"
+  "security": "Security",
+  "your": "Your",
+  "balance": "Balance",
+  "deposit": "Deposit",
+  "withdraw": "Withdraw",
 }
