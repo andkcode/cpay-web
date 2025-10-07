@@ -377,8 +377,7 @@ const shareTelegram = () => {
     if (['android', 'ios', 'mobile'].includes(platform)) {
       shareTelegramMobile();
     } else if (['tdesktop', 'macos', 'web'].includes(platform)) {
-      shareTelegramDesktop();
-      window.open(platform, '_blank'); 
+      shareTelegramDesktop(); 
     } else {
       // Unknown platform fallback
       shareTelegramDesktop();
