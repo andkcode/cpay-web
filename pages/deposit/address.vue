@@ -359,9 +359,9 @@ const shareTelegramMobile = async () => {
 // Desktop / Telegram client sharing
 const shareTelegramDesktop = () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
-  const telegramLink = `https://t.me/share/url?url=Cpay&text=${encodeURIComponent(message)}`;
+  const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`;
 
-  window.open(telegramLink, '_blank');
+  window.Telegram.WebApp.openTelegramLink(telegramLink);
 
     if (!window.Telegram?.WebApp) {
       window.Telegram.WebApp.showAlert('Failed to open Telegram!');
