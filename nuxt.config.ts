@@ -43,7 +43,6 @@ export default defineNuxtConfig({
     'nuxt-cron',
   ],
   i18n: {
-    lazy: false,
     defaultLocale: 'en',
     langDir: 'locales',
     locales: [

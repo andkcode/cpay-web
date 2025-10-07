@@ -15,7 +15,7 @@
 
     <!-- Error State -->
     <div v-else-if="error" class="text-red-500 text-center py-4">
-      {{ $t(error) }}
+      {{ error }}
     </div>
 
     <section class="flex flex-col items-center w-full space-y-4">
@@ -29,38 +29,51 @@
           
           <div class="flex items-center space-x-3 text-[#9b9b9b] justify-center flex-row">
             <p class="text-end">{{ selectedLanguageName }}</p>
-            <UIcon name="mingcute:down-line" class="text-sm" />
+            <UIcon 
+              name="mingcute:down-line" 
+              class="text-sm transition-transform duration-200"
+              :class="{ 'rotate-180': dropdownOpen }"
+            />
           </div>
         </UButton>
 
-        <ul
-          v-show="dropdownOpen"
-          class="absolute right-0 top-6 w-[10rem] max-h-[16rem] overflow-y-auto border-2 border-[#353535] bg-[#2c2c2c] shadow-lg rounded-lg z-10"
+        <Transition
+          enter-active-class="transition ease-out duration-200"
+          enter-from-class="opacity-0 translate-y-1"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition ease-in duration-150"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 translate-y-1"
         >
-          <li
-            v-for="lang in languages"
-            :key="lang.code"
-            @click="selectLanguage(lang)"
-            :class="[
-              'px-4 py-2 font-semibold cursor-pointer border-b-2 border-[#353535] rounded-none hover:text-blue-600 active:text-blue-600 transition-colors duration-200 last:border-none',
-              selectedLanguage === lang.code ? 'text-blue-600' : '',
-            ]"
+          <ul
+            v-show="dropdownOpen"
+            class="absolute right-0 top-8 w-[10rem] max-h-[16rem] overflow-y-auto border-2 border-[#353535] bg-[#2c2c2c] shadow-lg rounded-lg z-10"
           >
-            {{ lang.name }}
-          </li>
-        </ul>
+            <li
+              v-for="lang in languages"
+              :key="lang.code"
+              @click="selectLanguage(lang)"
+              :class="[
+                'px-4 py-2 text-sm font-semibold cursor-pointer border-b border-[#353535] hover:bg-[#353535] active:bg-[#3a3a3a] transition-colors duration-150 last:border-none',
+                selectedLanguage === lang.code ? 'text-blue-500 bg-[#353535]' : 'text-white',
+              ]"
+            >
+              {{ lang.name }}
+            </li>
+          </ul>
+        </Transition>
       </div>
 
-      <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span>
+      <span class="border-[0.1rem] border-[#2d2d2d] w-full"></span>
 
       <UButton
         class="text-sm rounded-none flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
       >
         <p>{{ $t('enableSounds') }}</p>
-        <USwitch color="neutral" />
+        <USwitch v-model="soundsEnabled" color="neutral" @update:model-value="toggleSounds" />
       </UButton>
 
-      <span class="border-[0.1rem] border-[#2d2d2d] w-full flex flex-row"></span>
+      <span class="border-[0.1rem] border-[#2d2d2d] w-full"></span>
     </section>
   </div>
 </template>
@@ -73,6 +86,7 @@ export default {
       error: null,
       dropdownOpen: false,
       selectedLanguage: '',
+      soundsEnabled: false,
       languages: [
         { code: 'en', name: 'English' },
         { code: 'es', name: 'Español' },
@@ -86,7 +100,7 @@ export default {
   computed: {
     selectedLanguageName() {
       const lang = this.languages.find((l) => l.code === this.selectedLanguage)
-      return lang ? lang.name : this.$t('selectLanguage')
+      return lang ? lang.name : ''
     },
   },
   methods: {
@@ -94,26 +108,63 @@ export default {
       this.dropdownOpen = !this.dropdownOpen
     },
     selectLanguage(lang) {
+      if (this.selectedLanguage === lang.code) {
+        this.dropdownOpen = false
+        return
+      }
+
       this.selectedLanguage = lang.code
-      this.$i18n.locale = lang.code
-      localStorage.setItem('lang', lang.code)
+      
+      // Check if i18n is available
+      if (this.$i18n) {
+        this.$i18n.locale = lang.code
+      }
+      
+      // Save to localStorage with error handling
+      try {
+        localStorage.setItem('lang', lang.code)
+      } catch (e) {
+        console.error('Failed to save language preference:', e)
+      }
+      
       this.dropdownOpen = false
-      console.log('Language changed to:', lang.code)
+    },
+    toggleSounds(value) {
+      try {
+        localStorage.setItem('soundsEnabled', value.toString())
+      } catch (e) {
+        console.error('Failed to save sound preference:', e)
+      }
     },
     handleClickOutside(e) {
       if (this.$refs.dropdownContainer && !this.$refs.dropdownContainer.contains(e.target)) {
         this.dropdownOpen = false
       }
     },
+    initializeSettings() {
+      try {
+        // Initialize language
+        const savedLang = localStorage.getItem('lang')
+        const defaultLang = this.$i18n?.locale || 'en'
+        this.selectedLanguage = savedLang || defaultLang
+        
+        // Set the locale if i18n is available
+        if (this.$i18n && savedLang) {
+          this.$i18n.locale = savedLang
+        }
+
+        // Initialize sounds preference
+        const savedSounds = localStorage.getItem('soundsEnabled')
+        this.soundsEnabled = savedSounds === 'true'
+      } catch (e) {
+        console.error('Failed to initialize settings:', e)
+        this.selectedLanguage = 'en'
+        this.soundsEnabled = false
+      }
+    },
   },
   mounted() {
-    // Initialize language from localStorage or i18n default
-    this.selectedLanguage = localStorage.getItem('lang') || this.$i18n.locale
-    
-    // Set the locale if it was stored
-    if (localStorage.getItem('lang')) {
-      this.$i18n.locale = localStorage.getItem('lang')
-    }
+    this.initializeSettings()
     
     // Add click outside listener
     document.addEventListener('click', this.handleClickOutside)
@@ -125,7 +176,7 @@ export default {
 }
 </script>
 
-<style>
+<style scoped>
 html, body {
   overflow: hidden;
   height: 100%;
