@@ -2,6 +2,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+  plugins: ['@/plugins/telegram-lang.client.js'],
   runtimeConfig: {
     public: {
       apiBase:
@@ -11,7 +12,6 @@ export default defineNuxtConfig({
     },
   },
   vite: {
-    assetsInclude: ['**/*.json'],
     server: {
       proxy: {
         '/api/images/tokens/':
@@ -44,14 +44,17 @@ export default defineNuxtConfig({
   ],
   i18n: {
     defaultLocale: 'en',
-    langDir: 'locales',
+    lazy: true,
+    langDir: 'locales/',
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false, // 👈 disable cookie detection in WebView
     locales: [
-      { code: 'en', name: 'English', file: 'en.json' },
-      { code: 'es', name: 'Spanish', file: 'es.json' },
-      { code: 'pt', name: 'Portuguese', file: 'pt.json' },
-      { code: 'ru', name: 'Russian', file: 'ru.json' },
-      { code: 'zh', name: 'Chinese', file: 'zh.json' },
-      { code: 'ar', name: 'Arabic', file: 'ar.json' },
+      { code: 'en', file: 'en.json' },
+      { code: 'es', file: 'es.json' },
+      { code: 'pt', file: 'pt.json' },
+      { code: 'ru', file: 'ru.json' },
+      { code: 'zh', file: 'zh.json' },
+      { code: 'ar', file: 'ar.json' },
     ],
   },
   css: ['~/assets/css/main.css'],

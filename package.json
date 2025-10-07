@@ -64,6 +64,7 @@
     "eslint-plugin-vue": "^10.5.0",
     "flush-promises": "^1.0.2",
     "husky": "^9.1.7",
+    "i18n-checker": "^2.0.0",
     "lint-staged": "^16.2.1",
     "prettier": "^3.6.2",
     "typescript-eslint": "^8.44.1",

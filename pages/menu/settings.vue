@@ -1,16 +1,15 @@
 <template>
-  <div class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-y-hidden overflow-x-hidden">
-
+  <div class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-hidden">
     <section class="flex flex-col items-center w-full mb-8">
-      <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]">
-        {{ $t('settings') }}
+      <h2 class="text-base font-semibold self-start uppercase text-[#9b9b9b]">
+        {{ t('settings') }}
       </h2>
     </section>
 
     <!-- Loading State -->
     <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-gray-400">{{ $t('loading') }}</span>
+      <span class="text-gray-400">{{ t('loading') }}</span>
     </div>
 
     <!-- Error State -->
@@ -18,19 +17,20 @@
       {{ error }}
     </div>
 
-    <section class="flex flex-col items-center w-full space-y-4">
+    <!-- Settings Section -->
+    <section v-else class="flex flex-col items-center w-full space-y-4">
       <!-- Language Dropdown -->
       <div class="w-full relative rounded-none" ref="dropdownContainer">
         <UButton
           @click="toggleDropdown"
           class="text-sm w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
         >
-          <p>{{ $t('language') }}</p>
-          
-          <div class="flex items-center space-x-3 text-[#9b9b9b] justify-center flex-row">
-            <p class="text-end">{{ selectedLanguageName }}</p>
-            <UIcon 
-              name="mingcute:down-line" 
+          <p>{{ t('language') }}</p>
+
+          <div class="flex items-center space-x-3 text-[#9b9b9b]">
+            <p>{{ selectedLanguageName }}</p>
+            <UIcon
+              name="mingcute:down-line"
               class="text-sm transition-transform duration-200"
               :class="{ 'rotate-180': dropdownOpen }"
             />
@@ -66,10 +66,11 @@
 
       <span class="border-[0.1rem] border-[#2d2d2d] w-full"></span>
 
+      <!-- Sounds Toggle -->
       <UButton
         class="text-sm rounded-none flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
       >
-        <p>{{ $t('enableSounds') }}</p>
+        <p>{{ t('enableSounds') }}</p>
         <USwitch v-model="soundsEnabled" color="neutral" @update:model-value="toggleSounds" />
       </UButton>
 
@@ -78,107 +79,91 @@
   </div>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      loading: false,
-      error: null,
-      dropdownOpen: false,
-      selectedLanguage: '',
-      soundsEnabled: false,
-      languages: [
-        { code: 'en', name: 'English' },
-        { code: 'es', name: 'Español' },
-        { code: 'pt', name: 'Português' },
-        { code: 'ru', name: 'Русский' },
-        { code: 'zh', name: '中文' },
-        { code: 'ar', name: 'العربية' },
-      ],
-    }
-  },
-  computed: {
-    selectedLanguageName() {
-      const lang = this.languages.find((l) => l.code === this.selectedLanguage)
-      return lang ? lang.name : ''
-    },
-  },
-  methods: {
-    toggleDropdown() {
-      this.dropdownOpen = !this.dropdownOpen
-    },
-    selectLanguage(lang) {
-      if (this.selectedLanguage === lang.code) {
-        this.dropdownOpen = false
-        return
-      }
+<script setup>
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-      this.selectedLanguage = lang.code
-      
-      // Check if i18n is available
-      if (this.$i18n) {
-        this.$i18n.locale = lang.code
-      }
-      
-      // Save to localStorage with error handling
-      try {
-        localStorage.setItem('lang', lang.code)
-      } catch (e) {
-        console.error('Failed to save language preference:', e)
-      }
-      
-      this.dropdownOpen = false
-    },
-    toggleSounds(value) {
-      try {
-        localStorage.setItem('soundsEnabled', value.toString())
-      } catch (e) {
-        console.error('Failed to save sound preference:', e)
-      }
-    },
-    handleClickOutside(e) {
-      if (this.$refs.dropdownContainer && !this.$refs.dropdownContainer.contains(e.target)) {
-        this.dropdownOpen = false
-      }
-    },
-    initializeSettings() {
-      try {
-        // Initialize language
-        const savedLang = localStorage.getItem('lang')
-        const defaultLang = this.$i18n?.locale || 'en'
-        this.selectedLanguage = savedLang || defaultLang
-        
-        // Set the locale if i18n is available
-        if (this.$i18n && savedLang) {
-          this.$i18n.locale = savedLang
-        }
+const { t, locale } = useI18n()
 
-        // Initialize sounds preference
-        const savedSounds = localStorage.getItem('soundsEnabled')
-        this.soundsEnabled = savedSounds === 'true'
-      } catch (e) {
-        console.error('Failed to initialize settings:', e)
-        this.selectedLanguage = 'en'
-        this.soundsEnabled = false
-      }
-    },
-  },
-  mounted() {
-    this.initializeSettings()
-    
-    // Add click outside listener
-    document.addEventListener('click', this.handleClickOutside)
-  },
-  beforeUnmount() {
-    // Clean up event listener
-    document.removeEventListener('click', this.handleClickOutside)
-  },
+const loading = ref(false)
+const error = ref(null)
+const dropdownOpen = ref(false)
+const selectedLanguage = ref('')
+const soundsEnabled = ref(false)
+const dropdownContainer = ref(null)
+
+const languages = [
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Español' },
+  { code: 'pt', name: 'Português' },
+  { code: 'ru', name: 'Русский' },
+  { code: 'zh', name: '中文' },
+  { code: 'ar', name: 'العربية' },
+]
+
+const selectedLanguageName = computed(() => {
+  const lang = languages.find((l) => l.code === selectedLanguage.value)
+  return lang ? lang.name : ''
+})
+
+const toggleDropdown = () => {
+  dropdownOpen.value = !dropdownOpen.value
 }
+
+const selectLanguage = (lang) => {
+  if (selectedLanguage.value === lang.code) {
+    dropdownOpen.value = false
+    return
+  }
+
+  selectedLanguage.value = lang.code
+  locale.value = lang.code
+
+  try {
+    localStorage.setItem('lang', lang.code)
+  } catch (e) {
+    console.error('Failed to save language preference:', e)
+  }
+
+  dropdownOpen.value = false
+}
+
+const toggleSounds = (value) => {
+  try {
+    localStorage.setItem('soundsEnabled', value.toString())
+  } catch (e) {
+    console.error('Failed to save sound preference:', e)
+  }
+}
+
+const handleClickOutside = (e) => {
+  if (dropdownContainer.value && !dropdownContainer.value.contains(e.target)) {
+    dropdownOpen.value = false
+  }
+}
+
+const initializeSettings = () => {
+  try {
+    const savedLang = localStorage.getItem('lang')
+    const defaultLang = locale.value || 'en'
+    selectedLanguage.value = savedLang || defaultLang
+    locale.value = savedLang || defaultLang
+
+    const savedSounds = localStorage.getItem('soundsEnabled')
+    soundsEnabled.value = savedSounds === 'true'
+  } catch (e) {
+    console.error('Failed to initialize settings:', e)
+    selectedLanguage.value = 'en'
+    soundsEnabled.value = false
+  }
+}
+
+onMounted(() => {
+  initializeSettings()
+  document.addEventListener('click', handleClickOutside)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
+})
 </script>
-
-<style scoped>
-html, body {
-  overflow: hidden;
-  height: 100%;
-}
-</style>
