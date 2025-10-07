@@ -11,6 +11,7 @@ export default defineNuxtConfig({
     },
   },
   vite: {
+    assetsInclude: ['**/*.json'],
     server: {
       proxy: {
         '/api/images/tokens/':
@@ -42,6 +43,7 @@ export default defineNuxtConfig({
     'nuxt-cron',
   ],
   i18n: {
+    lazy: false,
     defaultLocale: 'en',
     langDir: 'locales',
     locales: [
