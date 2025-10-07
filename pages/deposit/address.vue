@@ -369,15 +369,19 @@ const shareAddress = async () => {
 
     // ✅ 3. As last fallback, copy text
     await navigator.clipboard.writeText(message);
-    toast.success({
-      title: 'Success!',
-      message: 'Address copied to clipboard!',
-    });
+      setTimeout(() => {
+        toast.success({
+          title: 'Shared!',
+          message: 'Your message has been copied.',
+        });
+      }, 1500);
   } catch (err) {
-    toast.error({
-      title: 'Error!',
-      message: 'Unable to share this address. Try copying it manually.',
-    });
+setTimeout(() => {
+      toast.error({
+        title: 'Failed!',
+        message: 'Failed to copy message.',
+      });
+    }, 1500);
   }
 };
 
