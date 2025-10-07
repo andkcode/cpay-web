@@ -372,26 +372,14 @@ const shareTelegramDesktop = () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
   const telegramLink = `https://t.me/share/url?url=Cpay&text=${encodeURIComponent(message)}`;
 
-  try {
-    const opened = window.open(telegramLink, '_blank');
-
-    if (opened) {
-      // Show a simple notification that message is being shared
-      if (window.Telegram?.WebApp) {
-        window.Telegram.WebApp.showAlert('Message has been copied to clipboard! You can now share it in Telegram.');
-      } else {
-        // Fallback browser notification`
-        alert('Message opened in Telegram!');
-      }
-    }
-  } catch (err) {
-    if (window.Telegram?.WebApp) {
+  window.open(telegramLink, '_blank');
+  
+    if (!window.Telegram?.WebApp) {
       window.Telegram.WebApp.showAlert('Failed to open Telegram!');
     } else {
       alert('Failed to open Telegram!');
     }
   }
-};
 
 const shareTelegram = () => {
   if (window.Telegram?.WebApp) {
