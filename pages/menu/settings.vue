@@ -1,5 +1,6 @@
 <template>
-  <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
+  <div class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-y-hidden overflow-x-hidden">
+
     <section class="flex flex-col items-center w-full mb-8">
       <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]">
         {{ $t('settings') }}
@@ -17,14 +18,15 @@
       {{ $t(error) }}
     </div>
 
-    <section class="flex flex-col items-center w-full space-y-4 overflow-hidden">
+    <section class="flex flex-col items-center w-full space-y-4">
       <!-- Language Dropdown -->
-      <div class="relative w-full rounded-none">
+      <div class="w-full relative rounded-none" ref="dropdownContainer">
         <UButton
           @click="toggleDropdown"
           class="text-sm w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
         >
           <p>{{ $t('language') }}</p>
+          
           <div class="flex items-center space-x-3 text-[#9b9b9b] justify-center flex-row">
             <p class="text-end">{{ selectedLanguageName }}</p>
             <UIcon name="mingcute:down-line" class="text-sm" />
@@ -33,7 +35,7 @@
 
         <ul
           v-show="dropdownOpen"
-          class="absolute right-0 top-6 w-[10rem] border-2 border-[#353535] bg-[#2c2c2c] shadow-lg rounded-lg z-10"
+          class="absolute right-0 top-6 w-[10rem] max-h-[16rem] overflow-y-auto border-2 border-[#353535] bg-[#2c2c2c] shadow-lg rounded-lg z-10"
         >
           <li
             v-for="lang in languages"
@@ -70,11 +72,11 @@ export default {
       loading: false,
       error: null,
       dropdownOpen: false,
-      selectedLanguage: localStorage.getItem('lang') || this.$i18n.locale,
+      selectedLanguage: '',
       languages: [
         { code: 'en', name: 'English' },
         { code: 'es', name: 'Español' },
-        { code: 'pr', name: 'Português' },
+        { code: 'pt', name: 'Português' },
         { code: 'ru', name: 'Русский' },
         { code: 'zh', name: '中文' },
         { code: 'ar', name: 'العربية' },
@@ -98,14 +100,34 @@ export default {
       this.dropdownOpen = false
       console.log('Language changed to:', lang.code)
     },
-  },
-  mounted() {
-    document.addEventListener('click', (e) => {
-      const dropdown = this.$el.querySelector('.relative')
-      if (!dropdown.contains(e.target)) {
+    handleClickOutside(e) {
+      if (this.$refs.dropdownContainer && !this.$refs.dropdownContainer.contains(e.target)) {
         this.dropdownOpen = false
       }
-    })
+    },
+  },
+  mounted() {
+    // Initialize language from localStorage or i18n default
+    this.selectedLanguage = localStorage.getItem('lang') || this.$i18n.locale
+    
+    // Set the locale if it was stored
+    if (localStorage.getItem('lang')) {
+      this.$i18n.locale = localStorage.getItem('lang')
+    }
+    
+    // Add click outside listener
+    document.addEventListener('click', this.handleClickOutside)
+  },
+  beforeUnmount() {
+    // Clean up event listener
+    document.removeEventListener('click', this.handleClickOutside)
   },
 }
 </script>
+
+<style>
+html, body {
+  overflow: hidden;
+  height: 100%;
+}
+</style>
