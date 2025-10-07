@@ -2,9 +2,9 @@
   <section class="w-full">
     <div class="flex flex-row justify-between items-center">
       <h2
-        class="text-base font-semibold text-center justify-center items-center text-[#9b9b9b]"
+        class="text-base font-semibold text-center uppercase justify-center items-center text-[#9b9b9b]"
       >
-        ASSETS
+        {{ $t('assets') }}
       </h2>
       <BalanceButton
         :show="showSmallBalances"
@@ -18,7 +18,7 @@
       class="flex flex-col items-center justify-center w-full my-6"
     >
       <Spinner />
-      <span class="text-gray-400">Loading assets...</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <!-- Assets List -->

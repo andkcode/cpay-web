@@ -58,4 +58,17 @@
   "openWallet": "Open Wallet",
   "showSmallBalances": "Show small balances",
   "hideSmallBalances": "Hide small balances",
+  "assets": "Assets",
+  "noTransactions": "No transactions found.",
+  "invoice": "Invoice",
+  "check": "Check",
+  "yesterdayAt": "Yesterday at",
+  "todayAt": "Today at",
+  "withdrawal": "Withdrawal",
+  "depositedFunds": "Deposited funds",
+  "madeAWithdrawal": "Made a withdrawal",
+  "requestedAnInvoice": "Requested an invoice",
+  "paidAnInvoice": "Paid an invoice",
+  "createdACheck": "Created a check",
+  "activatedACheck": "Activated a check"
 }

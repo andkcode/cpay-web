@@ -1,14 +1,14 @@
 <template>
   <section class="w-full">
     <h3 v-if="showHeader" class="text-base font-semibold text-[#9b9b9b] mb-4">
-      TRANSACTION HISTORY
+      {{ $t('transactionHistory') }}
     </h3>
 
     <div
       v-if="transactionGroups.length === 0"
       class="text-center text-[#9b9b9b]"
     >
-      No transactions found
+      {{ $t('noTransactions') }}
     </div>
 
     <div v-else>
@@ -102,10 +102,10 @@ function formatAmount(value: number) {
 
 function getTransactionLabel(type: string) {
   const map: Record<string, string> = {
-    deposit: 'Deposit',
-    withdrawal: 'Withdraw',
-    invoice: 'Invoice',
-    check: 'Check',
+    deposit: $t('deposit'),
+    withdrawal: $t('withdrawal'),
+    invoice: $t('invoice'),
+    check: $t('check'),
   }
   return map[type] || type
 }
@@ -155,14 +155,14 @@ function formatDateTransaction(dateString: string) {
 
   // Check if today
   if (date.toDateString() === now.toDateString()) {
-    return `Today at ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    return `${$t('todayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
   }
 
   // Check if yesterday
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) {
-    return `Yesterday at ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    return `${$t('yesterdayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
   }
 
   // For older dates

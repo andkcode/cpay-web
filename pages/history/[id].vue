@@ -414,7 +414,7 @@ function formatDate(dateStr: string) {
 
   // Check if today
   if (d.toDateString() === now.toDateString()) {
-    return `Today at ${d.toLocaleTimeString('en-US', {
+    return `${$t('todayAt')} ${d.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -425,7 +425,7 @@ function formatDate(dateStr: string) {
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
   if (d.toDateString() === yesterday.toDateString()) {
-    return `Yesterday at ${d.toLocaleTimeString('en-US', {
+    return `${$t('yesterdayAt')} ${d.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -461,10 +461,10 @@ const getTransactionTypeText = computed(() => {
   if (!transaction.value) return ''
 
   const typeMap = {
-    deposit: 'Deposited funds',
-    withdrawal: 'Made a withdrawal',
-    invoice: isCreator.value ? 'Requested an invoice' : 'Paid an invoice',
-    check: isCreator.value ? 'Created a check' : 'Activated a check',
+    deposit: $t('depositedFunds'),
+    withdrawal: $t('madeAWithdrawal'),
+    invoice: isCreator.value ? $t('requestedAnInvoice') : $t('paidAnInvoice'),
+    check: isCreator.value ? $t('createdACheck') : $t('activatedACheck'),
   }
 
   return typeMap[transaction.value.type] || 'Unknown'
