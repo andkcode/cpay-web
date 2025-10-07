@@ -3,10 +3,10 @@
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col items-center justify-center">
       <Spinner />
-      <span class="text-gray-400">Loading transaction...</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
     <!-- Error -->
-    <div v-else-if="error" class="text-center text-red-500">{{ error }}</div>
+    <div v-else-if="error" class="text-center text-red-500">{{ $t(error) }}</div>
 
     <!-- Transaction Details -->
     <div v-else-if="transaction" class="flex flex-col w-full">
@@ -80,7 +80,7 @@
                 <UIcon name="heroicons:hashtag-16-solid" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center">
-                <span class="text-xs text-[#9b9b9b]">Status and ID</span>
+                <span class="text-xs text-[#9b9b9b]">{{ $t('statusAndId') }}</span>
                 <h3 class="text-sm text-white font-bold space-y-0.5">
                   {{
                     transaction.status.charAt(0).toUpperCase() +
@@ -113,7 +113,7 @@
                 <UIcon name="lets-icons:date-today" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start space-y-0.5 justify-center">
-                <span class="text-xs text-[#9b9b9b]">Date</span>
+                <span class="text-xs text-[#9b9b9b]">{{ $t('date') }}</span>
                 <h3 class="text-sm text-white font-semibold">
                   {{ formatDate(transaction.date) }}
                 </h3>
@@ -137,7 +137,7 @@
                 <UIcon name="ic:round-call-made" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
-                <span class="text-xs text-[#9b9b9b]">To</span>
+                <span class="text-xs text-[#9b9b9b]">{{ $t('to') }}</span>
                 <h3 class="text-sm text-white">
                   <span class="text-blue-600 font-semibold">{{
                     formatTxHash(transaction.address)
@@ -171,7 +171,7 @@
                 class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
               />
               <div class="flex flex-col space-y-0.5 items-start justify-center">
-                <span class="text-xs text-[#9b9b9b]">Network</span>
+                <span class="text-xs text-[#9b9b9b]">{{ $t('chain') }}</span>
                 <h3 class="text-sm text-white font-semibold">
                   {{ chainFullName }}
                 </h3>
@@ -199,7 +199,7 @@
                 class="w-10 h-10 rounded-full"
               />
               <div class="flex flex-col space-y-0.5">
-                <p class="text-xs text-[#9b9b9b]">Total amount</p>
+                <p class="text-xs text-[#9b9b9b]">{{ $t('amount') }}</p>
                 <p class="font-semibold text-sm">
                   {{ formatBalance(transaction.amount) }}
                   {{ transaction.token }} (${{
@@ -219,7 +219,7 @@
             <!-- Fee -->
             <div class="flex items-center px-13 space-y-4 relative">
               <div class="flex flex-col">
-                <p class="text-xs text-[#9b9b9b]">Fee</p>
+                <p class="text-xs text-[#9b9b9b]">{{ $t('fee') }}</p>
                 <p class="font-semibold text-sm">
                   {{ withdrawalFee }} {{ transaction.token }} (${{
                     formatBalance(tokenPrice)
@@ -237,7 +237,7 @@
             <!-- Sending Amount -->
             <div class="flex items-center px-13">
               <div class="flex flex-col">
-                <p class="text-xs text-[#9b9b9b]">You Sent</p>
+                <p class="text-xs text-[#9b9b9b]">{{ $t('youSend') }}</p>
                 <p class="font-semibold text-sm">
                   {{ formatBalance(transaction.amount - withdrawalFee) }}
                   {{ transaction.token }} (${{
@@ -265,7 +265,7 @@
                 <UIcon name="mynaui:bitcoin" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
-                <span class="text-xs text-[#9b9b9b]">Transaction</span>
+                <span class="text-xs text-[#9b9b9b]">{{ $t('transaction') }}</span>
                 <h3 class="text-sm text-white">
                   <span class="text-blue-600 font-semibold flex flex-row"
                     >{{ formatTxHash(transaction.txHash) }}

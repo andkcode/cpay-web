@@ -3,15 +3,15 @@
     <section
       class="flex flex-col items-center justify-center text-center w-full"
     >
-      <h2 class="text-base font-semibold self-start text-[#9b9b9b] mb-4">
-        TRANSACTION HISTORY
+      <h2 class="text-base font-semibold uppercase self-start text-[#9b9b9b] mb-4">
+        {{ $t('transactionHistory') }}
       </h2>
     </section>
 
     <section class="flex flex-col w-full">
       <div v-if="loading" class="flex flex-col items-center justify-center">
         <Spinner />
-        <span class="text-[#9b9b9b]">Loading transactions...</span>
+        <span class="text-[#9b9b9b]">{{ $t('loading') }}</span>
       </div>
 
       <div v-else-if="error" class="text-red-500 text-center my-4">

@@ -25,6 +25,13 @@
   "depositFromTON": "Deposit from TON Wallet",
   "chooseNetwork": "Choose Network",
   "depositCrypto": "Deposit Cryptocurrency",
-
-
+  "transactionHistory": "Transaction History",
+  "statusAndId": "Status and ID",
+  "date": "Date",
+  "to": "To",
+  "chain": "Chain",
+  "amount": "Total Amount",
+  "fee": "Fee",
+  "youSend": "You Send",
+  "transaction": "Transaction",
 }
