@@ -328,7 +328,6 @@ const shareTelegramMobile = async () => {
   const encodedMessage = encodeURIComponent(message);
   const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`;
 
-try {
   if (window.Telegram?.WebApp) {
     const platform = window.Telegram.WebApp.platform;
 
@@ -346,25 +345,15 @@ try {
     return;
   }
 
-  const opened = window.open(tgWebShareUrl, '_blank');
+  window.open(tgWebShareUrl, '_blank');
 
   await navigator.clipboard.writeText(message);
-  if (opened) {
-    if (window.Telegram?.WebApp) {
-      window.Telegram.WebApp.showAlert('Message opened in Telegram!');
+    if (!window.Telegram?.WebApp) {
+      window.Telegram.WebApp.showAlert('Failed to open Telegram!');
     } else {
-      alert('Message opened in Telegram!');
+      alert('Failed to open Telegram!');
     }
   }
-} catch (err) {
-  console.error(err)
-  if (window.Telegram?.WebApp) {
-    window.Telegram.WebApp.showAlert('Failed to open Telegram!');
-  } else {
-    alert('Failed to open Telegram!');
-  }
-}
-}
 
 
 // Desktop / Telegram client sharing
@@ -373,7 +362,7 @@ const shareTelegramDesktop = () => {
   const telegramLink = `https://t.me/share/url?url=Cpay&text=${encodeURIComponent(message)}`;
 
   window.open(telegramLink, '_blank');
-  
+
     if (!window.Telegram?.WebApp) {
       window.Telegram.WebApp.showAlert('Failed to open Telegram!');
     } else {
