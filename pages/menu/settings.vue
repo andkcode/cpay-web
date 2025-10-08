@@ -1,6 +1,5 @@
 <template>
   <div class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-hidden">
-    <!-- Header -->
     <section class="flex flex-col items-center w-full mb-8">
       <h2 class="text-base font-semibold self-start uppercase text-[#9b9b9b]">
         {{ $t('settings') }}
@@ -10,7 +9,7 @@
     <!-- Loading State -->
     <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-gray-400">{{ $t('loading') }}</span>
+      <span class="text-gray-400">{{ t('loading') }}</span>
     </div>
 
     <!-- Error State -->
@@ -21,7 +20,7 @@
     <!-- Settings Section -->
     <section v-else class="flex flex-col items-center w-full space-y-4">
       <!-- Language Dropdown -->
-      <div class="w-full relative" ref="dropdownContainer">
+      <div class="w-full relative rounded-none" ref="dropdownContainer">
         <UButton
           @click="toggleDropdown"
           class="text-sm w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
@@ -69,9 +68,9 @@
 
       <!-- Sounds Toggle -->
       <UButton
-        class="text-sm flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
+        class="text-sm rounded-none flex w-full justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
       >
-        <p>{{ $t('enableSounds') }}</p>
+        <p>{{ t('enableSounds') }}</p>
         <USwitch v-model="soundsEnabled" color="neutral" @update:model-value="toggleSounds" />
       </UButton>
 
@@ -81,13 +80,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-// i18n setup
+
+// Initialize i18n composable
 const { t, locale } = useI18n({ useScope: 'global' })
 
-// State
+// State management
 const loading = ref(false)
 const error = ref(null)
 const dropdownOpen = ref(false)
@@ -107,13 +107,13 @@ const languages = ref([
 // Selected language
 const selectedLanguage = ref(locale.value || 'en')
 
-// Computed name
+// Computed property for selected language name
 const selectedLanguageName = computed(() => {
   const lang = languages.value.find((l) => l.code === selectedLanguage.value)
   return lang ? lang.name : 'English'
 })
 
-// Dropdown toggle
+// Toggle dropdown
 const toggleDropdown = () => {
   dropdownOpen.value = !dropdownOpen.value
 }
@@ -123,6 +123,8 @@ const selectLanguage = (lang) => {
   selectedLanguage.value = lang.code
   locale.value = lang.code
   dropdownOpen.value = false
+  
+  // Save to localStorage
   localStorage.setItem('userLanguage', lang.code)
 }
 
@@ -132,7 +134,7 @@ const toggleSounds = (value) => {
   localStorage.setItem('soundsEnabled', value.toString())
 }
 
-// Click outside to close dropdown
+// Close dropdown when clicking outside
 const handleClickOutside = (event) => {
   if (dropdownContainer.value && !dropdownContainer.value.contains(event.target)) {
     dropdownOpen.value = false
@@ -142,34 +144,29 @@ const handleClickOutside = (event) => {
 // Load settings from localStorage
 const loadSettings = () => {
   loading.value = true
+  
   try {
+    // Load language preference
     const savedLanguage = localStorage.getItem('userLanguage')
     if (savedLanguage) {
       selectedLanguage.value = savedLanguage
       locale.value = savedLanguage
     }
+    
+    // Load sounds preference
     const savedSounds = localStorage.getItem('soundsEnabled')
     if (savedSounds !== null) {
       soundsEnabled.value = savedSounds === 'true'
     }
   } catch (err) {
-    error.value = t('error')
+    error.value = 'Failed to load settings'
     console.error('Error loading settings:', err)
   } finally {
     loading.value = false
   }
 }
 
-// RTL support for Arabic
-watch(locale, (newLocale) => {
-  if (['ar'].includes(newLocale)) {
-    document.documentElement.dir = 'rtl'
-  } else {
-    document.documentElement.dir = 'ltr'
-  }
-})
-
-// Lifecycle
+// Lifecycle hooks
 onMounted(() => {
   loadSettings()
   document.addEventListener('click', handleClickOutside)
