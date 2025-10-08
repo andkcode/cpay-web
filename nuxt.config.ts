@@ -53,6 +53,8 @@ export default defineNuxtConfig({
       { code: 'zh', file: 'zh.json' },
       { code: 'ar', file: 'ar.json' },
     ],
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false,
   },
   css: ['~/assets/css/main.css'],
   postcss: {
