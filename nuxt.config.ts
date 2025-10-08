@@ -1,4 +1,10 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
+import en from './locales/en.json'
+import es from './locales/es.json'
+import ru from './locales/ru.json'
+import pt from './locales/pt.json'
+import ar from './locales/ar.json'
+import zh from './locales/zh.json'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
@@ -43,22 +49,22 @@ export default defineNuxtConfig({
   ],
   i18n: {
     defaultLocale: 'en',
-    langDir: '../locales/', // relative to project root
-    locales: [
-      { code: 'en', file: 'en.json' },
-      { code: 'es', file: 'es.json' },
-      { code: 'pt', file: 'pt.json' },
-      { code: 'ru', file: 'ru.json' },
-      { code: 'zh', file: 'zh.json' },
-      { code: 'ar', file: 'ar.json' },
-    ],
     strategy: 'no_prefix',
-    lazy: true,
-    detectBrowserLanguage: false, // Telegram WebView handles language manually
-    legacy: false,          // Composition API style
-    fallbackLocale: 'en',   // fallback if translation missing
-    globalInjection: true,  // makes $t() globally available
-    warnHtmlMessage: false, // prevent warnings with HTML in messages
+    detectBrowserLanguage: false,
+    langDir: '../locales/',
+    legacy: false,
+    globalInjection: true,
+    fallbackLocale: 'en',
+    lazy: false, // 👈 disable lazy loading
+    locales: [ 
+      { code: 'en', file: 'en.json' }, 
+      { code: 'es', file: 'es.json' }, 
+      { code: 'pt', file: 'pt.json' }, 
+      { code: 'ru', file: 'ru.json' }, 
+      { code: 'zh', file: 'zh.json' }, 
+      { code: 'ar', file: 'ar.json' }, 
+    ],
+    messages: { en, es, ru, pt, ar, zh },
   },
   css: ['~/assets/css/main.css'],
   postcss: {
