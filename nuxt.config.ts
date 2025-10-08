@@ -54,7 +54,7 @@ export default defineNuxtConfig({
     langDir: '../locales/',
     legacy: false,
     globalInjection: true,
-    fallbackLocale: 'en',
+    fallbackLocale: [ 'en', 'ru' ],
     lazy: false, // 👈 disable lazy loading
     locales: [ 
       { code: 'en', file: 'en.json' }, 
