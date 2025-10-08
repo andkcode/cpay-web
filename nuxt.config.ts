@@ -123,6 +123,12 @@ export default defineNuxtConfig({
           'https://*.t.me',
           'https://cpay-mini-app.netlify.app',
         ],
+        'connect-src': [
+          "'self'",
+          'https://cpay-mini-app.netlify.app',
+          'data:',
+          'https:',
+        ],
       },
     },
   },
