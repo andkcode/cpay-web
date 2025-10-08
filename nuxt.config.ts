@@ -44,17 +44,14 @@ export default defineNuxtConfig({
   ],
   i18n: {
     defaultLocale: 'en',
-    lazy: true,
     langDir: 'locales/',
-    strategy: 'no_prefix',
-    detectBrowserLanguage: false, // 👈 disable cookie detection in WebView
     locales: [
-      { code: 'en', file: 'en.json' },
-      { code: 'es', file: 'es.json' },
-      { code: 'pt', file: 'pt.json' },
-      { code: 'ru', file: 'ru.json' },
-      { code: 'zh', file: 'zh.json' },
-      { code: 'ar', file: 'ar.json' },
+      { code: 'en', file: 'en.js' },
+      { code: 'es', file: 'es.js' },
+      { code: 'pt', file: 'pt.js' },
+      { code: 'ru', file: 'ru.js' },
+      { code: 'zh', file: 'zh.js' },
+      { code: 'ar', file: 'ar.js' },
     ],
   },
   css: ['~/assets/css/main.css'],
