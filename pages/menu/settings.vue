@@ -2,7 +2,7 @@
   <div class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-hidden">
     <section class="flex flex-col items-center w-full mb-8">
       <h2 class="text-base font-semibold self-start uppercase text-[#9b9b9b]">
-        {{ t('settings') }}
+        {{ $t('settings') }}
       </h2>
     </section>
 
@@ -25,7 +25,7 @@
           @click="toggleDropdown"
           class="text-sm w-full flex justify-between items-center font-semibold cursor-pointer px-0 py-0 text-white bg-transparent hover:bg-transparent active:bg-transparent"
         >
-          <p>{{ t('language') }}</p>
+          <p>{{ $t('language') }}</p>
 
           <div class="flex items-center space-x-3 text-[#9b9b9b]">
             <p>{{ selectedLanguageName }}</p>
@@ -82,15 +82,10 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ru_loc from '@/i18n/locales/ru.js'
-import en_loc from '@/i18n/locales/en.js'
-import es_loc from '@/i18n/locales/es.js'
-import pt_loc from '@/i18n/locales/pt.js'
-import ar_loc from '@/i18n/locales/ar.js'
-import zh_loc from '@/i18n/locales/zh.js'
+
 
 // Initialize i18n composable
-const { t, locale } = useI18n()
+const { t, locale } = useI18n({ useScope: 'global' })
 
 // State management
 const loading = ref(false)
