@@ -41,9 +41,9 @@ export default defineNuxtConfig({
     '@nuxt/test-utils/module',
     'nuxt-cron',
   ],
-  i18n: {
+  vuei18n: {
     defaultLocale: 'en',
-    langDir: '../locales/',
+    langDir: '../locales/', // relative to project root
     locales: [
       { code: 'en', file: 'en.json' },
       { code: 'es', file: 'es.json' },
@@ -53,7 +53,14 @@ export default defineNuxtConfig({
       { code: 'ar', file: 'ar.json' },
     ],
     strategy: 'no_prefix',
-    detectBrowserLanguage: false,
+    lazy: true,
+    detectBrowserLanguage: false, // Telegram WebView handles language manually
+    nuxtI18n: {
+      legacy: false,          // Composition API style
+      fallbackLocale: 'en',   // fallback if translation missing
+      globalInjection: true,  // makes $t() globally available
+      warnHtmlMessage: false, // prevent warnings with HTML in messages
+    },
   },
   css: ['~/assets/css/main.css'],
   postcss: {
