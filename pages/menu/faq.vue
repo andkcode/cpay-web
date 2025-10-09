@@ -26,6 +26,11 @@
 
 <script lang="ts" setup>
 import { onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+
+const route = useRoute()
+const router = useRouter()
+
 declare global {
   interface Window {
     Telegram: any
@@ -39,7 +44,6 @@ onMounted(() => {
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      const token = route.query.token || ''
       router.push(`/menu`)
     })
   }

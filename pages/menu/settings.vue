@@ -62,6 +62,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from '#imports'
+import { useRouter, useRoute } from 'vue-router'
+
+
+const route = useRoute()
+const router = useRouter()
 
 const { locales, locale, setLocale, t } = useI18n()
 
@@ -125,7 +130,6 @@ onMounted(() => {
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      const token = route.query.token || ''
       router.push(`/menu`)
     })
   }

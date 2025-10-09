@@ -26,6 +26,10 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+
+const route = useRoute()
+const router = useRouter()
 
 declare global {
   interface Window {
@@ -40,7 +44,6 @@ onMounted(() => {
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      const token = route.query.token || ''
       router.push(`/menu`)
     })
   }
