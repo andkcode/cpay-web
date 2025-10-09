@@ -3,7 +3,7 @@
     <!-- Search Bar -->
     <section class="flex flex-col items-center w-full mb-2">
       <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b] pb-4">
-        ${{ $t('depositCrypto') }}
+        {{ $t('depositCrypto') }}
       </h2>
 
       <div
