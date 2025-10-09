@@ -252,8 +252,9 @@
               transaction.type === 'deposit' ||
               transaction.type === 'withdrawal'
             "
+            target="_blank"
+            :href="explorerUrl"
             class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200"
-            href="https://mempool.space/tx/{{ transaction.txHash }}"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
@@ -304,6 +305,74 @@ interface TransactionUI {
   activatedByUsername?: string
   txHash?: string
 }
+
+const chainExplorers: Record<string, string> = {
+  // 🔹 Mainnets
+  ETH: 'https://etherscan.io/tx/',
+  ETHEREUM: 'https://etherscan.io/tx/',
+
+  BEP20: 'https://bscscan.com/tx/',
+  BNB_SMART_CHAIN: 'https://bscscan.com/tx/',
+  BINANCE_SMART_CHAIN: 'https://bscscan.com/tx/',
+
+  TRON: 'https://tronscan.io/#/tx/',
+  TRX: 'https://tronscan.io/#/tx/',
+
+  TON: 'https://tonviewer.com/',
+
+  MATIC: 'https://polygonscan.com/tx/',
+  POLYGON: 'https://polygonscan.com/tx/',
+
+  ARB: 'https://arbiscan.io/tx/',
+  ARBITRUM: 'https://arbiscan.io/tx/',
+
+  OP: 'https://optimistic.etherscan.io/tx/',
+  OPTIMISM: 'https://optimistic.etherscan.io/tx/',
+
+  AVAX: 'https://snowtrace.io/tx/',
+  AVALANCHE: 'https://snowtrace.io/tx/',
+
+  BASE: 'https://basescan.org/tx/',
+  
+  FTM: 'https://ftmscan.com/tx/',
+  FANTOM: 'https://ftmscan.com/tx/',
+
+  CELO: 'https://celoscan.io/tx/',
+  GNOSIS: 'https://gnosisscan.io/tx/',
+  NEAR: 'https://nearblocks.io/tx/',
+  
+  SOL: 'https://solscan.io/account/',
+  SOLANA: 'https://solscan.io/account/',
+
+  ZKSYNC: 'https://explorer.zksync.io/tx/',
+  SCROLL: 'https://scrollscan.com/tx/',
+  LINEA: 'https://lineascan.build/tx/',
+  MANTLE: 'https://mantlescan.xyz/tx/',
+  BLAST: 'https://blastscan.io/tx/',
+  METIS: 'https://andromeda-explorer.metis.io/tx/',
+  AURORA: 'https://explorer.aurora.dev/tx/',
+
+  GOERLI: 'https://goerli.etherscan.io/tx/',
+  SEPOLIA: 'https://sepolia.etherscan.io/tx/',
+  MUMBAI: 'https://mumbai.polygonscan.com/tx/',
+  BSCTEST: 'https://testnet.bscscan.com/tx/',
+  ARBSEPOLIA: 'https://sepolia.arbiscan.io/tx/',
+  OPSEPOLIA: 'https://sepolia-optimism.etherscan.io/tx/',
+}
+
+const explorerUrl = computed(() => {
+  if (!transaction.value) return '#'
+  const key = transaction.value.chain.toUpperCase().trim().replace(/\s+/g, '')
+  const base = chainExplorers[key]
+
+  if (base && transaction.value.txHash) {
+    return `${base}${transaction.value.txHash}`
+  }
+
+  return `https://www.google.com/search?q=${encodeURIComponent(
+    `${transaction.value.chain} explorer ${transaction.value.txHash}`
+  )}`
+})
 
 declare global {
   interface Window {
