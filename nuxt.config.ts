@@ -1,10 +1,3 @@
-import en from './locales/en.json'
-import es from './locales/es.json'
-import ru from './locales/ru.json'
-import pt from './locales/pt.json'
-import ar from './locales/ar.json'
-import zh from './locales/zh.json'
-
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
@@ -50,21 +43,22 @@ export default defineNuxtConfig({
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
-    detectBrowserLanguage: false,
     langDir: '../locales/',
-    legacy: false,
-    globalInjection: true,
-    fallbackLocale: [ 'en', 'ru' ],
-    lazy: false, // 👈 disable lazy loading
+    lazy: true,
+    detectBrowserLanguage: {
+      useCookie: true,
+      cookieKey: 'i18n_redirected',
+      redirectOn: 'root',
+    },
+    baseUrl: 'https://cpay-mini-app.netlify.app',
     locales: [ 
-      { code: 'en', file: 'en.json' }, 
-      { code: 'es', file: 'es.json' }, 
-      { code: 'pt', file: 'pt.json' }, 
-      { code: 'ru', file: 'ru.json' }, 
-      { code: 'zh', file: 'zh.json' }, 
-      { code: 'ar', file: 'ar.json' }, 
+      { code: 'en', iso: 'en', name: 'English', language: 'en-US', file: 'en.json' }, 
+      { code: 'es', iso: 'es', name: 'Español', language: 'es-ES', file: 'es.json' }, 
+      { code: 'pt', iso: 'pt', name: 'Português', language: 'pt-BR', file: 'pt.json' }, 
+      { code: 'ru', iso: 'ru', name: 'Русский', language: 'ru-RU', file: 'ru.json' }, 
+      { code: 'zh', iso: 'zh', name: '中文', language: 'zh-CN', file: 'zh.json' }, 
+      { code: 'ar', iso: 'ar', name: 'العربية', language: 'ar-AR', file: 'ar.json' }, 
     ],
-    messages: { en, es, ru, pt, ar, zh },
   },
   css: ['~/assets/css/main.css'],
   postcss: {

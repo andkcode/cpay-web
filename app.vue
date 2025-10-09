@@ -1,16 +1,28 @@
 <template>
   <UApp>
     <NuxtLayout>
-      <NuxtPage />
+      <NuxtPage :transition="{ name: 'my', mode: 'out-in', onBeforeEnter }" />
     </NuxtLayout>
   </UApp>
 </template>
-<script setup lang="ts">
-import { useTelegramLang } from '@/composables/useTelegramLang'
-import { onMounted } from 'vue'
-const { initLanguage } = useTelegramLang()
 
-onMounted(async () => {
-  await initLanguage()
-})
+<script setup lang="ts">
+import { useI18n } from '#imports'
+
+const { finalizePendingLocaleChange } = useI18n()
+
+const onBeforeEnter = async () => {
+  await finalizePendingLocaleChange()
+}
 </script>
+
+<style>
+.my-enter-active,
+.my-leave-active {
+  transition: opacity 0.3s;
+}
+.my-enter,
+.my-leave-active {
+  opacity: 0;
+}
+</style>
