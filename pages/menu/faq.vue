@@ -24,7 +24,7 @@
   </div>
 </template>
 
-<script class="ts" setup>
+<script lang="ts" setup>
 import { onMounted } from 'vue'
 declare global {
   interface Window {

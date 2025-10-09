@@ -26,6 +26,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
+
 declare global {
   interface Window {
     Telegram: any
