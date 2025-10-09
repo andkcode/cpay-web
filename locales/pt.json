@@ -16,6 +16,8 @@
   "deposit": "Depósito",
   "withdraw": "Retirada",
   "totalBalanceIn": "Saldo total em",
+  "today": "Hoje",
+  "yesterday": "Ontem",
   "history": "Histórico",
   "sendOnly": "Enviar apenas",
   "maxAmount": "Valor máx.",

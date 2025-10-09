@@ -64,6 +64,8 @@
   "showSmallBalances": "Показать маленькие балансы",
   "hideSmallBalances": "Скрыть маленькие балансы",
   "assets": "Активы",
+  "today": "Сегодня",
+  "yesterday": "Вчера",
   "noTransactions": "Транзакции не найдены.",
   "invoice": "Счёт",
   "check": "Чек",

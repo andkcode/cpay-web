@@ -70,6 +70,9 @@ import { computed } from 'vue'
 import { useTransactionGroups } from '../composables/useTransactionGroupsApi'
 import { useRouter } from 'vue-router'
 
+  const { locale, t } = useI18n()
+  const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
+
 interface TransactionUI {
   id: number | string
   publicId?: string
@@ -167,7 +170,7 @@ function formatDateTransaction(dateString: string) {
 
   // For older dates
   const day = date.getDate()
-  const month = date.toLocaleString('en-US', { month: 'short' })
+  const month = date.toLocaleString(locale.value, { month: 'short' })
   const hours = String(date.getHours()).padStart(2, '0')
   const minutes = String(date.getMinutes()).padStart(2, '0')
   return `${day} ${month} at ${hours}:${minutes}`

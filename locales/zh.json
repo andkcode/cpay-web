@@ -10,6 +10,8 @@
   "loading": "加载中",
   "error": "错误",
   "security": "安全",
+  "today": "今天",
+  "yesterday": "昨天",
   "your": "您的",
   "balance": "余额",
   "maxAmount": "最大金额",

@@ -34,6 +34,8 @@
   "chain": "Red",
   "amount": "Monto total",
   "fee": "Comisión",
+  "today": "Hoy",
+  "yesterday": "Ayer",
   "youSend": "Tú envías",
   "transaction": "Transacción",
   "changeAsset": "Cambiar activo",
