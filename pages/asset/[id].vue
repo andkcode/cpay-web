@@ -31,22 +31,22 @@
         >
           <h1>{{ $t('your')}} {{ token.name }} {{ $t('balance')}}</h1>
           <!-- USD Balance -->
-          <h1 class="text-3xl font-bold text-white relative">
-            {{
-              showBalance
-                ? '$' + formatAmount(balance * (token.price || 0))
-                : hidedBalance
-            }}
-          </h1>
+          <div class="relative flex-col space-y-1 flex items-center justify-center">
+            <h1 class="text-3xl font-bold text-white relative">
+              {{
+                showBalance
+                  ? '$' + formatAmount(balance * (token.price || 0))
+                  : hidedBalance
+              }}
+            </h1>
 
           <!-- Eye Button absolute, centered vertically & horizontally relative to h1 -->
-          <UButton
-            size="xl"
-            :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
-            @click="toggleShowBalance"
-            class="absolute cursor-pointer top-1/2 right-[69rem] -translate-x-1/2 -translate-y-1/2 text-[#9b9b9b] bg-transparent hover:bg-transparent active:bg-transparent"
-          />
-
+            <UButton
+              size="xl"
+              :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
+              @click="toggleShowBalance"
+              class="absolute cursor-pointer right-[-2.5rem] top-[-0.1rem] text-[#9b9b9b] bg-transparent hover:bg-transparent active:bg-transparent"
+            />
           <!-- Token Balance -->
           <h2 class="text-[#9b9b9b] relative z-10">
             {{
@@ -55,6 +55,7 @@
                 : hidedBalance
             }}
           </h2>
+          </div>
         </div>
       </section>
 
