@@ -24,4 +24,24 @@
   </div>
 </template>
 
-<script></script>
+<script class="ts" setup>
+import { onMounted } from 'vue'
+declare global {
+  interface Window {
+    Telegram: any
+  }
+}
+
+onMounted(() => {
+  if (window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+    WebApp.ready()
+    WebApp.expand()
+    WebApp.BackButton.show()
+    WebApp.BackButton.onClick(() => {
+      const token = route.query.token || ''
+      router.push(`/menu`)
+    })
+  }
+})
+</script>
