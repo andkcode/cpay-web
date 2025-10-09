@@ -4,27 +4,22 @@ interface TransactionGroup {
   transactions: TransactionGroup[]
 }
 
+import { useI18n } from 'vue-i18n'
 export function useTransactionGroups() {
+  const { locale, t } = useI18n()
+  const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
   const formatGroupDate = (dateString: string) => {
     const date = new Date(dateString)
     const now = new Date()
 
-    // Check if today
-    if (date.toDateString() === now.toDateString()) {
-      return 'Today'
-    }
-
-    // Check if yesterday
+    if (date.toDateString() === now.toDateString()) return t('today')
     const yesterday = new Date(now)
     yesterday.setDate(yesterday.getDate() - 1)
-    if (date.toDateString() === yesterday.toDateString()) {
-      return 'Yesterday'
-    }
+    if (date.toDateString() === yesterday.toDateString()) return t('yesterday')
 
-    // For older dates
     const day = date.getDate()
-    const month = date.toLocaleString('en-US', { month: 'long' })
-    return `${day} ${month}`
+    const month = date.toLocaleString(locale.value, { month: 'long' })
+    return `${day}` + ' ' + capitalize(`${month}`)
   }
 
   const groupByDate = (transactions: any[]) => {
