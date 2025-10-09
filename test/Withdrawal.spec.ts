@@ -83,8 +83,8 @@ describe('WithdrawCrypto.vue', () => {
     const wrapper = mount(WithdrawCrypto)
     await flushPromises()
 
-    const allTexts = wrapper.findAll('p.font-semibold').map(el => el.text())
-    const symbols = allTexts.filter(t => /^[A-Z]+$/.test(t))
+    const allTexts = wrapper.findAll('p.font-semibold').map((el) => el.text())
+    const symbols = allTexts.filter((t) => /^[A-Z]+$/.test(t))
     expect(symbols).toContain('BTC')
     expect(symbols).toContain('ETH')
     expect(symbols.length).toBe(2)
@@ -140,18 +140,23 @@ describe('WithdrawCrypto.vue', () => {
     expect(btcRow.text()).toContain('$36,900.00')
   })
 
-    it('should handle duplicate tokens by keeping unique ones', async () => {
+  it('should handle duplicate tokens by keeping unique ones', async () => {
     getAllTokens.mockResolvedValueOnce([
-        { symbol: 'BTC', name: 'Bitcoin', price: 30000, imageDataUrl: 'btc.png' },
-        { symbol: 'BTC', name: 'Bitcoin Duplicate', price: 31000, imageDataUrl: 'btc2.png' },
+      { symbol: 'BTC', name: 'Bitcoin', price: 30000, imageDataUrl: 'btc.png' },
+      {
+        symbol: 'BTC',
+        name: 'Bitcoin Duplicate',
+        price: 31000,
+        imageDataUrl: 'btc2.png',
+      },
     ])
     const wrapper = mount(WithdrawCrypto)
     await flushPromises()
 
-    const symbols = wrapper.findAll('p.font-semibold').map(el => el.text())
+    const symbols = wrapper.findAll('p.font-semibold').map((el) => el.text())
     expect(symbols).toContain('BTC')
     expect(symbols.length).toBe(2)
-    })
+  })
 
   it('should call Telegram WebApp methods if available', async () => {
     ;(window as any).Telegram = {

@@ -25,8 +25,10 @@ vi.mock('#app', () => ({
   useState: (key: string, init: () => any) => ({ value: init() }),
 }))
 
-const mockPath = ref('/')  
-const mockRouterPush = vi.fn((p: string) => { mockPath.value = p })
+const mockPath = ref('/')
+const mockRouterPush = vi.fn((p: string) => {
+  mockPath.value = p
+})
 const mockRouterBack = vi.fn()
 
 vi.mock('vue-router', () => ({
@@ -39,7 +41,11 @@ describe('BalanceView.vue', () => {
   const mockWebApp = {
     ready: vi.fn(),
     expand: vi.fn(),
-    BackButton: { show: vi.fn(), hide: vi.fn(), onClick: vi.fn((cb: any) => cb()) },
+    BackButton: {
+      show: vi.fn(),
+      hide: vi.fn(),
+      onClick: vi.fn((cb: any) => cb()),
+    },
     close: vi.fn(),
   }
 
@@ -56,30 +62,29 @@ describe('BalanceView.vue', () => {
     delete (window as any).Telegram
   })
 
-// в разделе где объявлен mountComponent - заменяем/обновляем его:
-const mountComponent = async () => {
-  wrapper = mount(BalanceView, {
-    global: {
-      stubs: {
-        Spinner: { template: '<span />' },
-        UButton: { template: '<button><slot/></button>' },
-        UIcon: { template: '<span />' },
-        CurrencyLink: { template: '<span />' },
-        // явно задаём имя и data-test, чтобы VTU точно нашёл stub и props были доступны
-        CryptoAssets: {
-          name: 'CryptoAssets',
-          props: ['showBalance'],
-          template: '<div data-test="crypto-assets">{{ showBalance }}</div>'
-        }
-      }
-    }
-  })
+  // в разделе где объявлен mountComponent - заменяем/обновляем его:
+  const mountComponent = async () => {
+    wrapper = mount(BalanceView, {
+      global: {
+        stubs: {
+          Spinner: { template: '<span />' },
+          UButton: { template: '<button><slot/></button>' },
+          UIcon: { template: '<span />' },
+          CurrencyLink: { template: '<span />' },
+          // явно задаём имя и data-test, чтобы VTU точно нашёл stub и props были доступны
+          CryptoAssets: {
+            name: 'CryptoAssets',
+            props: ['showBalance'],
+            template: '<div data-test="crypto-assets">{{ showBalance }}</div>',
+          },
+        },
+      },
+    })
 
-  await flushPromises()
-  await wrapper.vm.$nextTick()
-  return wrapper
-}
-
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    return wrapper
+  }
 
   it('should render loading state initially', async () => {
     mockGetBalances.mockReturnValue(new Promise(() => {}))
@@ -146,20 +151,17 @@ const mountComponent = async () => {
     errorSpy.mockRestore()
   })
 
-    it('should render CryptoAssets with correct props', async () => {
+  it('should render CryptoAssets with correct props', async () => {
     mockGetBalances.mockResolvedValueOnce({ data: {} })
     mockGetAllTokens.mockResolvedValueOnce([])
 
     const wrapper = await mountComponent()
 
-
     const el = wrapper.find('[data-test="crypto-assets"]')
     expect(el.exists()).toBe(true)
-
 
     const comp = wrapper.findComponent({ name: 'CryptoAssets' })
     expect(comp.exists()).toBe(true)
     expect(comp.props('showBalance')).toBe(true)
-    })
-
+  })
 })

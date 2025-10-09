@@ -52,7 +52,7 @@ vi.mock('vue-router', async () => {
     useRouter: () =>
       ({
         push: pushSpy,
-      } as unknown as Router),
+      }) as unknown as Router,
   }
 })
 
@@ -74,34 +74,34 @@ const globalStubs = {
 describe('WithdrawDetails.vue', () => {
   let wrapper: VueWrapper<any>
 
-    beforeEach(() => {
+  beforeEach(() => {
     vi.clearAllMocks()
 
     mockGetAllTokens.mockResolvedValue([
-        {
+      {
         symbol: 'ABC',
         price: 2,
         imageDataUrl: 'token.png',
         withdrawalFee: 1,
         minWithdrawal: 0.5,
         name: 'Token ABC',
-        },
+      },
     ])
     mockGetChainsForToken.mockResolvedValue([
-        {
+      {
         name: 'TON',
         fullName: 'The Open Network',
         imageDataUrl: 'chain.png',
-        },
+      },
     ])
     mockGetBalances.mockResolvedValue({
-        status: 'success',
-        data: { available: { ABC: 10 } },
+      status: 'success',
+      data: { available: { ABC: 10 } },
     })
 
     // сразу задаём дефолт для валидатора
     vi.mocked(validators).validateAddress.mockReturnValue(true)
-    })
+  })
 
   afterEach(() => {
     if (wrapper) wrapper.unmount()
@@ -145,7 +145,7 @@ describe('WithdrawDetails.vue', () => {
     mockRoute.query = { token: 'ABC', chain: 'TON' }
   })
 
-    it('confirmWithdrawal should navigate to confirm page with correct query', async () => {
+  it('confirmWithdrawal should navigate to confirm page with correct query', async () => {
     wrapper = mount(WithdrawDetails, { global: { stubs: globalStubs } })
 
     await Promise.resolve()
@@ -169,18 +169,17 @@ describe('WithdrawDetails.vue', () => {
     await btn!.trigger('click')
 
     expect(pushSpy).toHaveBeenCalledWith({
-        path: '/withdraw/confirm',
-        query: {
+      path: '/withdraw/confirm',
+      query: {
         token: 'ABC',
         chain: 'TON',
         amount: '5',
         address: 'some-address',
-        },
+      },
     })
-    })
+  })
 
-
-    it('validateAddressInput should set addressError for empty and invalid addresses', async () => {
+  it('validateAddressInput should set addressError for empty and invalid addresses', async () => {
     wrapper = mount(WithdrawDetails, { global: { stubs: globalStubs } })
     await Promise.resolve()
     await Promise.resolve()
@@ -204,10 +203,9 @@ describe('WithdrawDetails.vue', () => {
     validators.validateAddress.mockReturnValue(true)
     vm.validateAddressInput()
     expect(vm.addressError).toBe('')
-    })
+  })
 
-
-    it('validateAmount should handle NaN, min, and max validations and success', async () => {
+  it('validateAmount should handle NaN, min, and max validations and success', async () => {
     wrapper = mount(WithdrawDetails, { global: { stubs: globalStubs } })
 
     await Promise.resolve()
@@ -236,8 +234,7 @@ describe('WithdrawDetails.vue', () => {
     vm.withdrawAmount = '5'
     vm.validateAmount()
     expect(vm.amountError).toBe('')
-    })
-
+  })
 
   it('Max button sets withdrawAmount to balance', async () => {
     wrapper = mount(WithdrawDetails, { global: { stubs: globalStubs } })
@@ -247,9 +244,9 @@ describe('WithdrawDetails.vue', () => {
     await flushPromises()
 
     // Find Max button inside the template (UButton stub emits click)
-    const maxButton = wrapper.findAll('button').find((b) =>
-      b.text().includes('Max')
-    )
+    const maxButton = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Max'))
 
     expect(maxButton).toBeTruthy()
     await maxButton!.trigger('click')
@@ -259,7 +256,7 @@ describe('WithdrawDetails.vue', () => {
     expect(vm.withdrawAmount).toBe(String(vm.balance))
   })
 
-  //TODO: ADD FUNCTIONALITY FOR ADDING NEW COMMENT TO WITHDRAW FOR TON 
+  //TODO: ADD FUNCTIONALITY FOR ADDING NEW COMMENT TO WITHDRAW FOR TON
 
   it.skip('Add comment toggles toggleComment and renders extra input', async () => {
     wrapper = mount(WithdrawDetails, { global: { stubs: globalStubs } })
@@ -269,9 +266,9 @@ describe('WithdrawDetails.vue', () => {
 
     // + Add comment button visible
 
-    const addBtn = wrapper.findAll('button').find((b) =>
-      b.text().includes('+ Add comment')
-    )
+    const addBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('+ Add comment'))
     expect(addBtn).toBeTruthy()
 
     await addBtn!.trigger('click')
@@ -281,7 +278,6 @@ describe('WithdrawDetails.vue', () => {
     // Проверяем, что появилось поле ввода
     expect(wrapper.find('input[placeholder="Address"]').exists()).toBe(true)
   })
-
 
   it('handles fetch balances failure by setting errorMessage', async () => {
     // make balances fail

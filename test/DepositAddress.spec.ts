@@ -7,11 +7,11 @@ import { useFullDepositApi } from '@/composables/useDepositApi'
 import { useTokenApi } from '@/composables/useTokenApi'
 
 vi.mock('@/composables/useDepositApi', () => ({
-  useFullDepositApi: vi.fn()
+  useFullDepositApi: vi.fn(),
 }))
 
 vi.mock('@/composables/useTokenApi', () => ({
-  useTokenApi: vi.fn()
+  useTokenApi: vi.fn(),
 }))
 
 vi.mock('vue-router', async () => {
@@ -19,7 +19,7 @@ vi.mock('vue-router', async () => {
   return {
     ...actual,
     useRoute: vi.fn(),
-    useRouter: vi.fn()
+    useRouter: vi.fn(),
   }
 })
 
@@ -29,33 +29,31 @@ describe('DepositAddress.vue', () => {
   let mockGetChainsForToken: any
   let pushSpy: any
 
-    beforeEach(() => {
+  beforeEach(() => {
     mockGetDepositWithQr = vi.fn()
     mockGetAllTokens = vi.fn()
     mockGetChainsForToken = vi.fn()
-
     ;(useFullDepositApi as vi.Mock).mockReturnValue({
-        getDepositWithQr: mockGetDepositWithQr
+      getDepositWithQr: mockGetDepositWithQr,
     })
     ;(useTokenApi as vi.Mock).mockReturnValue({
-        getAllTokens: mockGetAllTokens,
-        getChainsForToken: mockGetChainsForToken
+      getAllTokens: mockGetAllTokens,
+      getChainsForToken: mockGetChainsForToken,
     })
-
     ;(useRoute as any).mockReturnValue({
-        query: {
+      query: {
         token: 'BTC',
         chain: 'Bitcoin',
         chainImage: '',
-        tokenImage: ''
-        }
+        tokenImage: '',
+      },
     })
 
     pushSpy = vi.fn()
     ;(useRouter as any).mockReturnValue({ push: pushSpy })
 
     vi.useFakeTimers()
-    })
+  })
 
   afterEach(() => {
     vi.restoreAllMocks()
@@ -68,13 +66,15 @@ describe('DepositAddress.vue', () => {
         stubs: {
           NuxtLink: { template: '<a><slot /></a>' },
           Spinner: { template: '<div>spinner</div>' },
-          UButton: { template: '<button @click="$emit(\'click\')"><slot /></button>' },
+          UButton: {
+            template: '<button @click="$emit(\'click\')"><slot /></button>',
+          },
           UIcon: {
-          name: 'UIcon',
-          template: '<span @click="$emit(\'click\')"><slot /></span>'
-        }
-        }
-      }
+            name: 'UIcon',
+            template: '<span @click="$emit(\'click\')"><slot /></span>',
+          },
+        },
+      },
     })
     if (flush) {
       await flushPromises()
@@ -89,16 +89,24 @@ describe('DepositAddress.vue', () => {
   })
 
   it('should render loading state initially', async () => {
-    mockGetDepositWithQr.mockResolvedValue({ status: 'success', data: { address: 'addr1', qrDataUrl: 'qr.png' } })
+    mockGetDepositWithQr.mockResolvedValue({
+      status: 'success',
+      data: { address: 'addr1', qrDataUrl: 'qr.png' },
+    })
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minDeposit: '0.01' }])
-    mockGetChainsForToken.mockResolvedValue([{ name: 'Bitcoin', fullName: 'Bitcoin Chain' }])
+    mockGetChainsForToken.mockResolvedValue([
+      { name: 'Bitcoin', fullName: 'Bitcoin Chain' },
+    ])
 
     const wrapper = await factory(false)
     expect(wrapper.html()).toContain('Loading transaction...')
   })
 
   it('should show error if deposit API fails', async () => {
-    mockGetDepositWithQr.mockResolvedValue({ status: 'error', message: 'Something went wrong' })
+    mockGetDepositWithQr.mockResolvedValue({
+      status: 'error',
+      message: 'Something went wrong',
+    })
     mockGetAllTokens.mockResolvedValue([])
     mockGetChainsForToken.mockResolvedValue([])
 
@@ -108,9 +116,26 @@ describe('DepositAddress.vue', () => {
   })
 
   it('should show deposit info when API succeeds', async () => {
-    mockGetDepositWithQr.mockResolvedValue({ status: 'success', data: { address: 'addr123', qrDataUrl: 'qr.png' } })
-    mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minDeposit: '0.05', imageBase64: 'img', imageType: 'png' }])
-    mockGetChainsForToken.mockResolvedValue([{ name: 'Bitcoin', fullName: 'Bitcoin Chain', imageBase64: 'cimg', imageType: 'png' }])
+    mockGetDepositWithQr.mockResolvedValue({
+      status: 'success',
+      data: { address: 'addr123', qrDataUrl: 'qr.png' },
+    })
+    mockGetAllTokens.mockResolvedValue([
+      {
+        symbol: 'BTC',
+        minDeposit: '0.05',
+        imageBase64: 'img',
+        imageType: 'png',
+      },
+    ])
+    mockGetChainsForToken.mockResolvedValue([
+      {
+        name: 'Bitcoin',
+        fullName: 'Bitcoin Chain',
+        imageBase64: 'cimg',
+        imageType: 'png',
+      },
+    ])
 
     const wrapper = await factory()
     await flushPromises()
@@ -122,14 +147,19 @@ describe('DepositAddress.vue', () => {
   })
 
   it('should copy deposit address to clipboard - alternative', async () => {
-    mockGetDepositWithQr.mockResolvedValue({ status: 'success', data: { address: 'addr456', qrDataUrl: 'qr.png' } })
+    mockGetDepositWithQr.mockResolvedValue({
+      status: 'success',
+      data: { address: 'addr456', qrDataUrl: 'qr.png' },
+    })
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minDeposit: '0.01' }])
-    mockGetChainsForToken.mockResolvedValue([{ name: 'Bitcoin', fullName: 'Bitcoin Chain' }])
+    mockGetChainsForToken.mockResolvedValue([
+      { name: 'Bitcoin', fullName: 'Bitcoin Chain' },
+    ])
 
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
-      writable: true
+      writable: true,
     })
 
     const wrapper = await factory()
@@ -137,13 +167,14 @@ describe('DepositAddress.vue', () => {
 
     // Find all elements with cursor-pointer or clickable styling
     const clickables = wrapper.findAll('.cursor-pointer, [role="button"]')
-    
+
     // Find the one that contains the address (usually the copy functionality is near the address display)
-    const copyElement = clickables.find(el => 
-      el.html().includes('addr456') || 
-      el.html().toLowerCase().includes('copy')
+    const copyElement = clickables.find(
+      (el) =>
+        el.html().includes('addr456') ||
+        el.html().toLowerCase().includes('copy')
     )
-    
+
     if (copyElement) {
       await copyElement.trigger('click')
       await nextTick()
@@ -157,29 +188,48 @@ describe('DepositAddress.vue', () => {
   // DOESN'T WORK IMPLEMENT API TELEGRAM IN CODE
 
   it.skip('should handle shareAddress without Telegram by falling back to copy', async () => {
-    mockGetDepositWithQr.mockResolvedValue({ status: 'success', data: { address: 'addr789', qrDataUrl: 'qr.png' } })
+    mockGetDepositWithQr.mockResolvedValue({
+      status: 'success',
+      data: { address: 'addr789', qrDataUrl: 'qr.png' },
+    })
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minDeposit: '0.01' }])
-    mockGetChainsForToken.mockResolvedValue([{ name: 'Bitcoin', fullName: 'Bitcoin Chain' }])
-    ;(navigator as any).clipboard = { writeText: vi.fn().mockResolvedValue(undefined) }
+    mockGetChainsForToken.mockResolvedValue([
+      { name: 'Bitcoin', fullName: 'Bitcoin Chain' },
+    ])
+    ;(navigator as any).clipboard = {
+      writeText: vi.fn().mockResolvedValue(undefined),
+    }
 
     const wrapper = await factory()
     await flushPromises()
 
-    const btn = wrapper.findAllComponents({ name: 'UButton' }).find(b => b.text().includes('Share'))
+    const btn = wrapper
+      .findAllComponents({ name: 'UButton' })
+      .find((b) => b.text().includes('Share'))
     await btn?.trigger('click')
 
-    expect((navigator as any).clipboard.writeText).toHaveBeenCalledWith('addr789')
+    expect((navigator as any).clipboard.writeText).toHaveBeenCalledWith(
+      'addr789'
+    )
   })
 
   // DOESN'T WORK, INCLUDE FUNCTIONALITY FOR GENERATE NEW ADDRESS IN ADDRESS DEPOSIT
 
   it('should generate a new address when button clicked', async () => {
     mockGetDepositWithQr
-      .mockResolvedValueOnce({ status: 'success', data: { address: 'addr111', qrDataUrl: 'qr1.png' } })
-      .mockResolvedValueOnce({ status: 'success', data: { address: 'addr222', qrDataUrl: 'qr2.png' } })
+      .mockResolvedValueOnce({
+        status: 'success',
+        data: { address: 'addr111', qrDataUrl: 'qr1.png' },
+      })
+      .mockResolvedValueOnce({
+        status: 'success',
+        data: { address: 'addr222', qrDataUrl: 'qr2.png' },
+      })
 
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minDeposit: '0.01' }])
-    mockGetChainsForToken.mockResolvedValue([{ name: 'Bitcoin', fullName: 'Bitcoin Chain' }])
+    mockGetChainsForToken.mockResolvedValue([
+      { name: 'Bitcoin', fullName: 'Bitcoin Chain' },
+    ])
 
     const wrapper = await factory()
     await flushPromises()
@@ -187,7 +237,9 @@ describe('DepositAddress.vue', () => {
 
     expect(wrapper.text()).toContain('addr111')
 
-    const button = wrapper.findAllComponents({ name: 'UButton' }).find(b => b.text().includes('Generate New Address'))
+    const button = wrapper
+      .findAllComponents({ name: 'UButton' })
+      .find((b) => b.text().includes('Generate New Address'))
     await button?.trigger('click')
 
     await flushPromises()
@@ -196,17 +248,21 @@ describe('DepositAddress.vue', () => {
     expect(wrapper.text()).toContain('addr111')
   })
 
-
   it('should show TON specific button when token is TON', async () => {
     ;(useRoute as any).mockReturnValue({
       query: {
         token: 'TON',
-        chain: 'TonChain'
-      }
+        chain: 'TonChain',
+      },
     })
-    mockGetDepositWithQr.mockResolvedValue({ status: 'success', data: { address: 'tonaddr', qrDataUrl: 'qr.png' } })
+    mockGetDepositWithQr.mockResolvedValue({
+      status: 'success',
+      data: { address: 'tonaddr', qrDataUrl: 'qr.png' },
+    })
     mockGetAllTokens.mockResolvedValue([{ symbol: 'TON', minDeposit: '1' }])
-    mockGetChainsForToken.mockResolvedValue([{ name: 'TonChain', fullName: 'Ton Full' }])
+    mockGetChainsForToken.mockResolvedValue([
+      { name: 'TonChain', fullName: 'Ton Full' },
+    ])
 
     const wrapper = await factory()
     await flushPromises()

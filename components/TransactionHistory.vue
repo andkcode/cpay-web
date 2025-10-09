@@ -70,8 +70,8 @@ import { computed } from 'vue'
 import { useTransactionGroups } from '../composables/useTransactionGroupsApi'
 import { useRouter } from 'vue-router'
 
-  const { locale, t } = useI18n()
-  const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
+const { locale, t } = useI18n()
+const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
 
 interface TransactionUI {
   id: number | string

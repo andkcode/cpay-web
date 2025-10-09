@@ -1,5 +1,13 @@
 import { mount, flushPromises } from '@vue/test-utils'
-import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest'
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from 'vitest'
 import { nextTick } from 'vue'
 
 // 🧩 ─── Global polyfill for SubmitEvent ──────────────────────────
@@ -155,12 +163,14 @@ describe('ConfirmPage.vue', () => {
   it('copies address to clipboard and toggles icon', async () => {
     const wrapper = await mountComponent()
     const copyIcon = wrapper.find('uicon[name="mi:copy"]')
-    expect(copyIcon.exists()).toBe(true) 
+    expect(copyIcon.exists()).toBe(true)
     copyIcon.element.click()
     expect(writeTextMock).toHaveBeenCalledWith('0xABC123')
     await flushPromises()
     console.log(wrapper.html())
-    expect(wrapper.find('uicon[name="fluent-mdl2:accept-medium"]').exists()).toBe(true)
+    expect(
+      wrapper.find('uicon[name="fluent-mdl2:accept-medium"]').exists()
+    ).toBe(true)
   })
 
   it('registers Telegram BackButton.onClick and navigates', async () => {
@@ -173,27 +183,35 @@ describe('ConfirmPage.vue', () => {
 
   // TODO: MAKE FAILER FOR CLIPBOARD ON ICON CLOSE NOT THE WINDOW
 
-    it.skip('handles clipboard copy failure', async () => {
+  it.skip('handles clipboard copy failure', async () => {
     writeTextMock.mockRejectedValueOnce(new Error('fail'))
     const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {})
 
     const wrapper = await mountComponent()
-    
+
     // вызываем метод, который обрабатывает клик по иконке
     await wrapper.find('uicon[name="mi:copy"]').trigger('click')
     await flushPromises()
 
-    expect(alertMock).toHaveBeenCalledWith('Failed to copy address to clipboard')
-    })
-
-
+    expect(alertMock).toHaveBeenCalledWith(
+      'Failed to copy address to clipboard'
+    )
+  })
 
   it('handles submitWithdrawal success flow', async () => {
-    createWithdrawalMock.mockResolvedValue({ status: 'success', data: { id: 1 } })
+    createWithdrawalMock.mockResolvedValue({
+      status: 'success',
+      data: { id: 1 },
+    })
     const wrapper = await mountComponent()
     await wrapper.find('button').element.click()
     await flushPromises()
-    expect(createWithdrawalMock).toHaveBeenCalledWith('ETH', 'Ethereum', '1.5', '0xABC123')
+    expect(createWithdrawalMock).toHaveBeenCalledWith(
+      'ETH',
+      'Ethereum',
+      '1.5',
+      '0xABC123'
+    )
     expect(pushMock).toHaveBeenCalledWith({
       path: '/withdraw/success',
       query: { withdrawalData: JSON.stringify({ id: 1 }) },
@@ -201,7 +219,10 @@ describe('ConfirmPage.vue', () => {
   })
 
   it('handles submitWithdrawal failure flow', async () => {
-    createWithdrawalMock.mockResolvedValue({ status: 'error', message: 'Withdrawal failed' })
+    createWithdrawalMock.mockResolvedValue({
+      status: 'error',
+      message: 'Withdrawal failed',
+    })
     const wrapper = await mountComponent()
     await wrapper.find('button').element.click()
     await flushPromises()

@@ -3,9 +3,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "lint": "eslint . --ext .js,.ts,.vue",
-    "lint:fix": "eslint . --ext .js,.ts,.vue --fix",
-    "format": "prettier --check .",
+    "lint": "eslint . --ext .js,.ts,.vue,.jsx,.tsx",
+    "lint:fix": "eslint . --ext .js,.ts,.vue,.jsx,.tsx --fix",
+    "format": "prettier --write .",
     "format:fix": "prettier --write .",
     "coverage": "vitest run --coverage",
     "test:unit": "vitest --environment jsdom",

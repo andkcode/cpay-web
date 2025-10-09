@@ -1,6 +1,5 @@
-
 export interface BalanceResponse {
-  available: Record<string, string> 
+  available: Record<string, string>
   locked: Record<string, string>
 }
 

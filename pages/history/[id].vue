@@ -6,7 +6,9 @@
       <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
     <!-- Error -->
-    <div v-else-if="error" class="text-center text-red-500">{{ $t(error) }}</div>
+    <div v-else-if="error" class="text-center text-red-500">
+      {{ $t(error) }}
+    </div>
 
     <!-- Transaction Details -->
     <div v-else-if="transaction" class="flex flex-col w-full">
@@ -80,7 +82,9 @@
                 <UIcon name="heroicons:hashtag-16-solid" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center">
-                <span class="text-xs text-[#9b9b9b]">{{ $t('statusAndId') }}</span>
+                <span class="text-xs text-[#9b9b9b]">{{
+                  $t('statusAndId')
+                }}</span>
                 <h3 class="text-sm text-white font-bold space-y-0.5">
                   {{ $t('status.' + transaction.status) }}
                   ⚬
@@ -124,7 +128,7 @@
               transaction.type === 'deposit' ||
               transaction.type === 'withdrawal'
             "
-            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 "
+            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200"
             @click="copyToClipboardAddress"
           >
             <div class="flex flex-row space-x-3 items-center">
@@ -263,7 +267,9 @@
                 <UIcon name="mynaui:bitcoin" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
-                <span class="text-xs text-[#9b9b9b]">{{ $t('transaction') }}</span>
+                <span class="text-xs text-[#9b9b9b]">{{
+                  $t('transaction')
+                }}</span>
                 <h3 class="text-sm text-white">
                   <span class="text-blue-600 font-semibold flex flex-row"
                     >{{ formatTxHash(transaction.txHash) }}
@@ -333,14 +339,14 @@ const chainExplorers: Record<string, string> = {
   AVALANCHE: 'https://snowtrace.io/tx/',
 
   BASE: 'https://basescan.org/tx/',
-  
+
   FTM: 'https://ftmscan.com/tx/',
   FANTOM: 'https://ftmscan.com/tx/',
 
   CELO: 'https://celoscan.io/tx/',
   GNOSIS: 'https://gnosisscan.io/tx/',
   NEAR: 'https://nearblocks.io/tx/',
-  
+
   SOL: 'https://solscan.io/account/',
   SOLANA: 'https://solscan.io/account/',
 
@@ -480,7 +486,11 @@ function formatDate(dateStr: string) {
   const { locale, t } = useI18n()
 
   const formatTime = (date: Date) =>
-    date.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit', hour12: false })
+    date.toLocaleTimeString(locale.value, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
 
   // Today
   if (d.toDateString() === now.toDateString()) {
@@ -506,7 +516,7 @@ function formatDate(dateStr: string) {
   const parts = new Intl.DateTimeFormat(locale.value, options).formatToParts(d)
 
   const formatted = parts
-    .map(part => {
+    .map((part) => {
       if (part.type === 'month') {
         // Capitalize month only
         return part.value.charAt(0).toUpperCase() + part.value.slice(1)
@@ -517,7 +527,6 @@ function formatDate(dateStr: string) {
 
   return formatted
 }
-
 
 const isCreator = computed(() => {
   console.log('Transaction:', transaction.value)

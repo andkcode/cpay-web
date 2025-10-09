@@ -16,8 +16,9 @@ describe('TransactionHistory.vue', () => {
 
   beforeEach(() => {
     vi.setSystemTime(new Date('2025-10-01T12:00:00Z'))
-
-    ;(RouterModule.useRouter as unknown as vi.Mock).mockReturnValue({ push: pushMock })
+    ;(RouterModule.useRouter as unknown as vi.Mock).mockReturnValue({
+      push: pushMock,
+    })
 
     vi.spyOn(TransactionGroupsModule, 'useTransactionGroups').mockReturnValue({
       groupByDate: vi.fn((transactions) => {
@@ -145,10 +146,44 @@ describe('TransactionHistory.vue', () => {
 
   it('should apply correct sign and color based on transaction type', () => {
     const transactions = [
-      { id: 1, amount: 10, token: 'ETH', date: '2025-10-01T10:00:00Z', status: 'done', address: '0x', type: 'deposit' },
-      { id: 2, amount: 10, token: 'ETH', date: '2025-10-01T10:00:00Z', status: 'done', address: '0x', type: 'withdrawal' },
-      { id: 3, amount: 10, token: 'ETH', date: '2025-10-01T10:00:00Z', status: 'done', address: '0x', type: 'check', creatorTelegramId: 999 },
-      { id: 4, amount: 10, token: 'ETH', date: '2025-10-01T10:00:00Z', status: 'done', address: '0x', type: 'invoice', creatorTelegramId: 1 },
+      {
+        id: 1,
+        amount: 10,
+        token: 'ETH',
+        date: '2025-10-01T10:00:00Z',
+        status: 'done',
+        address: '0x',
+        type: 'deposit',
+      },
+      {
+        id: 2,
+        amount: 10,
+        token: 'ETH',
+        date: '2025-10-01T10:00:00Z',
+        status: 'done',
+        address: '0x',
+        type: 'withdrawal',
+      },
+      {
+        id: 3,
+        amount: 10,
+        token: 'ETH',
+        date: '2025-10-01T10:00:00Z',
+        status: 'done',
+        address: '0x',
+        type: 'check',
+        creatorTelegramId: 999,
+      },
+      {
+        id: 4,
+        amount: 10,
+        token: 'ETH',
+        date: '2025-10-01T10:00:00Z',
+        status: 'done',
+        address: '0x',
+        type: 'invoice',
+        creatorTelegramId: 1,
+      },
     ]
 
     const wrapper = mount(TransactionHistory, {
@@ -186,7 +221,9 @@ describe('TransactionHistory.vue', () => {
     })
 
     await wrapper.find('.cursor-pointer').trigger('click')
-    expect(pushMock).toHaveBeenCalledWith(`/history/${tx.publicId}?type=invoice`)
+    expect(pushMock).toHaveBeenCalledWith(
+      `/history/${tx.publicId}?type=invoice`
+    )
   })
 
   it('should not navigate when isClickable=false', async () => {

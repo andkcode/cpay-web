@@ -56,12 +56,8 @@ const getUserWithdrawalsMock = vi.fn(() =>
     ],
   })
 )
-const getUserInvoicesMock = vi.fn(() =>
-  Promise.resolve({ data: [] })
-)
-const getUserChecksMock = vi.fn(() =>
-  Promise.resolve({ data: [] })
-)
+const getUserInvoicesMock = vi.fn(() => Promise.resolve({ data: [] }))
+const getUserChecksMock = vi.fn(() => Promise.resolve({ data: [] }))
 
 vi.mock('@/composables/useTokenApi', () => ({
   useTokenApi: () => ({ getTokenById: getTokenByIdMock }),
@@ -144,7 +140,13 @@ describe('AssetDetails.vue', () => {
     getBalancesMock.mockReturnValueOnce(neverResolving)
 
     wrapper = mount(AssetDetails, {
-      global: { stubs: { Spinner: SpinnerStub, UButton: UButtonStub, TransactionHistory: TransactionHistoryStub } },
+      global: {
+        stubs: {
+          Spinner: SpinnerStub,
+          UButton: UButtonStub,
+          TransactionHistory: TransactionHistoryStub,
+        },
+      },
     })
 
     expect(wrapper.find('[data-test="spinner"]').exists()).toBe(true)
@@ -159,7 +161,13 @@ describe('AssetDetails.vue', () => {
     }))
 
     wrapper = mount(AssetDetails, {
-      global: { stubs: { Spinner: SpinnerStub, UButton: UButtonStub, TransactionHistory: TransactionHistoryStub } },
+      global: {
+        stubs: {
+          Spinner: SpinnerStub,
+          UButton: UButtonStub,
+          TransactionHistory: TransactionHistoryStub,
+        },
+      },
     })
 
     await nextTick()
@@ -173,17 +181,50 @@ describe('AssetDetails.vue', () => {
 
   it('should fetch token, balance and transactions then render token details and transaction history', async () => {
     getTokenByIdMock.mockResolvedValueOnce({
-      id: 1, symbol: 'TKN', name: 'Test Token',
-      imageDataUrl: 'http://example.com/tkn.png', price: 2,
+      id: 1,
+      symbol: 'TKN',
+      name: 'Test Token',
+      imageDataUrl: 'http://example.com/tkn.png',
+      price: 2,
     })
     getBalancesMock.mockResolvedValueOnce({ data: { available: { TKN: 10 } } })
-    getUserDepositsMock.mockResolvedValueOnce({ data: [{ id: 1, amount: 1, token: 'TKN', tokenId: 1, createdAt: '2025-09-10T10:00:00Z', status: 'CONFIRMED', depositAddress: 'addr1' }] })
-    getUserWithdrawalsMock.mockResolvedValueOnce({ data: [{ id: 2, amount: 2, tokenSymbol: 'TKN', tokenId: 1, createdAt: '2025-09-11T10:00:00Z', status: 'PENDING', destinationAddress: 'addr2' }] })
+    getUserDepositsMock.mockResolvedValueOnce({
+      data: [
+        {
+          id: 1,
+          amount: 1,
+          token: 'TKN',
+          tokenId: 1,
+          createdAt: '2025-09-10T10:00:00Z',
+          status: 'CONFIRMED',
+          depositAddress: 'addr1',
+        },
+      ],
+    })
+    getUserWithdrawalsMock.mockResolvedValueOnce({
+      data: [
+        {
+          id: 2,
+          amount: 2,
+          tokenSymbol: 'TKN',
+          tokenId: 1,
+          createdAt: '2025-09-11T10:00:00Z',
+          status: 'PENDING',
+          destinationAddress: 'addr2',
+        },
+      ],
+    })
     getUserInvoicesMock.mockResolvedValueOnce({ data: [] })
     getUserChecksMock.mockResolvedValueOnce({ data: [] })
 
     wrapper = mount(AssetDetails, {
-      global: { stubs: { Spinner: SpinnerStub, UButton: UButtonStub, TransactionHistory: TransactionHistoryStub } },
+      global: {
+        stubs: {
+          Spinner: SpinnerStub,
+          UButton: UButtonStub,
+          TransactionHistory: TransactionHistoryStub,
+        },
+      },
     })
 
     await flushPromises()
@@ -200,7 +241,13 @@ describe('AssetDetails.vue', () => {
   })
 
   it('should toggle showBalance when eye UButton is clicked', async () => {
-    getTokenByIdMock.mockResolvedValue({ id: 1, symbol: 'TKN', name: 'Test Token', imageDataUrl: 'http://example.com/tkn.png', price: 2 })
+    getTokenByIdMock.mockResolvedValue({
+      id: 1,
+      symbol: 'TKN',
+      name: 'Test Token',
+      imageDataUrl: 'http://example.com/tkn.png',
+      price: 2,
+    })
     getBalancesMock.mockResolvedValue({ data: { available: { TKN: 10 } } })
     getUserDepositsMock.mockResolvedValue({ data: [] })
     getUserWithdrawalsMock.mockResolvedValue({ data: [] })
@@ -208,7 +255,13 @@ describe('AssetDetails.vue', () => {
     getUserChecksMock.mockResolvedValue({ data: [] })
 
     wrapper = mount(AssetDetails, {
-      global: { stubs: { Spinner: SpinnerStub, UButton: UButtonStub, TransactionHistory: TransactionHistoryStub } },
+      global: {
+        stubs: {
+          Spinner: SpinnerStub,
+          UButton: UButtonStub,
+          TransactionHistory: TransactionHistoryStub,
+        },
+      },
     })
 
     await flushPromises()
@@ -225,7 +278,13 @@ describe('AssetDetails.vue', () => {
   })
 
   it('should navigate to deposit and withdraw routes with token symbol query when action buttons clicked', async () => {
-    getTokenByIdMock.mockResolvedValue({ id: 1, symbol: 'TKN', name: 'Test Token', imageDataUrl: 'http://example.com/tkn.png', price: 2 })
+    getTokenByIdMock.mockResolvedValue({
+      id: 1,
+      symbol: 'TKN',
+      name: 'Test Token',
+      imageDataUrl: 'http://example.com/tkn.png',
+      price: 2,
+    })
     getBalancesMock.mockResolvedValue({ data: { available: { TKN: 10 } } })
     getUserDepositsMock.mockResolvedValue({ data: [] })
     getUserWithdrawalsMock.mockResolvedValue({ data: [] })
@@ -233,7 +292,13 @@ describe('AssetDetails.vue', () => {
     getUserChecksMock.mockResolvedValue({ data: [] })
 
     wrapper = mount(AssetDetails, {
-      global: { stubs: { Spinner: SpinnerStub, UButton: UButtonStub, TransactionHistory: TransactionHistoryStub } },
+      global: {
+        stubs: {
+          Spinner: SpinnerStub,
+          UButton: UButtonStub,
+          TransactionHistory: TransactionHistoryStub,
+        },
+      },
     })
 
     await flushPromises()
@@ -244,21 +309,41 @@ describe('AssetDetails.vue', () => {
     const withdrawButton = ubuttons[2]
 
     await depositButton.trigger('click')
-    expect(pushMock).toHaveBeenCalledWith({ path: '/deposit/chain', query: { token: 'TKN' } })
+    expect(pushMock).toHaveBeenCalledWith({
+      path: '/deposit/chain',
+      query: { token: 'TKN' },
+    })
     await withdrawButton.trigger('click')
-    expect(pushMock).toHaveBeenCalledWith({ path: '/withdraw/chain', query: { token: 'TKN' } })
+    expect(pushMock).toHaveBeenCalledWith({
+      path: '/withdraw/chain',
+      query: { token: 'TKN' },
+    })
   })
 
   it('formatAmount and formatBalance should work correctly', async () => {
-    getTokenByIdMock.mockResolvedValue({ id: 1, symbol: 'TKN', name: 'Test Token', imageDataUrl: 'http://example.com/tkn.png', price: 2 })
-    getBalancesMock.mockResolvedValue({ data: { available: { TKN: 12345.678901234 } } })
+    getTokenByIdMock.mockResolvedValue({
+      id: 1,
+      symbol: 'TKN',
+      name: 'Test Token',
+      imageDataUrl: 'http://example.com/tkn.png',
+      price: 2,
+    })
+    getBalancesMock.mockResolvedValue({
+      data: { available: { TKN: 12345.678901234 } },
+    })
     getUserDepositsMock.mockResolvedValue({ data: [] })
     getUserWithdrawalsMock.mockResolvedValue({ data: [] })
     getUserInvoicesMock.mockResolvedValue({ data: [] })
     getUserChecksMock.mockResolvedValue({ data: [] })
 
     wrapper = mount(AssetDetails, {
-      global: { stubs: { Spinner: SpinnerStub, UButton: UButtonStub, TransactionHistory: TransactionHistoryStub } },
+      global: {
+        stubs: {
+          Spinner: SpinnerStub,
+          UButton: UButtonStub,
+          TransactionHistory: TransactionHistoryStub,
+        },
+      },
     })
 
     await flushPromises()

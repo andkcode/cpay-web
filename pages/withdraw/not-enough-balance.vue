@@ -45,7 +45,8 @@
       </div>
 
       <p class="text-center w-full text-gray-400">
-        {{ $t('feesAndLimits') }} <span class="font-semibold">{{ token }}</span> {{ $t('inTheNetwork') }}
+        {{ $t('feesAndLimits') }}
+        <span class="font-semibold">{{ token }}</span> {{ $t('inTheNetwork') }}
         <span class="font-semibold">{{ chainFullName }} - {{ chain }}</span
         >.
       </p>

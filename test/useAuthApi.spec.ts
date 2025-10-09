@@ -54,7 +54,10 @@ describe('useAuthApi', () => {
 
   it('should initialize jwt and telegramUser from localStorage', () => {
     mockLocalStorage['jwt'] = 'stored-token'
-    mockLocalStorage['telegramUser'] = JSON.stringify({ id: 1, first_name: 'John' })
+    mockLocalStorage['telegramUser'] = JSON.stringify({
+      id: 1,
+      first_name: 'John',
+    })
     auth = useAuthApi()
     expect(auth.jwt.value).toBe('stored-token')
     expect(auth.telegramUser.value).toEqual({ id: 1, first_name: 'John' })
@@ -99,47 +102,47 @@ describe('useAuthApi', () => {
     expect(detected).toBeNull()
   })
 
-    it('should issue secure JWT and store token', async () => {
+  it('should issue secure JWT and store token', async () => {
     const user = { id: 1, first_name: 'Test' }
-    
+
     // Mock useWebApp to return a user
     const { useWebApp } = await import('vue-tg')
     ;(useWebApp as any).mockReturnValue({
-        initDataUnsafe: { user }
-    })
-    
-    // Mock the JWT request
-    ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({
-        data: { bearer: 'jwt-token', expiresAt: Date.now() + 1000 },
-    })
-    
-    const tokenData = await auth.issueSecureJwt()
-    
-    expect(tokenData.bearer).toBe('jwt-token')
-    expect(auth.jwt.value).toBe('jwt-token')
-    expect(localStorage.getItem('jwt')).toBe('jwt-token')
+      initDataUnsafe: { user },
     })
 
-    it('should issue secure JWT and store token', async () => {
-    const user = { id: 1, first_name: 'Test' }
-    
-    // Mock useWebApp to return a user
-    const { useWebApp } = await import('vue-tg')
-    ;(useWebApp as any).mockReturnValue({
-        initDataUnsafe: { user }
-    })
-    
     // Mock the JWT request
     ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({
-        data: { bearer: 'jwt-token', expiresAt: Date.now() + 1000 },
+      data: { bearer: 'jwt-token', expiresAt: Date.now() + 1000 },
     })
-    
+
     const tokenData = await auth.issueSecureJwt()
-    
+
     expect(tokenData.bearer).toBe('jwt-token')
     expect(auth.jwt.value).toBe('jwt-token')
     expect(localStorage.getItem('jwt')).toBe('jwt-token')
+  })
+
+  it('should issue secure JWT and store token', async () => {
+    const user = { id: 1, first_name: 'Test' }
+
+    // Mock useWebApp to return a user
+    const { useWebApp } = await import('vue-tg')
+    ;(useWebApp as any).mockReturnValue({
+      initDataUnsafe: { user },
     })
+
+    // Mock the JWT request
+    ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({
+      data: { bearer: 'jwt-token', expiresAt: Date.now() + 1000 },
+    })
+
+    const tokenData = await auth.issueSecureJwt()
+
+    expect(tokenData.bearer).toBe('jwt-token')
+    expect(auth.jwt.value).toBe('jwt-token')
+    expect(localStorage.getItem('jwt')).toBe('jwt-token')
+  })
 
   it('should fetchWithJwt correctly', async () => {
     auth.jwt.value = 'token123'
@@ -154,18 +157,24 @@ describe('useAuthApi', () => {
 
   it('should throw if fetchWithJwt called without token', async () => {
     auth.jwt.value = ''
-    await expect(auth.fetchWithJwt('/test')).rejects.toThrow('No JWT token available')
+    await expect(auth.fetchWithJwt('/test')).rejects.toThrow(
+      'No JWT token available'
+    )
   })
 
   it('should checkToken and return expired state', async () => {
-    ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({ data: { expired: true } })
+    ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({
+      data: { expired: true },
+    })
     const result = await auth.checkToken('token')
     expect(result).toBe(true)
   })
 
   it('should refresh token if not expired', async () => {
     auth.jwt.value = 'token123'
-    ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({ data: { expired: false } })
+    ;($fetch as unknown as vi.Mock).mockResolvedValueOnce({
+      data: { expired: false },
+    })
     const result = await auth.refreshTokenIfNeeded()
     expect(result).toBe(true)
     expect(auth.jwt.value).toBe('token123')
@@ -178,10 +187,11 @@ describe('useAuthApi', () => {
 
     const { useWebApp } = await import('vue-tg')
     ;(useWebApp as any).mockReturnValue({ initDataUnsafe: {} })
-
     ;($fetch as unknown as vi.Mock)
       .mockResolvedValueOnce({ data: { expired: true } }) // checkToken
-      .mockResolvedValueOnce({ data: { bearer: 'new-token', expiresAt: Date.now() + 1000 } }) 
+      .mockResolvedValueOnce({
+        data: { bearer: 'new-token', expiresAt: Date.now() + 1000 },
+      })
 
     const result = await auth.refreshTokenIfNeeded()
 
@@ -197,10 +207,11 @@ describe('useAuthApi', () => {
     })
 
     auth.jwt.value = 'old-token'
-
     ;($fetch as unknown as vi.Mock)
-      .mockResolvedValueOnce({ data: { expired: true } }) 
-      .mockResolvedValueOnce({ data: { bearer: 'new-token', expiresAt: Date.now() + 1000 } }) 
+      .mockResolvedValueOnce({ data: { expired: true } })
+      .mockResolvedValueOnce({
+        data: { bearer: 'new-token', expiresAt: Date.now() + 1000 },
+      })
 
     const result = await auth.refreshTokenIfNeeded()
 

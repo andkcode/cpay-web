@@ -40,8 +40,14 @@ describe('ChooseNetwork.vue', () => {
       history: createWebHistory(),
       routes: [
         { path: '/withdraw', component: { template: '<div>withdraw</div>' } },
-        { path: '/withdraw/address', component: { template: '<div>address</div>' } },
-        { path: '/withdraw/not-enough-balance', component: { template: '<div>not enough</div>' } },
+        {
+          path: '/withdraw/address',
+          component: { template: '<div>address</div>' },
+        },
+        {
+          path: '/withdraw/not-enough-balance',
+          component: { template: '<div>not enough</div>' },
+        },
       ],
     })
     vi.clearAllMocks()
@@ -51,7 +57,9 @@ describe('ChooseNetwork.vue', () => {
     vi.restoreAllMocks()
   })
 
-  const mountComponent = (routeQuery: Record<string, string> = { token: 'BTC' }) =>
+  const mountComponent = (
+    routeQuery: Record<string, string> = { token: 'BTC' }
+  ) =>
     mount(ChooseNetwork, {
       global: {
         plugins: [router],
@@ -63,7 +71,10 @@ describe('ChooseNetwork.vue', () => {
 
   it('should render loading state initially', async () => {
     mockGetAllTokens.mockResolvedValue([])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: { BTC: 0 } } })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: { BTC: 0 } },
+    })
     mockGetChainsForToken.mockResolvedValue({ status: 'success', data: [] })
 
     router.push({ path: '/', query: { token: 'BTC' } })
@@ -86,8 +97,14 @@ describe('ChooseNetwork.vue', () => {
 
   it('should render error state if API fails', async () => {
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minWithdrawal: 0 }])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: {} } })
-    mockGetChainsForToken.mockResolvedValue({ status: 'error', message: 'Failed to fetch chains' })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: {} },
+    })
+    mockGetChainsForToken.mockResolvedValue({
+      status: 'error',
+      message: 'Failed to fetch chains',
+    })
 
     router.push({ path: '/', query: { token: 'BTC' } })
     await router.isReady()
@@ -100,10 +117,20 @@ describe('ChooseNetwork.vue', () => {
 
   it('should render chains when API succeeds', async () => {
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minWithdrawal: 0.1 }])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: { BTC: 1 } } })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: { BTC: 1 } },
+    })
     mockGetChainsForToken.mockResolvedValue({
       status: 'success',
-      data: [{ id: 1, name: 'Bitcoin', fullName: 'Bitcoin Mainnet', imageDataUrl: '' }],
+      data: [
+        {
+          id: 1,
+          name: 'Bitcoin',
+          fullName: 'Bitcoin Mainnet',
+          imageDataUrl: '',
+        },
+      ],
     })
 
     router.push({ path: '/', query: { token: 'BTC' } })
@@ -118,7 +145,10 @@ describe('ChooseNetwork.vue', () => {
 
   it('should filter chains by search', async () => {
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minWithdrawal: 0 }])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: { BTC: 1 } } })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: { BTC: 1 } },
+    })
     mockGetChainsForToken.mockResolvedValue({
       status: 'success',
       data: [
@@ -142,7 +172,10 @@ describe('ChooseNetwork.vue', () => {
 
   it('should navigate to not-enough-balance if balance < minWithdrawal', async () => {
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minWithdrawal: 2 }])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: { BTC: 1 } } })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: { BTC: 1 } },
+    })
     mockGetChainsForToken.mockResolvedValue({
       status: 'success',
       data: [{ id: 1, name: 'Bitcoin', fullName: 'Bitcoin Mainnet' }],
@@ -165,7 +198,10 @@ describe('ChooseNetwork.vue', () => {
 
   it('should navigate to address page if balance >= minWithdrawal', async () => {
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minWithdrawal: 0.5 }])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: { BTC: 1 } } })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: { BTC: 1 } },
+    })
     mockGetChainsForToken.mockResolvedValue({
       status: 'success',
       data: [{ id: 1, name: 'Bitcoin', fullName: 'Bitcoin Mainnet' }],
@@ -202,7 +238,10 @@ describe('ChooseNetwork.vue', () => {
     }
 
     mockGetAllTokens.mockResolvedValue([{ symbol: 'BTC', minWithdrawal: 0 }])
-    mockGetBalances.mockResolvedValue({ status: 'success', data: { available: { BTC: 1 } } })
+    mockGetBalances.mockResolvedValue({
+      status: 'success',
+      data: { available: { BTC: 1 } },
+    })
     mockGetChainsForToken.mockResolvedValue({ status: 'success', data: [] })
 
     router.push({ path: '/', query: { token: 'BTC' } })

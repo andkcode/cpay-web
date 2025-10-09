@@ -7,23 +7,23 @@ vi.mock('ofetch')
 const mockGetToken = vi.fn()
 
 const mockAuthApi = {
-  getToken: mockGetToken
+  getToken: mockGetToken,
 }
 
 vi.mock('../composables/useAuthApi', () => ({
-  useAuthApi: () => mockAuthApi
+  useAuthApi: () => mockAuthApi,
 }))
 
 vi.mock('#app', () => ({
   useRuntimeConfig: () => ({
     public: {
-      apiBase: 'https://api.test'
-    }
+      apiBase: 'https://api.test',
+    },
   }),
   useState: vi.fn((key, init) => {
     const state = { value: init?.() ?? null }
     return state
-  })
+  }),
 }))
 
 describe('useTokenApi', () => {
@@ -36,29 +36,26 @@ describe('useTokenApi', () => {
   describe('getAllTokens', () => {
     it('should fetch and return tokens when token is available', async () => {
       vi.mocked($fetch).mockResolvedValue({ data: [{ id: 1, symbol: 'BTC' }] })
-      
+
       const { getAllTokens } = useTokenApi()
       const result = await getAllTokens()
 
-      expect($fetch).toHaveBeenCalledWith(
-        'https://api.test/tokens',
-        {}
-      )
+      expect($fetch).toHaveBeenCalledWith('https://api.test/tokens', {})
       expect(result).toEqual([{ id: 1, symbol: 'BTC' }])
     })
 
     it('should return empty array if JWT token is missing', async () => {
       mockGetToken.mockReturnValue(null)
-      
+
       const { getAllTokens } = useTokenApi()
       const result = await getAllTokens()
-      
+
       expect(result).toEqual([])
     })
 
     it('should return empty array on fetch error', async () => {
       vi.mocked($fetch).mockRejectedValue(new Error('Network error'))
-      
+
       const { getAllTokens } = useTokenApi()
       const result = await getAllTokens()
 
@@ -68,7 +65,9 @@ describe('useTokenApi', () => {
 
   describe('getChainsForToken', () => {
     it('should fetch and return chains for given token symbol', async () => {
-      vi.mocked($fetch).mockResolvedValue({ data: [{ id: 1, name: 'Ethereum' }] })
+      vi.mocked($fetch).mockResolvedValue({
+        data: [{ id: 1, name: 'Ethereum' }],
+      })
 
       const { getChainsForToken } = useTokenApi()
       const result = await getChainsForToken('ETH')
@@ -77,7 +76,7 @@ describe('useTokenApi', () => {
         'https://api.test/tokens/ETH/chains',
         {
           method: 'GET',
-          headers: { Accept: 'application/json' }
+          headers: { Accept: 'application/json' },
         }
       )
       expect(result).toEqual([{ id: 1, name: 'Ethereum' }])
@@ -105,17 +104,14 @@ describe('useTokenApi', () => {
   describe('getTokenById', () => {
     it('should fetch and return token by id when token is available', async () => {
       vi.mocked($fetch).mockResolvedValue({ data: { id: 2, symbol: 'ETH' } })
-      
+
       const { getTokenById } = useTokenApi()
       const result = await getTokenById(2)
 
-      expect($fetch).toHaveBeenCalledWith(
-        'https://api.test/tokens/2',
-        {
-          method: 'GET',
-          headers: { Accept: 'application/json' }
-        }
-      )
+      expect($fetch).toHaveBeenCalledWith('https://api.test/tokens/2', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      })
       expect(result).toEqual({ id: 2, symbol: 'ETH' })
     })
 

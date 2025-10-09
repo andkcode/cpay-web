@@ -1,7 +1,9 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <section class="flex flex-col items-center w-full mb-8">
-      <h2 class="text-base font-semibold uppercase flex self-start text-[#9b9b9b]">
+      <h2
+        class="text-base font-semibold uppercase flex self-start text-[#9b9b9b]"
+      >
         {{ $t('privacyPolicy') }}
       </h2>
     </section>

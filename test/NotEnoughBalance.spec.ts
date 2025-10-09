@@ -24,19 +24,16 @@ describe('NotEnoughToken.vue', () => {
 
   beforeEach(() => {
     vi.resetAllMocks()
-
     ;(useRoute as any).mockReturnValue({
       query: {
         token: 'ABC',
         chain: 'eth',
       },
     })
-
     ;(useTokenApi as any).mockReturnValue({
       getAllTokens: getAllTokensMock,
       getChainsForToken: getChainsForTokenMock,
     })
-
     ;(useBalanceApi as any).mockReturnValue({
       getBalances: getBalancesMock,
     })
@@ -44,7 +41,12 @@ describe('NotEnoughToken.vue', () => {
 
   it('renders token info correctly when API returns success', async () => {
     getAllTokensMock.mockResolvedValue([
-      { symbol: 'ABC', imageDataUrl: 'abc.png', withdrawalFee: 1, minWithdrawal: 10 },
+      {
+        symbol: 'ABC',
+        imageDataUrl: 'abc.png',
+        withdrawalFee: 1,
+        minWithdrawal: 10,
+      },
     ])
     getChainsForTokenMock.mockResolvedValue([
       { name: 'eth', fullName: 'Ethereum' },
@@ -76,16 +78,25 @@ describe('NotEnoughToken.vue', () => {
 
   it('shows error message when balances API fails', async () => {
     getAllTokensMock.mockResolvedValue([
-      { symbol: 'ABC', imageDataUrl: 'abc.png', withdrawalFee: 1, minWithdrawal: 10 },
+      {
+        symbol: 'ABC',
+        imageDataUrl: 'abc.png',
+        withdrawalFee: 1,
+        minWithdrawal: 10,
+      },
     ])
-    getChainsForTokenMock.mockResolvedValue([{ name: 'eth', fullName: 'Ethereum' }])
+    getChainsForTokenMock.mockResolvedValue([
+      { name: 'eth', fullName: 'Ethereum' },
+    ])
     getBalancesMock.mockResolvedValue({ status: 'error' })
 
     const wrapper = mount(NotEnoughToken)
     await wrapper.vm.$nextTick()
     await new Promise((r) => setTimeout(r, 0))
 
-    expect(wrapper.find('p.text-red-500').text()).toBe('Failed to fetch balances')
+    expect(wrapper.find('p.text-red-500').text()).toBe(
+      'Failed to fetch balances'
+    )
   })
 
   it('shows error message when API throws exception', async () => {
@@ -101,9 +112,16 @@ describe('NotEnoughToken.vue', () => {
   })
 
   it('handles missing token or chain gracefully', async () => {
-    getAllTokensMock.mockResolvedValue([{ symbol: 'XYZ', imageDataUrl: '', withdrawalFee: 0, minWithdrawal: 0 }])
-    getChainsForTokenMock.mockResolvedValue([{ name: 'bnb', fullName: 'Binance' }])
-    getBalancesMock.mockResolvedValue({ status: 'success', data: { available: {} } })
+    getAllTokensMock.mockResolvedValue([
+      { symbol: 'XYZ', imageDataUrl: '', withdrawalFee: 0, minWithdrawal: 0 },
+    ])
+    getChainsForTokenMock.mockResolvedValue([
+      { name: 'bnb', fullName: 'Binance' },
+    ])
+    getBalancesMock.mockResolvedValue({
+      status: 'success',
+      data: { available: {} },
+    })
 
     const wrapper = mount(NotEnoughToken)
     await wrapper.vm.$nextTick()
@@ -117,7 +135,10 @@ describe('NotEnoughToken.vue', () => {
   it('renders errorMessage prop when passed', async () => {
     getAllTokensMock.mockResolvedValue([])
     getChainsForTokenMock.mockResolvedValue([])
-    getBalancesMock.mockResolvedValue({ status: 'success', data: { available: {} } })
+    getBalancesMock.mockResolvedValue({
+      status: 'success',
+      data: { available: {} },
+    })
 
     const wrapper = mount(NotEnoughToken)
     await wrapper.vm.$nextTick()

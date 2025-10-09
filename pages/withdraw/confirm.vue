@@ -104,7 +104,7 @@
       :disabled="loading"
       :class="{ 'opacity-50 cursor-not-allowed': loading }"
     >
-      {{ $t("confirm") }}
+      {{ $t('confirm') }}
     </button>
   </div>
 </template>

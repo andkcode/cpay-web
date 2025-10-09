@@ -1,17 +1,24 @@
 <template>
-  <div class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-hidden">
+  <div
+    class="flex flex-col mt-4 items-center justify-start w-full h-screen overflow-hidden"
+  >
     <section class="flex flex-col items-center w-full mb-8">
       <h2 class="text-base font-semibold self-start uppercase text-[#9b9b9b]">
         {{ $t('settings') }}
       </h2>
     </section>
 
-    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center w-full"
+    >
       <Spinner />
       <span class="text-gray-400">{{ t('loading') }}</span>
     </div>
 
-    <div v-else-if="error" class="text-red-500 text-center py-4">{{ error }}</div>
+    <div v-else-if="error" class="text-red-500 text-center py-4">
+      {{ error }}
+    </div>
 
     <section v-else class="flex flex-col items-center w-full space-y-4">
       <!-- Language Selector -->
@@ -53,7 +60,11 @@
         class="text-sm hover:bg-transparent cursor-pointer active:bg-transparent rounded-none flex w-full justify-between items-center font-semibold px-0 py-0 text-white bg-transparent"
       >
         <p>{{ t('enableSounds') }}</p>
-        <USwitch v-model="soundsEnabled" color="neutral" @update:model-value="toggleSounds" />
+        <USwitch
+          v-model="soundsEnabled"
+          color="neutral"
+          @update:model-value="toggleSounds"
+        />
       </UButton>
     </section>
   </div>
@@ -63,7 +74,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from '#imports'
 import { useRouter, useRoute } from 'vue-router'
-
 
 const route = useRoute()
 const router = useRouter()
@@ -134,13 +144,13 @@ onMounted(() => {
     })
   }
 })
-
 </script>
 
 <style>
-html, body {
+html,
+body {
   overflow: hidden; /* Prevent scrolling */
-  height: 100%;     /* Ensure full height */
+  height: 100%; /* Ensure full height */
   scrollbar-width: none; /* Hide scrollbar in Firefox */
   -ms-overflow-style: none; /* Hide scrollbar in IE/Edge */
 }

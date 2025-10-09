@@ -8,7 +8,7 @@ vi.mock('ofetch', () => ({ $fetch: vi.fn() }))
 
 // Mock useRuntimeConfig globally
 vi.mock('#app', () => ({
-  useRuntimeConfig: vi.fn()
+  useRuntimeConfig: vi.fn(),
 }))
 
 describe('useBalanceApi', () => {
@@ -55,9 +55,12 @@ describe('useBalanceApi', () => {
 
     const result = await getBalances()
 
-    expect($fetch).toHaveBeenCalledWith(`${mockConfig.public.apiBase}/balance`, {
-      headers: { Authorization: `Bearer ${mockToken}` },
-    })
+    expect($fetch).toHaveBeenCalledWith(
+      `${mockConfig.public.apiBase}/balance`,
+      {
+        headers: { Authorization: `Bearer ${mockToken}` },
+      }
+    )
     expect(result).toEqual(mockBalances)
     expect(issueSecureJwt).not.toHaveBeenCalled()
   })
@@ -70,9 +73,12 @@ describe('useBalanceApi', () => {
     const result = await getBalances()
 
     expect(issueSecureJwt).toHaveBeenCalled()
-    expect($fetch).toHaveBeenCalledWith(`${mockConfig.public.apiBase}/balance`, {
-      headers: { Authorization: `Bearer ${mockIssuedToken.bearer}` },
-    })
+    expect($fetch).toHaveBeenCalledWith(
+      `${mockConfig.public.apiBase}/balance`,
+      {
+        headers: { Authorization: `Bearer ${mockIssuedToken.bearer}` },
+      }
+    )
     expect(result).toEqual(mockBalances)
   })
 
@@ -84,7 +90,10 @@ describe('useBalanceApi', () => {
 
     const result = await getBalances()
 
-    expect(result).toEqual({ success: false, message: 'Failed to fetch balances' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Failed to fetch balances',
+    })
     expect(consoleSpy).toHaveBeenCalledWith('API fetch error:', 'Network Error')
 
     consoleSpy.mockRestore()
@@ -98,7 +107,10 @@ describe('useBalanceApi', () => {
 
     const result = await getBalances()
 
-    expect(result).toEqual({ success: false, message: 'Failed to fetch balances' })
+    expect(result).toEqual({
+      success: false,
+      message: 'Failed to fetch balances',
+    })
     expect(consoleSpy).toHaveBeenCalledWith('API fetch error:', 'JWT Error')
 
     consoleSpy.mockRestore()

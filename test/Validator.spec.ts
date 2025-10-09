@@ -34,7 +34,9 @@ describe('chainValidators', () => {
   })
 
   it('should validate BTC, LTC, DOGE using WAValidator', () => {
-    ;(WAValidator.validate as vi.Mock).mockImplementation((addr, coin) => coin === 'btc' && addr === 'btcAddress')
+    ;(WAValidator.validate as vi.Mock).mockImplementation(
+      (addr, coin) => coin === 'btc' && addr === 'btcAddress'
+    )
 
     expect(chainValidators.BTC('btcAddress')).toBe(true)
     expect(chainValidators.BTC('wrong')).toBe(false)
@@ -46,7 +48,9 @@ describe('chainValidators', () => {
   })
 
   it('should validate TRON addresses correctly', () => {
-    expect(chainValidators.TRON('T123456789012345678901234567890123')).toBe(true)
+    expect(chainValidators.TRON('T123456789012345678901234567890123')).toBe(
+      true
+    )
     expect(chainValidators.TRON('X123')).toBe(false)
   })
 
@@ -56,8 +60,12 @@ describe('chainValidators', () => {
   })
 
   it('should validate ATOM addresses correctly', () => {
-    expect(chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')).toBe(false) 
-    expect(chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')).toBe(false) 
+    expect(
+      chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')
+    ).toBe(false)
+    expect(chainValidators.ATOM('cosmos1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq')).toBe(
+      false
+    )
     expect(chainValidators.ATOM('cosmos1short')).toBe(false)
   })
 

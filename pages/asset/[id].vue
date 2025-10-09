@@ -6,7 +6,7 @@
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-gray-400">{{ $t('loading')}}</span>
+      <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
     <template v-else-if="token">
@@ -29,9 +29,11 @@
         <div
           class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full"
         >
-          <h1>{{ $t('your')}} {{ token.name }} {{ $t('balance')}}</h1>
+          <h1>{{ $t('your') }} {{ token.name }} {{ $t('balance') }}</h1>
           <!-- USD Balance -->
-          <div class="relative flex-col space-y-1 flex items-center justify-center">
+          <div
+            class="relative flex-col space-y-1 flex items-center justify-center"
+          >
             <h1 class="text-3xl font-bold text-white relative">
               {{
                 showBalance
@@ -40,21 +42,21 @@
               }}
             </h1>
 
-          <!-- Eye Button absolute, centered vertically & horizontally relative to h1 -->
+            <!-- Eye Button absolute, centered vertically & horizontally relative to h1 -->
             <UButton
               size="xl"
               :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
               @click="toggleShowBalance"
               class="absolute cursor-pointer right-[-2.5rem] top-[-0.1rem] text-[#9b9b9b] bg-transparent hover:bg-transparent active:bg-transparent"
             />
-          <!-- Token Balance -->
-          <h2 class="text-[#9b9b9b] relative z-10">
-            {{
-              showBalance
-                ? '$' + formatBalance(balance) + ' ' + token.symbol
-                : hidedBalance
-            }}
-          </h2>
+            <!-- Token Balance -->
+            <h2 class="text-[#9b9b9b] relative z-10">
+              {{
+                showBalance
+                  ? '$' + formatBalance(balance) + ' ' + token.symbol
+                  : hidedBalance
+              }}
+            </h2>
           </div>
         </div>
       </section>
@@ -71,7 +73,9 @@
             icon="ic:round-call-received"
             class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
           />
-          <p class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</p>
+          <p class="mt-1 text-white font-semibold text-sm">
+            {{ $t('deposit') }}
+          </p>
         </button>
 
         <!-- Withdraw -->
@@ -83,7 +87,9 @@
             @click="handleDepositWIthdraw"
             class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
           />
-          <p class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</p>
+          <p class="mt-1 text-white font-semibold text-sm">
+            {{ $t('withdraw') }}
+          </p>
         </button>
       </section>
 

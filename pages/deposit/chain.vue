@@ -1,7 +1,9 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <section class="flex flex-col items-center w-full mb-2">
-      <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]">
+      <h2
+        class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]"
+      >
         {{ $t('chooseNetwork') }}
       </h2>
     </section>

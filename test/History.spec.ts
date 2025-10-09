@@ -54,7 +54,6 @@ vi.mock('@/composables/useTokenApi', () => {
   }
 })
 
-
 function getMocks() {
   return {
     deposit: {
@@ -144,23 +143,63 @@ describe('@/pages/history/index.vue', () => {
     const { deposit, invoice, check, token } = getMocks()
 
     const sampleDeposits = [
-      { id: 1, amount: 10, token: 'ABC', createdAt: '2025-09-01T12:00:00Z', status: 'COMPLETED' },
+      {
+        id: 1,
+        amount: 10,
+        token: 'ABC',
+        createdAt: '2025-09-01T12:00:00Z',
+        status: 'COMPLETED',
+      },
     ]
     const sampleWithdrawals = [
-      { id: 2, amount: 5, token: 'ABC', createdAt: '2025-09-02T12:00:00Z', status: 'PENDING' },
+      {
+        id: 2,
+        amount: 5,
+        token: 'ABC',
+        createdAt: '2025-09-02T12:00:00Z',
+        status: 'PENDING',
+      },
     ]
     const sampleInvoices = [
-      { id: 3, publicId: 'inv-1', amount: 2.5, tokenSymbol: 'ABC', createdAt: '2025-09-03T12:00:00Z', status: 'SENT', creatorTelegramId: 123 },
+      {
+        id: 3,
+        publicId: 'inv-1',
+        amount: 2.5,
+        tokenSymbol: 'ABC',
+        createdAt: '2025-09-03T12:00:00Z',
+        status: 'SENT',
+        creatorTelegramId: 123,
+      },
     ]
     const sampleChecks = [
-      { id: 4, publicId: 'chk-1', amount: 1.25, token: 'ABC', createdAt: '2025-09-04T12:00:00Z', status: 'ACTIVATED', creatorTelegramId: 999 },
+      {
+        id: 4,
+        publicId: 'chk-1',
+        amount: 1.25,
+        token: 'ABC',
+        createdAt: '2025-09-04T12:00:00Z',
+        status: 'ACTIVATED',
+        creatorTelegramId: 999,
+      },
     ]
     const tokens = [{ symbol: 'ABC', price: 2 }]
 
-    deposit.getUserDeposits.mockResolvedValue({ status: 'success', data: sampleDeposits })
-    deposit.getUserWithdrawals.mockResolvedValue({ status: 'success', data: sampleWithdrawals })
-    invoice.getUserInvoices.mockResolvedValue({ status: 'success', data: sampleInvoices })
-    check.getUserChecks.mockResolvedValue({ status: 'success', data: sampleChecks })
+    deposit.getUserDeposits.mockResolvedValue({
+      status: 'success',
+      data: sampleDeposits,
+    })
+    deposit.getUserWithdrawals.mockResolvedValue({
+      status: 'success',
+      data: sampleWithdrawals,
+    })
+    invoice.getUserInvoices.mockResolvedValue({
+      status: 'success',
+      data: sampleInvoices,
+    })
+    check.getUserChecks.mockResolvedValue({
+      status: 'success',
+      data: sampleChecks,
+    })
     token.getAllTokens.mockResolvedValue(tokens)
 
     // Put a telegramUser in localStorage to set userId
@@ -206,8 +245,14 @@ describe('@/pages/history/index.vue', () => {
   it('should display error message when one of the API calls fails', async () => {
     const { deposit, invoice, check, token } = getMocks()
 
-    deposit.getUserDeposits.mockResolvedValue({ status: 'error', message: 'Deposits failed' })
-    deposit.getUserWithdrawals.mockResolvedValue({ status: 'success', data: [] })
+    deposit.getUserDeposits.mockResolvedValue({
+      status: 'error',
+      message: 'Deposits failed',
+    })
+    deposit.getUserWithdrawals.mockResolvedValue({
+      status: 'success',
+      data: [],
+    })
     invoice.getUserInvoices.mockResolvedValue({ status: 'success', data: [] })
     check.getUserChecks.mockResolvedValue({ status: 'success', data: [] })
     token.getAllTokens.mockResolvedValue([])
@@ -236,7 +281,10 @@ describe('@/pages/history/index.vue', () => {
 
     // Make APIs resolve quickly with empty arrays so fetchHistory finishes
     deposit.getUserDeposits.mockResolvedValue({ status: 'success', data: [] })
-    deposit.getUserWithdrawals.mockResolvedValue({ status: 'success', data: [] })
+    deposit.getUserWithdrawals.mockResolvedValue({
+      status: 'success',
+      data: [],
+    })
     invoice.getUserInvoices.mockResolvedValue({ status: 'success', data: [] })
     check.getUserChecks.mockResolvedValue({ status: 'success', data: [] })
     token.getAllTokens.mockResolvedValue([])

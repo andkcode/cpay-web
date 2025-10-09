@@ -29,16 +29,13 @@ describe('NetworkSelector.vue', () => {
     routerPushMock = vi.fn()
     routerBackMock = vi.fn()
     getChainsForTokenMock = vi.fn()
-
     ;(useRouter as vi.Mock).mockReturnValue({
       push: routerPushMock,
       back: routerBackMock,
     })
-
     ;(useRoute as vi.Mock).mockReturnValue({
       query: { token: 'USDT' },
     })
-
     ;(useWithdrawalApi as vi.Mock).mockReturnValue({
       getChainsForToken: getChainsForTokenMock,
     })
@@ -89,23 +86,33 @@ describe('NetworkSelector.vue', () => {
   })
 
   it('should show default error message on exception', async () => {
-    getChainsForTokenMock.mockRejectedValue(new Error('Failed to load networks'))
+    getChainsForTokenMock.mockRejectedValue(
+      new Error('Failed to load networks')
+    )
     wrapper = mount(NetworkSelector)
     await flushPromises()
     expect(wrapper.text()).toContain('Failed to load networks')
   })
 
   it('should render list of chains correctly', async () => {
-    getChainsForTokenMock.mockResolvedValue({ status: 'success', data: chainsMock })
+    getChainsForTokenMock.mockResolvedValue({
+      status: 'success',
+      data: chainsMock,
+    })
     wrapper = mount(NetworkSelector)
     await flushPromises()
     const chainItems = wrapper.findAll('[data-test="chain-item"]')
     expect(wrapper.findAll('img')[0].attributes('src')).toBe('/eth.png')
-    expect(wrapper.findAll('img')[1].attributes('src')).toBe('/images/default-chain.png')
+    expect(wrapper.findAll('img')[1].attributes('src')).toBe(
+      '/images/default-chain.png'
+    )
   })
 
   it('should filter chains based on search', async () => {
-    getChainsForTokenMock.mockResolvedValue({ status: 'success', data: chainsMock })
+    getChainsForTokenMock.mockResolvedValue({
+      status: 'success',
+      data: chainsMock,
+    })
     wrapper = mount(NetworkSelector)
     await wrapper.vm.$nextTick()
     wrapper.vm.search = 'eth'
@@ -116,7 +123,10 @@ describe('NetworkSelector.vue', () => {
   })
 
   it('should navigate to deposit/address on chain click', async () => {
-    getChainsForTokenMock.mockResolvedValue({ status: 'success', data: chainsMock })
+    getChainsForTokenMock.mockResolvedValue({
+      status: 'success',
+      data: chainsMock,
+    })
     wrapper = mount(NetworkSelector)
     await flushPromises()
     await wrapper.findAll('.cursor-pointer')[0].trigger('click')

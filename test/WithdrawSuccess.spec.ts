@@ -18,7 +18,6 @@ vi.mock('vue-router', () => ({
   useRouter: vi.fn(),
 }))
 
-
 vi.mock('@/composables/useTokenApi', () => ({
   useTokenApi: vi.fn(),
 }))
@@ -83,7 +82,9 @@ describe('WithdrawConfirm.vue', () => {
     expect(wrapper.find('img').attributes('src')).toBe('/abc.png')
     expect(wrapper.text()).toContain('100 ABC')
     expect(wrapper.text()).toContain('$200')
-    expect(wrapper.text()).toContain('Coins via ARB will be sent to 0x1234...cdef shortly.')
+    expect(wrapper.text()).toContain(
+      'Coins via ARB will be sent to 0x1234...cdef shortly.'
+    )
   })
 
   it('uses default image if token not found', async () => {
@@ -141,7 +142,7 @@ describe('WithdrawConfirm.vue', () => {
 
   it('plays success sound and handles autoplay block', async () => {
     const mockPlay = vi.fn().mockRejectedValue(new Error('Autoplay blocked'))
-    global.Audio = vi.fn(() => ({ play: mockPlay, currentTime: 0 } as any))
+    global.Audio = vi.fn(() => ({ play: mockPlay, currentTime: 0 }) as any)
 
     const withdrawalData = {
       token: 'ABC',
@@ -160,17 +161,17 @@ describe('WithdrawConfirm.vue', () => {
     expect(mockPlay).toHaveBeenCalled()
   })
 
-    it('plays success sound on animation end', async () => {
+  it('plays success sound on animation end', async () => {
     const playMock = vi.fn().mockResolvedValue(undefined)
-    global.Audio = vi.fn(() => ({ play: playMock, currentTime: 0 } as any))
+    global.Audio = vi.fn(() => ({ play: playMock, currentTime: 0 }) as any)
 
     const withdrawalData = {
-        token: 'ABC',
-        chain: 'ARB',
-        amount: 10,
-        destinationAddress: '0xabcdef1234567890',
-        txHash: '0xabcdef1234567890',
-        createdAt: '2025-10-03T12:00:00Z',
+      token: 'ABC',
+      chain: 'ARB',
+      amount: 10,
+      destinationAddress: '0xabcdef1234567890',
+      txHash: '0xabcdef1234567890',
+      createdAt: '2025-10-03T12:00:00Z',
     }
     routeQuery.withdrawalData = JSON.stringify(withdrawalData)
     getAllTokensMock.mockResolvedValue([{ symbol: 'ABC', price: 1 }])
@@ -184,6 +185,5 @@ describe('WithdrawConfirm.vue', () => {
     await iconDiv.trigger('animationend')
 
     expect(playMock).toHaveBeenCalled()
-    })
-
+  })
 })

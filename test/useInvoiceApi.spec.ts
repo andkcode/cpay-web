@@ -41,11 +41,14 @@ describe('useInvoiceApi', () => {
 
     expect(getTokenMock).toHaveBeenCalled()
     expect(issueSecureJwtMock).not.toHaveBeenCalled()
-    expect(fetchMock).toHaveBeenCalledWith(`${mockConfig.public.apiBase}/invoices/create`, expect.objectContaining({
-      method: 'POST',
-      headers: { Authorization: 'Bearer existing-token' },
-      body: payload,
-    }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${mockConfig.public.apiBase}/invoices/create`,
+      expect.objectContaining({
+        method: 'POST',
+        headers: { Authorization: 'Bearer existing-token' },
+        body: payload,
+      })
+    )
   })
 
   it('should issue a new token if getToken returns undefined', async () => {

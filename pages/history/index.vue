@@ -3,7 +3,9 @@
     <section
       class="flex flex-col items-center justify-center text-center w-full"
     >
-      <h2 class="text-base font-semibold uppercase self-start text-[#9b9b9b] mb-4">
+      <h2
+        class="text-base font-semibold uppercase self-start text-[#9b9b9b] mb-4"
+      >
         {{ $t('transactionHistory') }}
       </h2>
     </section>

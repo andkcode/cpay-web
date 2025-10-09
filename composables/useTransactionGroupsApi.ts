@@ -15,7 +15,8 @@ export function useTransactionGroups() {
     if (date.toDateString() === now.toDateString()) return `${t('today')}`
     const yesterday = new Date(now)
     yesterday.setDate(yesterday.getDate() - 1)
-    if (date.toDateString() === yesterday.toDateString()) return `${t('yesterday')}`
+    if (date.toDateString() === yesterday.toDateString())
+      return `${t('yesterday')}`
 
     const day = date.getDate()
     const month = date.toLocaleString(locale.value, { month: 'long' })

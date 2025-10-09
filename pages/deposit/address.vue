@@ -1,87 +1,81 @@
 <template>
   <div class="flex flex-col mt-4 items-center justify-center w-full">
-      <!-- QR and Address Section -->
-        <div v-if="loading" class="flex flex-col items-center justify-center">
-          <Spinner />
-          <span class="text-gray-400">{{ $t('loading') }}</span>
+    <!-- QR and Address Section -->
+    <div v-if="loading" class="flex flex-col items-center justify-center">
+      <Spinner />
+      <span class="text-gray-400">{{ $t('loading') }}</span>
+    </div>
+
+    <div v-else-if="error" class="text-red-500">{{ $t(error) }}</div>
+    <div v-else class="flex flex-col items-center">
+      <!-- QR Code -->
+      <div class="flex flex-col items-center bg-[#242424] rounded-lg">
+        <img
+          :src="qrDataUrl"
+          alt="Deposit QR"
+          class="w-64 h-64 mt-2 bg-white rounded-lg"
+        />
+
+        <div
+          class="text-center text-sm flex items-center justify-center max-w-[17rem] text-[#929292]"
+        >
+          <p class="flex flex-wrap items-center justify-center gap-1 py-4 px-4">
+            <span>{{ $t('sendOnly') }}</span>
+
+            <!-- Token -->
+            <span class="flex items-center gap-1">
+              <img
+                v-if="tokenImage"
+                :src="tokenImage"
+                class="w-4 h-4 rounded-full"
+              />
+              <span class="text-[#9b9b9b] font-bold">{{ token }}</span>
+            </span>
+
+            <span>{{ $t('via') }}</span>
+
+            <!-- Chain -->
+            <span class="flex items-center gap-1">
+              <img
+                v-if="chainImage"
+                :src="chainImage"
+                class="w-4 h-4 rounded-full"
+              />
+              <span class="text-[#9b9b9b] font-bold">{{ chainFullName }}</span>
+            </span>
+
+            <span>{{ $t('toThisAddress') }}</span>
+          </p>
         </div>
-        
-        <div v-else-if="error" class="text-red-500">{{ $t(error) }}</div>
-        <div v-else class="flex flex-col items-center">
-          <!-- QR Code -->
-          <div class="flex flex-col items-center bg-[#242424] rounded-lg">
-            <img
-              :src="qrDataUrl"
-              alt="Deposit QR"
-              class="w-64 h-64 mt-2 bg-white rounded-lg"
-            />
 
-            <div
-              class="text-center text-sm flex items-center justify-center max-w-[17rem] text-[#929292]"
+        <div
+          class="flex flex-col w-full border-t-1 border-b-1 border-[#313131] items-center justify-center px-4"
+        >
+          <p class="space-x-1 py-3">
+            <span class="text-[#929292] text-sm">{{ $t('minDeposit') }}</span
+            ><span class="text-[#9b9b9b] text-sm font-semibold"
+              >{{ minDeposit }} {{ token }}</span
             >
-              <p
-                class="flex flex-wrap items-center justify-center gap-1 py-4 px-4"
-              >
-                <span>{{ $t('sendOnly') }}</span>
-
-                <!-- Token -->
-                <span class="flex items-center gap-1">
-                  <img
-                    v-if="tokenImage"
-                    :src="tokenImage"
-                    class="w-4 h-4 rounded-full"
-                  />
-                  <span class="text-[#9b9b9b] font-bold">{{ token }}</span>
-                </span>
-
-                <span>{{ $t('via') }}</span>
-
-                <!-- Chain -->
-                <span class="flex items-center gap-1">
-                  <img
-                    v-if="chainImage"
-                    :src="chainImage"
-                    class="w-4 h-4 rounded-full"
-                  />
-                  <span class="text-[#9b9b9b] font-bold">{{
-                    chainFullName
-                  }}</span>
-                </span>
-
-                <span>{{ $t('toThisAddress') }}</span>
-              </p>
-            </div>
-
-            <div
-              class="flex flex-col w-full border-t-1 border-b-1 border-[#313131] items-center justify-center px-4"
-            >
-              <p class="space-x-1 py-3">
-                <span class="text-[#929292] text-sm">{{ $t('minDeposit') }}</span
-                ><span class="text-[#9b9b9b] text-sm font-semibold"
-                  >{{ minDeposit }} {{ token }}</span
-                >
-              </p>
-            </div>
-
-            <div class="flex flex-col items-center py-2">
-              <UButton
-                icon="uil:share"
-                class="w-full text-blue-600 font-bold text-center flex items-center justify-center cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent"
-                @click="shareTelegram"
-              >
-                {{ $t('shareAddress') }}
-              </UButton>
-            </div>
+          </p>
         </div>
-      <div
-        class="flex flex-col mt-4 items-center space-y-2"
-      >
+
+        <div class="flex flex-col items-center py-2">
+          <UButton
+            icon="uil:share"
+            class="w-full text-blue-600 font-bold text-center flex items-center justify-center cursor-pointer hover:text-blue-800 px-0 bg-transparent hover:bg-transparent active:bg-transparent"
+            @click="shareTelegram"
+          >
+            {{ $t('shareAddress') }}
+          </UButton>
+        </div>
+      </div>
+      <div class="flex flex-col mt-4 items-center space-y-2">
         <div
           class="text-[#9b9b9b] text-sm flex flex-row items-center text-center"
         >
           {{ token }} ({{ chain }})
           <span class="text-white px-1">•</span>
-          <a 
+          <a
             :href="explorerUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -92,17 +86,18 @@
           </a>
         </div>
 
-          <div class="text-white flex break-all max-w-[17rem] flex-col items-center space-y-1 justify-center text-center">
-            <p class="">{{ depositAddress }}</p>
-            <Transition name="fade-scale" mode="out-in">
-              <UIcon
-                :key="copy"
-                :name="copy ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 flex self-center justify-self-center cursor-pointer duration-200 transition-transform text-[#9b9b9b]"
-                @click="copyToClipboard"
-              />
-            </Transition>
-
+        <div
+          class="text-white flex break-all max-w-[17rem] flex-col items-center space-y-1 justify-center text-center"
+        >
+          <p class="">{{ depositAddress }}</p>
+          <Transition name="fade-scale" mode="out-in">
+            <UIcon
+              :key="copy"
+              :name="copy ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
+              class="w-5 h-5 flex self-center justify-self-center cursor-pointer duration-200 transition-transform text-[#9b9b9b]"
+              @click="copyToClipboard"
+            />
+          </Transition>
         </div>
       </div>
 
@@ -189,14 +184,14 @@ const chainExplorers: Record<string, string> = {
   AVALANCHE: 'https://snowtrace.io/address/',
 
   BASE: 'https://basescan.org/address/',
-  
+
   FTM: 'https://ftmscan.com/address/',
   FANTOM: 'https://ftmscan.com/address/',
 
   CELO: 'https://celoscan.io/address/',
   GNOSIS: 'https://gnosisscan.io/address/',
   NEAR: 'https://nearblocks.io/address/',
-  
+
   SOL: 'https://solscan.io/account/',
   SOLANA: 'https://solscan.io/account/',
 
@@ -324,16 +319,16 @@ const copyToClipboard = async () => {
 }
 
 const shareTelegramMobile = async () => {
-  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
-  const encodedMessage = encodeURIComponent(message);
-  const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`;
+  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`
+  const encodedMessage = encodeURIComponent(message)
+  const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`
 
   if (window.Telegram?.WebApp) {
-    const platform = window.Telegram.WebApp.platform;
+    const platform = window.Telegram.WebApp.platform
 
     if (['android', 'ios', 'mobile'].includes(platform)) {
-      window.Telegram.WebApp.openTelegramLink(tgWebShareUrl);
-      return;
+      window.Telegram.WebApp.openTelegramLink(tgWebShareUrl)
+      return
     }
   }
 
@@ -341,60 +336,56 @@ const shareTelegramMobile = async () => {
     await navigator.share({
       title: 'Deposit Address',
       text: message,
-    });
-    return;
+    })
+    return
   }
 
-  window.open(tgWebShareUrl, '_blank');
+  window.open(tgWebShareUrl, '_blank')
 
-  await navigator.clipboard.writeText(message);
-    if (!window.Telegram?.WebApp) {
-      window.Telegram.WebApp.showAlert('Failed to open Telegram!');
-    } else {
-      alert('Failed to open Telegram!');
-    }
+  await navigator.clipboard.writeText(message)
+  if (!window.Telegram?.WebApp) {
+    window.Telegram.WebApp.showAlert('Failed to open Telegram!')
+  } else {
+    alert('Failed to open Telegram!')
   }
-
+}
 
 // Desktop / Telegram client sharing
 const shareTelegramDesktop = () => {
-  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`;
-  const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`;
+  const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`
+  const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`
 
   if (window.Telegram?.WebApp) {
-    window.Telegram.WebApp.openLink(telegramLink);
+    window.Telegram.WebApp.openLink(telegramLink)
   } else {
     // fallback for browsers
-    window.open(telegramLink, "_blank");
+    window.open(telegramLink, '_blank')
   }
-};
+}
 
 //IT IS POSSIBLE TO SHARE THE ADDRESS VIA COPYBOARD
 
 const shareTelegram = () => {
   if (window.Telegram?.WebApp) {
-    const platform = window.Telegram.WebApp.platform;
+    const platform = window.Telegram.WebApp.platform
 
     if (['android', 'ios', 'mobile'].includes(platform)) {
-      shareTelegramMobile();
+      shareTelegramMobile()
     } else if (['tdesktop', 'macos', 'web'].includes(platform)) {
-      shareTelegramDesktop(); 
+      shareTelegramDesktop()
     } else {
       // Unknown platform fallback
-      shareTelegramDesktop();
+      shareTelegramDesktop()
     }
   } else {
     // Not inside Telegram: detect mobile vs desktop via window width
     if (window.innerWidth <= 768) {
-      shareTelegramMobile();
+      shareTelegramMobile()
     } else {
-      shareTelegramDesktop();
+      shareTelegramDesktop()
     }
   }
-};
-
-
-
+}
 
 // const generateNewAddress = async () => {
 //   loading.value = true
@@ -412,7 +403,7 @@ const shareTelegram = () => {
 //     loading.value = false
 //   }
 // }
-</script> 
+</script>
 <style scoped>
 .fade-scale-enter-active,
 .fade-scale-leave-active {

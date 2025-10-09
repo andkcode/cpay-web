@@ -40,40 +40,40 @@ describe('useCheckApi', () => {
     vi.clearAllMocks()
   })
 
-describe('authentication', () => {
-  it('should use token from getToken when available', async () => {
-    getTokenMock.mockReturnValue('token123')
-    const response: CheckResponse = { id: '1' } as any
-    fetchMock.mockResolvedValue(response)
+  describe('authentication', () => {
+    it('should use token from getToken when available', async () => {
+      getTokenMock.mockReturnValue('token123')
+      const response: CheckResponse = { id: '1' } as any
+      fetchMock.mockResolvedValue(response)
 
-    await api.getUserChecks()
+      await api.getUserChecks()
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        headers: { Authorization: 'Bearer token123' }
-      })
-    )
-    expect(issueSecureJwtMock).not.toHaveBeenCalled()
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer token123' },
+        })
+      )
+      expect(issueSecureJwtMock).not.toHaveBeenCalled()
+    })
+
+    it('should call issueSecureJwt if no token from getToken', async () => {
+      getTokenMock.mockReturnValue(undefined)
+      issueSecureJwtMock.mockResolvedValue({ bearer: 'newToken' })
+      const response: CheckResponse = { id: '1' } as any
+      fetchMock.mockResolvedValue(response)
+
+      await api.getUserChecks()
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer newToken' },
+        })
+      )
+      expect(issueSecureJwtMock).toHaveBeenCalled()
+    })
   })
-
-  it('should call issueSecureJwt if no token from getToken', async () => {
-    getTokenMock.mockReturnValue(undefined)
-    issueSecureJwtMock.mockResolvedValue({ bearer: 'newToken' })
-    const response: CheckResponse = { id: '1' } as any
-    fetchMock.mockResolvedValue(response)
-
-    await api.getUserChecks()
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        headers: { Authorization: 'Bearer newToken' }
-      })
-    )
-    expect(issueSecureJwtMock).toHaveBeenCalled()
-  })
-})
 
   describe('createCheck', () => {
     it('should call $fetch with correct URL, method, body and headers', async () => {
@@ -86,7 +86,11 @@ describe('authentication', () => {
 
       expect(fetchMock).toHaveBeenCalledWith(
         `${configMock.public.apiBase}/checks/create`,
-        { method: 'POST', body: payload, headers: { Authorization: 'Bearer token123' } }
+        {
+          method: 'POST',
+          body: payload,
+          headers: { Authorization: 'Bearer token123' },
+        }
       )
       expect(result).toEqual(response)
     })

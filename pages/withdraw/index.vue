@@ -3,7 +3,9 @@
     <!-- Search Bar -->
 
     <section class="flex flex-col items-center w-full mb-2">
-      <h2 class="text-base font-semibold uppercase flex self-start text-[#9b9b9b] pb-4">
+      <h2
+        class="text-base font-semibold uppercase flex self-start text-[#9b9b9b] pb-4"
+      >
         {{ $t('withdrawCrypto') }}
       </h2>
       <div
@@ -134,19 +136,19 @@ const filteredAssets = computed(() => {
 
   if (search.value) {
     const query = search.value.toLowerCase()
-  filtered = filtered.filter((t) => {
-    const query = search.value.toLowerCase()
-    const symbol = t.symbol.toLowerCase()
-    const name = t.name.toLowerCase()
+    filtered = filtered.filter((t) => {
+      const query = search.value.toLowerCase()
+      const symbol = t.symbol.toLowerCase()
+      const name = t.name.toLowerCase()
 
-    if (symbol === query) return true
+      if (symbol === query) return true
 
-    if (symbol.startsWith(query)) return true
+      if (symbol.startsWith(query)) return true
 
-    if (name.includes(query)) return true
+      if (name.includes(query)) return true
 
-    return false
-  })
+      return false
+    })
   }
 
   filtered.sort((a, b) => b.available * b.price - a.available * a.price)

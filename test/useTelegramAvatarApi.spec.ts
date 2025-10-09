@@ -1,14 +1,17 @@
 import { ref, nextTick } from 'vue'
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
-import { useTelegramAvatar, TelegramUser } from '@/composables/useTelegramAvatar'
+import {
+  useTelegramAvatar,
+  TelegramUser,
+} from '@/composables/useTelegramAvatar'
 
 // Mocks
 vi.mock('#app', () => ({
   useRuntimeConfig: () => ({
     public: {
-      apiBase: 'https://example.com/api/v1'
-    }
-  })
+      apiBase: 'https://example.com/api/v1',
+    },
+  }),
 }))
 
 describe('useTelegramAvatar', () => {
@@ -17,7 +20,7 @@ describe('useTelegramAvatar', () => {
     first_name: 'John',
     last_name: 'Doe',
     username: 'johndoe',
-    photo_url: 'https://t.me/johndoe/photo.jpg'
+    photo_url: 'https://t.me/johndoe/photo.jpg',
   }
 
   beforeEach(() => {
@@ -44,13 +47,13 @@ describe('useTelegramAvatar', () => {
     expect(avatarUrl.value).toBe('')
   })
 
-    it('should return default avatar if user has no id', async () => {
+  it('should return default avatar if user has no id', async () => {
     const { user, avatarUrl, size } = useTelegramAvatar()
     user.value = { ...mockUser, id: 0 }
     await nextTick()
-    
+
     expect(avatarUrl.value).toBe('/default-avatar.png')
-    })
+  })
 
   it('should build avatar url correctly when user has id', async () => {
     const { user, avatarUrl, size } = useTelegramAvatar()
@@ -70,8 +73,8 @@ describe('useTelegramAvatar', () => {
   it('should initialize user from Telegram WebApp on mount', async () => {
     ;(global as any).window.Telegram.WebApp = {
       initDataUnsafe: {
-        user: mockUser
-      }
+        user: mockUser,
+      },
     }
     const { user, avatarUrl, initFromWebApp } = useTelegramAvatar()
     initFromWebApp()
@@ -84,7 +87,7 @@ describe('useTelegramAvatar', () => {
 
   it('should not set user if Telegram WebApp has no user', async () => {
     ;(global as any).window.Telegram.WebApp = {
-      initDataUnsafe: {}
+      initDataUnsafe: {},
     }
     const { user, avatarUrl, initFromWebApp } = useTelegramAvatar()
     initFromWebApp()

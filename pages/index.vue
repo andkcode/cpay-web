@@ -45,7 +45,9 @@
               icon="ic:round-call-received"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</p>
+            <p class="mt-1 text-white font-semibold text-sm">
+              {{ $t('deposit') }}
+            </p>
           </button>
 
           <!-- Withdraw -->
@@ -57,7 +59,9 @@
               to="/withdraw"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</p>
+            <p class="mt-1 text-white font-semibold text-sm">
+              {{ $t('withdraw') }}
+            </p>
           </button>
 
           <button
@@ -68,7 +72,9 @@
               to="/history"
               class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
             />
-            <p class="mt-1 text-white font-semibold text-sm">{{ $t('history') }}</p>
+            <p class="mt-1 text-white font-semibold text-sm">
+              {{ $t('history') }}
+            </p>
           </button>
         </div>
       </section>

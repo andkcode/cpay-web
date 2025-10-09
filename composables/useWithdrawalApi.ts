@@ -45,10 +45,13 @@ export function useWithdrawalApi() {
   const getChainsForToken = async (symbol: string) => {
     try {
       const token = await getAuthToken()
-      const res = await $fetch(`${config.public.apiBase}/tokens/${symbol}/chains`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
-      })
+      const res = await $fetch(
+        `${config.public.apiBase}/tokens/${symbol}/chains`,
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      )
 
       if (!res || !Array.isArray(res.data)) {
         return { status: 'error', message: 'No chains found for token' }
@@ -60,7 +63,6 @@ export function useWithdrawalApi() {
       return { status: 'error', message: err.message || 'API request failed' }
     }
   }
-
 
   /** Create a withdrawal */
   const createWithdrawal = async (

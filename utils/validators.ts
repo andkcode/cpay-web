@@ -54,10 +54,14 @@ export const chainValidators: Record<string, AddressValidator> = {
  */
 export function validateAddress(address: string, chain: Chain): boolean {
   try {
-    const validator = chainValidators[chain.toUpperCase()] || chainValidators.DEFAULT
+    const validator =
+      chainValidators[chain.toUpperCase()] || chainValidators.DEFAULT
     return validator(address)
   } catch (err) {
-    console.error(`[validateAddress] Validation failed for chain=${chain}, address=${address}`, err)
+    console.error(
+      `[validateAddress] Validation failed for chain=${chain}, address=${address}`,
+      err
+    )
     return false
   }
 }

@@ -132,7 +132,9 @@ describe('TransactionDetails.vue', () => {
 
   it('should show loading state initially', async () => {
     // create a slow promise to assert initial loading before it resolves
-    const deferred = new Promise((resolve) => setTimeout(() => resolve(depositApiResponse), 50))
+    const deferred = new Promise((resolve) =>
+      setTimeout(() => resolve(depositApiResponse), 50)
+    )
     getDepositById.mockReturnValueOnce(deferred)
 
     wrapper = mount(TransactionDetails, {
@@ -204,7 +206,9 @@ describe('TransactionDetails.vue', () => {
     await clickableRows[0].trigger('click')
 
     // clipboard called with id
-    expect(clipboardWrite).toHaveBeenCalledWith(String(depositApiResponse.data.id))
+    expect(clipboardWrite).toHaveBeenCalledWith(
+      String(depositApiResponse.data.id)
+    )
 
     // copyId flag should be true briefly — the icon component name changes based on it
     // Find any icon element that has data-name attribute (our UIcon stub renders data-name)
@@ -226,7 +230,7 @@ describe('TransactionDetails.vue', () => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: clipboardWrite },
       configurable: true,
-      })
+    })
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
 
     getDepositById.mockResolvedValueOnce(depositApiResponse)
@@ -243,7 +247,9 @@ describe('TransactionDetails.vue', () => {
     await clickable.trigger('click')
 
     // clipboard called with address
-    expect(clipboardWrite).toHaveBeenCalledWith(depositApiResponse.data.depositAddress)
+    expect(clipboardWrite).toHaveBeenCalledWith(
+      depositApiResponse.data.depositAddress
+    )
 
     // since it rejects, alert should be called
     // Wait microtasks

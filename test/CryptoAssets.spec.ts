@@ -8,15 +8,15 @@ vi.mock('@/components/BalanceButton.vue', () => ({
   default: {
     name: 'BalanceButton',
     template: '<button @click="$emit(\'toggle\')">Toggle</button>',
-    props: ['show']
-  }
+    props: ['show'],
+  },
 }))
 
 vi.mock('@/components/Spinner.vue', () => ({
   default: {
     name: 'Spinner',
-    template: '<div class="spinner">Loading...</div>'
-  }
+    template: '<div class="spinner">Loading...</div>',
+  },
 }))
 
 // Mock composables
@@ -24,25 +24,39 @@ const mockGetAllTokens = vi.fn()
 const mockGetBalances = vi.fn()
 
 vi.mock('../composables/useTokenApi', () => ({
-  useTokenApi: () => ({ getAllTokens: mockGetAllTokens })
+  useTokenApi: () => ({ getAllTokens: mockGetAllTokens }),
 }))
 vi.mock('../composables/useBalanceApi', () => ({
-  useBalanceApi: () => ({ getBalances: mockGetBalances })
+  useBalanceApi: () => ({ getBalances: mockGetBalances }),
 }))
 
 // Router mock
 const push = vi.fn()
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push })
+  useRouter: () => ({ push }),
 }))
 
 const sampleTokens = [
-  { id: '1', symbol: 'BTC', name: 'Bitcoin', price: 30000, changePrice: 2, imageDataUrl: 'btc.png' },
-  { id: '2', symbol: 'ETH', name: 'Ethereum', price: 2000, changePrice: -1.5, imageDataUrl: 'eth.png' }
+  {
+    id: '1',
+    symbol: 'BTC',
+    name: 'Bitcoin',
+    price: 30000,
+    changePrice: 2,
+    imageDataUrl: 'btc.png',
+  },
+  {
+    id: '2',
+    symbol: 'ETH',
+    name: 'Ethereum',
+    price: 2000,
+    changePrice: -1.5,
+    imageDataUrl: 'eth.png',
+  },
 ]
 
 const sampleBalances = {
-  data: { available: { BTC: 0.1, ETH: 2 } }
+  data: { available: { BTC: 0.1, ETH: 2 } },
 }
 
 describe('Assets.vue', () => {
@@ -78,7 +92,7 @@ describe('Assets.vue', () => {
 
     const wrapper = mount(Assets, { props: { showBalance: true } })
     await flushPromises()
- 
+
     expect(wrapper.text()).toContain('0.1 BTC')
     expect(wrapper.text()).toContain('$3,000')
 
@@ -101,23 +115,34 @@ describe('Assets.vue', () => {
     const tokens = [
       { ...sampleTokens[0], changePrice: 2 },
       { ...sampleTokens[1], changePrice: -3 },
-      { id: '3', symbol: 'USDT', name: 'Tether', price: 1, changePrice: 0, imageDataUrl: 'usdt.png' }
+      {
+        id: '3',
+        symbol: 'USDT',
+        name: 'Tether',
+        price: 1,
+        changePrice: 0,
+        imageDataUrl: 'usdt.png',
+      },
     ]
     mockGetAllTokens.mockResolvedValue(tokens)
-    mockGetBalances.mockResolvedValue({ data: { available: { BTC: 1, ETH: 1, USDT: 1 } } })
+    mockGetBalances.mockResolvedValue({
+      data: { available: { BTC: 1, ETH: 1, USDT: 1 } },
+    })
 
     const wrapper = mount(Assets, { props: { showBalance: true } })
     await flushPromises()
 
     const spans = wrapper.findAll('span.text-sm')
-    expect(spans.some(s => s.classes().includes('text-green-500'))).toBe(true)
-    expect(spans.some(s => s.classes().includes('text-red-500'))).toBe(true)
-    expect(spans.some(s => s.classes().includes('text-gray-400'))).toBe(true)
+    expect(spans.some((s) => s.classes().includes('text-green-500'))).toBe(true)
+    expect(spans.some((s) => s.classes().includes('text-red-500'))).toBe(true)
+    expect(spans.some((s) => s.classes().includes('text-gray-400'))).toBe(true)
   })
 
   it('filters out small balances when toggle active', async () => {
     mockGetAllTokens.mockResolvedValue(sampleTokens)
-    mockGetBalances.mockResolvedValue({ data: { available: { BTC: 0.00001, ETH: 2 } } })
+    mockGetBalances.mockResolvedValue({
+      data: { available: { BTC: 0.00001, ETH: 2 } },
+    })
 
     const wrapper = mount(Assets, { props: { showBalance: true } })
     await flushPromises() // wait for data
@@ -137,7 +162,9 @@ describe('Assets.vue', () => {
     await flushPromises()
 
     await wrapper.findAll('li')[0].trigger('click')
-    expect(push).toHaveBeenCalledWith(expect.objectContaining({ path: expect.stringMatching(/^\/asset\//) }))
+    expect(push).toHaveBeenCalledWith(
+      expect.objectContaining({ path: expect.stringMatching(/^\/asset\//) })
+    )
   })
 
   it('handles API errors gracefully', async () => {
@@ -152,7 +179,16 @@ describe('Assets.vue', () => {
   })
 
   it('formats price correctly with decimals', async () => {
-    const tokens = [{ id: '3', symbol: 'XRP', name: 'Ripple', price: 0.123456, changePrice: 0, imageDataUrl: 'xrp.png' }]
+    const tokens = [
+      {
+        id: '3',
+        symbol: 'XRP',
+        name: 'Ripple',
+        price: 0.123456,
+        changePrice: 0,
+        imageDataUrl: 'xrp.png',
+      },
+    ]
     mockGetAllTokens.mockResolvedValue(tokens)
     mockGetBalances.mockResolvedValue({ data: { available: { XRP: 10 } } })
 

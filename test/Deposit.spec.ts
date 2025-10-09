@@ -51,11 +51,11 @@ describe('Deposit.vue', () => {
     // Create promises that never resolve
     mockGetBalances.mockReturnValue(new Promise(() => {}))
     mockGetAllTokens.mockReturnValue(new Promise(() => {}))
-    
+
     wrapper = mount(Deposit, {
       global: { stubs: { Spinner } },
     })
-    
+
     // Check loading state
     expect(wrapper.findComponent(Spinner).exists()).toBe(true)
     expect(wrapper.text()).toContain('Loading coins...')
@@ -102,7 +102,9 @@ describe('Deposit.vue', () => {
 
   it('should handle copyToClipboard success', async () => {
     const writeTextMock = vi.fn().mockResolvedValue(undefined)
-    vi.spyOn(navigator.clipboard, 'writeText', 'get').mockReturnValue(writeTextMock)
+    vi.spyOn(navigator.clipboard, 'writeText', 'get').mockReturnValue(
+      writeTextMock
+    )
 
     vi.spyOn(window, 'alert').mockImplementation(() => {})
     wrapper.vm.depositAddress = 'address123'
@@ -114,19 +116,19 @@ describe('Deposit.vue', () => {
 
   it('should handle copyToClipboard failure', async () => {
     const writeTextMock = vi.fn().mockRejectedValue(new Error('fail'))
-    
+
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: writeTextMock },
       writable: true,
       configurable: true,
     })
-    
+
     vi.spyOn(window, 'alert').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    
+
     wrapper.vm.depositAddress = 'address123'
     await wrapper.vm.copyToClipboard()
-    
+
     expect(writeTextMock).toHaveBeenCalledWith('address123')
     expect(window.alert).toHaveBeenCalledWith('Failed to copy deposit address')
     expect(console.error).toHaveBeenCalled()
@@ -143,34 +145,34 @@ describe('Deposit.vue', () => {
   it('should interact with Telegram WebApp if exists', async () => {
     // Unmount the wrapper created in beforeEach
     wrapper.unmount()
-    
+
     const mockWebApp = {
       ready: vi.fn(),
       expand: vi.fn(),
       BackButton: { show: vi.fn(), onClick: vi.fn((cb: any) => cb()) },
     }
-    
+
     // Set up Telegram BEFORE mounting
     Object.defineProperty(window, 'Telegram', {
       value: { WebApp: mockWebApp },
       writable: true,
       configurable: true,
     })
-    
+
     // Reset mocks to ensure they resolve properly
     mockGetBalances.mockResolvedValue({ data: { available: {} } })
     mockGetAllTokens.mockResolvedValue(tokensMock)
-    
+
     // Now mount with Telegram already available
     wrapper = mount(Deposit, { global: { stubs: { Spinner } } })
-    
+
     await nextTick()
     await wrapper.vm.$nextTick()
-    
+
     expect(mockWebApp.ready).toHaveBeenCalled()
     expect(mockWebApp.expand).toHaveBeenCalled()
     expect(mockWebApp.BackButton.show).toHaveBeenCalled()
-    
+
     // Clean up
     delete (window as any).Telegram
   })
