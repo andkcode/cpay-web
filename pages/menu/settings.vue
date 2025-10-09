@@ -38,16 +38,20 @@
         >
           <ul
             v-show="dropdownOpen"
-            class="absolute right-0 top-8 w-[10rem] max-h-[16rem] overflow-y-auto border-2 border-[#353535] bg-[#2c2c2c] shadow-lg rounded-lg z-10"
+            class="absolute cursor-pointer right-0 top-8 w-[10rem] max-h-[16rem] overflow-y-auto border border-[#3a3a3a] bg-[#1f1f1f] shadow-lg rounded-xl z-10 p-2"
           >
-            <select v-model="language"> 
-              <option 
+            <select
+              v-model="language"
+              class="w-full cursor-pointer text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 transition focus:ring-transparent duration-150"
+            >
+              <option
                 v-for="item in locales"
                 :key="typeof item === 'object' ? item.code : item"
                 :value="typeof item === 'object' ? item.code : item"
+                class="bg-[#1f1f1f] text-[#d1d1d1] hover:bg-[#333] cursor-pointer px-3 py-2 rounded-md"
               >
-              {{ typeof item === 'object' ? item.name : item  }}
-            </option>
+                {{ typeof item === 'object' ? item.name : item }}
+              </option>
             </select>
           </ul>
         </Transition>
@@ -89,3 +93,16 @@ function toggleDropdown() {
 }
 
 </script>
+<style>
+html, body {
+  overflow: hidden; /* Prevent scrolling */
+  height: 100%;     /* Ensure full height */
+  scrollbar-width: none; /* Hide scrollbar in Firefox */
+  -ms-overflow-style: none; /* Hide scrollbar in IE/Edge */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none; /* Hide scrollbar in Chrome/Safari */
+}
+</style>
