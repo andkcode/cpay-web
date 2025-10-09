@@ -249,11 +249,11 @@ const isValid = computed(() => {
 
 const validateAddressInput = () => {
   if (!toAddress.value) {
-    addressError.value = 'Address is required'
+    addressError.value = `${$t('addressIsRequired')}`
     return
   }
   if (!validateAddress(toAddress.value, chain.value)) {
-    addressError.value = 'Wrong address format'
+    addressError.value = `${$t('wrongAddressFormat')}`
     return
   }
   addressError.value = ''
@@ -332,11 +332,11 @@ const validateAmount = () => {
     return
   }
   if (amount < minWithdrawal.value) {
-    amountError.value = `Min. amount ${minWithdrawal.value} ${token.value}`
+    amountError.value = `${$t('minAmount')} ${minWithdrawal.value} ${token.value}`
     return
   }
   if (amount > balance.value) {
-    amountError.value = `Max. amount is ${formatBalance(balance.value - withdrawalFee.value)} ${token.value}`
+    amountError.value = `${$t('maxAmount')} ${formatBalance(balance.value - withdrawalFee.value)} ${token.value}`
     return
   }
   amountError.value = ''

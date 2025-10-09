@@ -10,6 +10,7 @@
   "loading": "Carregando",
   "error": "Erro",
   "security": "Segurança",
+  "addressIsRequired": "Endereço é obrigatório",
   "your": "Seu",
   "balance": "Saldo",
   "deposit": "Depósito",
@@ -17,9 +18,13 @@
   "totalBalanceIn": "Saldo total em",
   "history": "Histórico",
   "sendOnly": "Enviar apenas",
+  "maxAmount": "Valor máx.",
+  "wrongAddressFormat": "Formato de endereço incorreto",
   "via": "via",
+  "minAmount": "Valor mín.",
+  "searchCoin": "Pesquisar moeda",
   "toThisAddress": "para este endereço, caso contrário, as moedas serão perdidas.",
-  "minDeposit": "Depósito mínimo",
+  "minDeposit": "Depósito mínimo:",
   "shareAddress": "Compartilhar este endereço",
   "depositAddress": "Endereço de depósito",
   "depositFromTON": "Depositar da carteira TON",
@@ -70,5 +75,11 @@
   "requestedAnInvoice": "Solicitou uma fatura",
   "paidAnInvoice": "Pagou uma fatura",
   "createdACheck": "Criou um cheque",
-  "activatedACheck": "Ativou um cheque"
+  "activatedACheck": "Ativou um cheque",
+  "status": {
+    "pending": "Pendente",
+    "completed": "Concluído",
+    "failed": "Falhou",
+    "processing": "Processando"
+  }
 }

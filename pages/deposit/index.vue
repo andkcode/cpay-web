@@ -18,7 +18,7 @@
           type="text"
           @focus="isFocused = true"
           @blur="isFocused = false"
-          :placeholder="isFocused ? '' : 'Search coin'"
+          :placeholder="isFocused ? '' : `${$t('searchCoin')}`"
           class="w-full text-white py-3 outline-none"
         />
       </div>

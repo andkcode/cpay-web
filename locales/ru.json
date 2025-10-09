@@ -10,6 +10,7 @@
   "loading": "Загрузка",
   "error": "Ошибка",
   "security": "Безопасность",
+  "addressIsRequired": "Адрес обязателен",
   "your": "Ваш",
   "balance": "Баланс",
   "deposit": "Депозит",
@@ -17,9 +18,13 @@
   "totalBalanceIn": "Общий баланс в",
   "history": "История",
   "sendOnly": "Отправлять только",
+  "searchCoin": "Поиск монеты",
+  "wrongAddressFormat": "Неверный формат адреса",
+  "maxAmount": "Макс. сумма",
+  "minAmount": "Мин. сумма",
   "via": "через",
   "toThisAddress": "на этот адрес, иначе монеты будут потеряны.",
-  "minDeposit": "Минимальный депозит",
+  "minDeposit": "Минимальный депозит:",
   "shareAddress": "Поделиться адресом",
   "depositAddress": "Адрес для депозита",
   "depositFromTON": "Депозит с кошелька TON",
@@ -70,5 +75,11 @@
   "requestedAnInvoice": "Запросил счёт",
   "paidAnInvoice": "Оплатил счёт",
   "createdACheck": "Создал чек",
-  "activatedACheck": "Активировал чек"
+  "activatedACheck": "Активировал чек",
+  "status": {
+    "pending": "В ожидании",
+    "completed": "Завершено",
+    "failed": "Не выполнено",
+    "processing": "Обрабатывается"
+  }
 }

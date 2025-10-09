@@ -11,15 +11,20 @@
   "error": "Error",
   "security": "Security",
   "your": "Your",
+  "searchCoin": "Search coin",
   "balance": "Balance",
   "deposit": "Deposit",
   "withdraw": "Withdraw",
+  "minAmount": "Min. amount",
+  "maxAmount": "Max. amount",
   "totalBalanceIn": "Total Balance in",
+  "addressIsRequired": "Address is required",
+  "wrongAddressFormat": "Wrong address format",
   "history": "History",
   "sendOnly": "Send Only",
   "via": "via",
   "toThisAddress": "to this address, otherwise coins will be lost.",
-  "minDeposit": "Min deposit",
+  "minDeposit": "Min deposit:",
   "shareAddress": "Share this Address",
   "depositAddress": "Deposit Address",
   "depositFromTON": "Deposit from TON Wallet",
@@ -70,5 +75,11 @@
   "requestedAnInvoice": "Requested an invoice",
   "paidAnInvoice": "Paid an invoice",
   "createdACheck": "Created a check",
-  "activatedACheck": "Activated a check"
+  "activatedACheck": "Activated a check",
+  "status": {
+    "pending": "Pending",
+    "completed": "Completed",
+    "failed": "Failed",
+    "processing": "Processing"
+  }
 }

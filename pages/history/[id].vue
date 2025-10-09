@@ -82,13 +82,10 @@
               <div class="flex flex-col items-start justify-center">
                 <span class="text-xs text-[#9b9b9b]">{{ $t('statusAndId') }}</span>
                 <h3 class="text-sm text-white font-bold space-y-0.5">
-                  {{
-                    transaction.status.charAt(0).toUpperCase() +
-                    transaction.status.slice(1)
-                  }}
+                  {{ $t('status.' + transaction.status) }}
                   ⚬
                   <span class="text-blue-600 font-bold"
-                    >#{{ transaction.publicId }}</span
+                    >#{{ transaction.id }}</span
                   >
                 </h3>
               </div>
@@ -411,36 +408,47 @@ function getTransactionSign(tx: any) {
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
   const now = new Date()
+  const { locale, t } = useI18n()
 
-  // Check if today
+  const formatTime = (date: Date) =>
+    date.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit', hour12: false })
+
+  // Today
   if (d.toDateString() === now.toDateString()) {
-    return `${$t('todayAt')} ${d.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })}`
+    return `${t('todayAt')} ${formatTime(d)}`
   }
 
-  // Check if yesterday
+  // Yesterday
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
   if (d.toDateString() === yesterday.toDateString()) {
-    return `${$t('yesterdayAt')} ${d.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })}`
+    return `${t('yesterdayAt')} ${formatTime(d)}`
   }
 
-  // Otherwise show date
-  return d.toLocaleDateString('en-US', {
+  // Otherwise — use formatToParts to capitalize month only
+  const options: Intl.DateTimeFormatOptions = {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  })
+  }
+
+  const parts = new Intl.DateTimeFormat(locale.value, options).formatToParts(d)
+
+  const formatted = parts
+    .map(part => {
+      if (part.type === 'month') {
+        // Capitalize month only
+        return part.value.charAt(0).toUpperCase() + part.value.slice(1)
+      }
+      return part.value
+    })
+    .join('')
+
+  return formatted
 }
+
 
 const isCreator = computed(() => {
   console.log('Transaction:', transaction.value)

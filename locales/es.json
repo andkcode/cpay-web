@@ -17,9 +17,10 @@
   "totalBalanceIn": "Saldo total en",
   "history": "Historial",
   "sendOnly": "Enviar solo",
+  "searchCoin": "Buscar moneda",
   "via": "a través de",
   "toThisAddress": "a esta dirección, de lo contrario se perderán las monedas.",
-  "minDeposit": "Depósito mínimo",
+  "minDeposit": "Depósito mínimo:",
   "shareAddress": "Compartir esta dirección",
   "depositAddress": "Dirección de depósito",
   "depositFromTON": "Depósito desde la billetera TON",
@@ -27,6 +28,7 @@
   "depositCrypto": "Depositar criptomoneda",
   "transactionHistory": "Historial de transacciones",
   "statusAndId": "Estado e ID",
+  "addressIsRequired": "Se requiere dirección",
   "date": "Fecha",
   "to": "A",
   "chain": "Red",
@@ -42,8 +44,11 @@
   "addComment": "Agregar comentario",
   "continue": "Continuar",
   "totalAmount": "Monto total",
+  "wrongAddressFormat": "Formato de dirección incorrecto",
+  "maxAmount": "Monto máx.",
   "sending": "Enviando",
   "network": "Red",
+  "minAmount": "Monto mín.",
   "confirm": "Confirmar retiro",
   "withdrawCrypto": "Retirar criptomoneda",
   "notEnough": "No hay suficiente",
@@ -70,5 +75,11 @@
   "requestedAnInvoice": "Solicitó una factura",
   "paidAnInvoice": "Pagó una factura",
   "createdACheck": "Creó un cheque",
-  "activatedACheck": "Activó un cheque"
+  "activatedACheck": "Activó un cheque",
+  "status": {
+    "pending": "Pendiente",
+    "completed": "Completado",
+    "failed": "Fallido",
+    "processing": "Procesando"
+  }
 }

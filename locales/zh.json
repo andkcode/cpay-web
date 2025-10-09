@@ -12,14 +12,19 @@
   "security": "安全",
   "your": "您的",
   "balance": "余额",
+  "maxAmount": "最大金额",
   "deposit": "存款",
   "withdraw": "提款",
+  "wrongAddressFormat": "地址格式错误",
+  "addressIsRequired": "地址为必填项",
+  "minAmount": "最小金额",
   "totalBalanceIn": "总余额（单位）",
+  "searchCoin": "搜索币",
   "history": "历史记录",
   "sendOnly": "仅发送",
   "via": "通过",
   "toThisAddress": "发送到此地址，否则代币将丢失。",
-  "minDeposit": "最低存款",
+  "minDeposit": "最低存款:",
   "shareAddress": "分享此地址",
   "depositAddress": "存款地址",
   "depositFromTON": "从 TON 钱包存入",
@@ -70,5 +75,11 @@
   "requestedAnInvoice": "请求了发票",
   "paidAnInvoice": "支付了发票",
   "createdACheck": "创建了支票",
-  "activatedACheck": "激活了支票"
+  "activatedACheck": "激活了支票",
+  "status": {
+    "pending": "待处理",
+    "completed": "已完成",
+    "failed": "失败",
+    "processing": "处理中"
+  }
 }
