@@ -31,6 +31,7 @@ export default defineNuxtConfig({
     '@nuxt/icon',
     '@nuxt/fonts',
     '@pinia/nuxt',
+    '@pinia/nuxt',
     '@nuxtjs/i18n',
     '@nuxtjs/color-mode',
     'nuxt-toast',
