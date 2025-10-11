@@ -1,111 +1,124 @@
-// composables/useWithdrawalApi.ts
-import { useRuntimeConfig } from '#app'
-import { useAuthApi } from './useAuthApi'
-import { $fetch } from 'ofetch'
+// ~/composables/useWithdrawalApi.ts
+import { storeToRefs } from 'pinia'
+import { useWithdrawalStore } from '~/stores/withdrawal'
+import { useAuthApi } from '~/composables/useAuthApi'
+import type {
+  Token,
+  Chain,
+  WithdrawalResponse,
+  ApiResponse,
+} from '~/stores/withdrawal'
 
-export interface Token {
-  symbol: string
-  available: number
-  locked: number
-  icon: string
-  imageBase64?: string
-  imageType?: string
-  withdrawalFee: number
-  minWithdrawal: number
-  decimals: number
-}
-
+/**
+ * Composable для безопасной работы с API вывода средств.
+ *
+ * ⚠️ ВАЖНО:
+ * - Не хранит чувствительные данные (приватные ключи, seed, токены).
+ * - Все запросы проходят через backend, аутентификация — только по HttpOnly cookie.
+ * - SSR-safe: выполняет вызовы только в клиентской среде, когда это необходимо.
+ */
 export function useWithdrawalApi() {
-  const config = useRuntimeConfig()
-  const { getToken, issueSecureJwt } = useAuthApi()
+  const withdrawalStore = useWithdrawalStore()
+  const { issueSecureJwt, detectTelegramUser } = useAuthApi()
+  const {
+    tokens,
+    chains,
+    lastWithdrawal,
+    isLoading,
+    errorMessage,
+    availableTokens,
+    hasError,
+  } = storeToRefs(withdrawalStore)
 
-  const getAuthToken = async () => {
-    let token = getToken()
-    if (!token) {
-      const issued = await issueSecureJwt()
-      token = issued.bearer
-    }
-    return token
+  /**
+   * ============================
+   * PUBLIC METHODS
+   * ============================
+   */
+
+  /**
+   * Получить все токены (балансы пользователя)
+   */
+  const getAllTokens = async (): Promise<void> => {
+    await detectTelegramUser() // Убедиться, что Telegram WebApp и user определены
+    await withdrawalStore.fetchTokens()
   }
 
-  const getAllTokens = async () => {
-    try {
-      const token = await getAuthToken()
-      return await $fetch(`${config.public.apiBase}/balance`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-    } catch (err: any) {
-      console.error('API fetch error:', err)
-      return { status: 'error', message: err.message || 'API request failed' }
+  /**
+   * Получить все сети для выбранного токена
+   */
+  const getChainsForToken = async (
+    symbol: string
+  ): Promise<ApiResponse<Chain[]>> => {
+    await detectTelegramUser()
+    await withdrawalStore.fetchChainsForToken(symbol)
+
+    if (hasError.value) {
+      return { status: 'error', message: errorMessage.value || 'Failed' }
     }
+
+    return { status: 'success', data: chains.value }
   }
 
-  /** Get chains for a specific token symbol */
-  const getChainsForToken = async (symbol: string) => {
-    try {
-      const token = await getAuthToken()
-      const res = await $fetch(
-        `${config.public.apiBase}/tokens/${symbol}/chains`,
-        {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      )
-
-      if (!res || !Array.isArray(res.data)) {
-        return { status: 'error', message: 'No chains found for token' }
-      }
-
-      return res
-    } catch (err: any) {
-      console.error('API fetch error:', err)
-      return { status: 'error', message: err.message || 'API request failed' }
-    }
-  }
-
-  /** Create a withdrawal */
+  /**
+   * Создать заявку на вывод
+   */
   const createWithdrawal = async (
     tokenSymbol: string,
     chainName: string,
     amount: string,
     toAddress: string
-  ) => {
-    try {
-      const token = await getAuthToken()
-      return await $fetch(`${config.public.apiBase}/withdrawals/create`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: { tokenSymbol, chainName, amount, toAddress },
-      })
-    } catch (err: any) {
-      console.error('API fetch error:', err)
-      return { status: 'error', message: err.message || 'API request failed' }
-    }
+  ): Promise<ApiResponse<WithdrawalResponse>> => {
+    await detectTelegramUser()
+    return await withdrawalStore.createWithdrawal({
+      tokenSymbol,
+      chainName,
+      amount,
+      toAddress,
+    })
   }
 
   /**
-   * Full flow: get chains for token -> create withdrawal on first chain
+   * Упрощённый поток: получить цепочки → вывести по первой
    */
   const withdrawToken = async (
     tokenSymbol: string,
     amount: string,
     toAddress: string
-  ) => {
-    const chainsResponse = await getChainsForToken(tokenSymbol)
-    if (chainsResponse.status !== 'success' || !chainsResponse.data?.length) {
-      return { status: 'error', message: 'No chains found for token' }
-    }
-
-    const chainName =
-      chainsResponse.data[0].name || chainsResponse.data[0].symbol
-    return await createWithdrawal(tokenSymbol, chainName, amount, toAddress)
+  ): Promise<ApiResponse<WithdrawalResponse>> => {
+    await detectTelegramUser()
+    return await withdrawalStore.withdrawToken(tokenSymbol, amount, toAddress)
   }
 
+  /**
+   * Очистить состояние store (например, при выходе)
+   */
+  const reset = (): void => {
+    withdrawalStore.reset()
+  }
+
+  /**
+   * ⚠️ ВАЖНО:
+   * Ни при каких условиях нельзя сохранять токен, приватный ключ
+   * или seed-фразу в localStorage, sessionStorage или cookie без HttpOnly.
+   * Все секреты должны оставаться только на backend.
+   */
+
   return {
+    // данные (реактивные)
+    tokens,
+    chains,
+    lastWithdrawal,
+    isLoading,
+    errorMessage,
+    availableTokens,
+    hasError,
+
+    // действия (API-методы)
     getAllTokens,
     getChainsForToken,
     createWithdrawal,
     withdrawToken,
+    reset,
   }
 }
