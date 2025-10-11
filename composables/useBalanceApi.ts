@@ -5,7 +5,6 @@ import type { BalanceResponse } from '~/stores/balance'
 
 export function useBalanceApi() {
   const walletStore = useWalletStore()
-  const loading = ref(false)
   const error = ref<string | null>(null)
 
   /** Получение балансов пользователя */
@@ -18,7 +17,6 @@ export function useBalanceApi() {
       return { success: true, data: walletStore.balances }
     }
 
-    loading.value = true
     error.value = null
 
     try {
@@ -29,7 +27,7 @@ export function useBalanceApi() {
       error.value = err?.message || 'Failed to fetch balances'
       return { success: false, message: error.value }
     } finally {
-      loading.value = false
+      console.log('Balances fetched, current balances:', walletStore.balances)
     }
   }
 
@@ -55,7 +53,6 @@ export function useBalanceApi() {
     // геттеры
     getTotalBalance,
     balances,
-    isLoading: loading,
     error,
   }
 }
