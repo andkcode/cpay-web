@@ -11,7 +11,7 @@
 
     <!-- Loading State -->
     <div
-      v-if="loading"
+      v-if="isLoading"
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
@@ -19,8 +19,8 @@
     </div>
 
     <!-- Error State -->
-    <div v-else-if="error" class="text-red-500 text-center py-4">
-      {{ $t(error) }}
+    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">
+      {{ $t(errorMessage) }}
     </div>
 
     <!-- Chain List -->
@@ -63,31 +63,36 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import Spinner from '@/components/Spinner.vue'
+
+// ✅ composables через Pinia store
 import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
 import { useBalanceApi } from '@/composables/useBalanceApi'
 import { useTokenApi } from '@/composables/useTokenApi'
-import Spinner from '@/components/Spinner.vue'
 
+// === Router + state ===
 const route = useRoute()
 const router = useRouter()
-const { getChainsForToken } = useWithdrawalApi()
+
+// === Composables ===
+const { getChainsForToken, isLoading, errorMessage, chains } = useWithdrawalApi()
 const { getBalances } = useBalanceApi()
 const { getAllTokens } = useTokenApi()
 
+// === Local reactive vars ===
 const token = ref('')
-const chains = ref([])
-const error = ref('')
-const search = ref('')
-const loading = ref(true)
 const balance = ref(0)
 const minWithdrawal = ref(0)
+const search = ref('')
 
+// === Telegram integration ===
 declare global {
   interface Window {
     Telegram: any
   }
 }
 
+// === Lifecycle ===
 onMounted(async () => {
   try {
     const tokenSymbol = route.query.token as string
@@ -98,44 +103,38 @@ onMounted(async () => {
 
     token.value = tokenSymbol
 
-    // Fetch token metadata (for minWithdrawal)
+    // Получить токены (для minWithdrawal)
     const tokens = await getAllTokens()
     const tokenData = tokens.find((t) => t.symbol === tokenSymbol)
     if (tokenData) {
       minWithdrawal.value = tokenData.minWithdrawal || 0
     }
 
-    // Fetch balance
+    // Балансы
     const balanceRes = await getBalances()
-    if (balanceRes.status === 'success') {
+    if (balanceRes.success) {
       balance.value = balanceRes.data.available[tokenSymbol] || 0
     }
 
-    // Fetch chains
-    const response = await getChainsForToken(tokenSymbol)
-    if (response.status === 'success') {
-      chains.value = response.data
-    } else {
-      error.value = response.message || 'Failed to fetch chains'
-    }
+    // Цепочки
+    await getChainsForToken(tokenSymbol)
   } catch (err) {
-    console.error('Failed to fetch data:', err)
-    error.value = 'Failed to load networks'
-  } finally {
-    loading.value = false
+    console.error('❌ Failed to fetch data:', err)
   }
 
+  // Telegram WebApp
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      router.back() // Navigate to previous page in history
+      router.back()
     })
   }
 })
 
+// === Chain selection logic ===
 const selectChain = (chain) => {
   if (balance.value < minWithdrawal.value) {
     router.push({
@@ -157,6 +156,7 @@ const selectChain = (chain) => {
   })
 }
 
+// === Computed filtered list ===
 const filteredChains = computed(() =>
   chains.value.filter((chain) =>
     chain.name.toLowerCase().includes(search.value.toLowerCase())

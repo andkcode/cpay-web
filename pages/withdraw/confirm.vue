@@ -110,20 +110,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
-import { useTokenApi } from '@/composables/useTokenApi'
 import Spinner from '@/components/Spinner.vue'
 
 const route = useRoute()
 const router = useRouter()
-const { createWithdrawal } = useWithdrawalApi()
-const { getAllTokens, getChainsForToken } = useTokenApi()
+
+// Подключаем новый Pinia composable
+const {
+  createWithdrawal,
+  getAllTokens,
+  getChainsForToken,
+  isLoading,
+  errorMessage,
+} = useWithdrawalApi()
 
 const loading = ref(true)
-const errorMessage = ref('')
-
 const token = ref('')
 const tokenPrice = ref(0)
 const chain = ref('')
@@ -132,7 +136,7 @@ const tokenImage = ref('')
 const chainImage = ref('')
 const withdrawalFee = ref(0)
 const amount = ref(0)
-let copy = ref(false)
+const copy = ref(false)
 const address = ref('')
 
 const totalAmount = computed(() => amount.value + withdrawalFee.value)
@@ -148,10 +152,7 @@ const copyToClipboard = async () => {
   try {
     await navigator.clipboard.writeText(address.value)
     copy.value = true
-
-    setTimeout(() => {
-      copy.value = false
-    }, 2000)
+    setTimeout(() => (copy.value = false), 2000)
   } catch (err) {
     copy.value = false
     console.error(err)
@@ -171,50 +172,50 @@ onMounted(async () => {
   }
 
   try {
-    const tokens = await getAllTokens()
+    await getAllTokens()
+    const tokens = getAllTokens() // возвращает массив токенов из Pinia
     const tokenData = tokens.find((t) => t.symbol === token.value)
+
     const chains = await getChainsForToken(token.value)
     const chainData = chains.find((c) => c.name === chain.value)
 
     if (tokenData) {
       tokenPrice.value = tokenData.price || 0
-      if (tokenData?.imageBase64 && tokenData?.imageType) {
-        tokenImage.value = `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
-      } else {
-        tokenImage.value = tokenData?.imageDataUrl || ''
-      }
-      withdrawalFee.value = tokenData?.withdrawalFee || 0
+      tokenImage.value =
+        tokenData.imageBase64 && tokenData.imageType
+          ? `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
+          : tokenData.imageDataUrl || ''
+      withdrawalFee.value = tokenData.withdrawalFee || 0
     }
 
     if (chainData) {
-      if (chainData?.imageBase64 && chainData?.imageType) {
-        chainImage.value = `data:${chainData.imageType};base64,${chainData.imageBase64}`
-      } else {
-        chainImage.value = chainData?.imageDataUrl || ''
-      }
-      chainFullName.value = chainData?.fullName || ''
+      chainFullName.value = chainData.fullName || ''
+      chainImage.value =
+        chainData.imageBase64 && chainData.imageType
+          ? `data:${chainData.imageType};base64,${chainData.imageBase64}`
+          : chainData.imageDataUrl || ''
     }
   } catch (err) {
-    errorMessage.value = 'Failed to fetch data'
+    console.error(err)
   } finally {
     loading.value = false
   }
 
+  // Telegram WebApp integration
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      const token = route.query.token || ''
-      router.push(`/withdraw/chain?token=${token}`)
+      const tokenQuery = route.query.token || ''
+      router.push(`/withdraw/chain?token=${tokenQuery}`)
     })
   }
 })
 
 const submitWithdrawal = async () => {
   loading.value = true
-  errorMessage.value = ''
 
   try {
     const res = await createWithdrawal(
@@ -225,57 +226,17 @@ const submitWithdrawal = async () => {
     )
 
     if (res.status === 'success') {
-      // Pass withdrawal data to success page
       router.push({
         path: '/withdraw/success',
-        query: {
-          withdrawalData: JSON.stringify(res.data),
-        },
+        query: { withdrawalData: JSON.stringify(res.data) },
       })
     } else {
-      errorMessage.value = res.message || 'Withdrawal failed'
+      console.error(res.message)
     }
   } catch (err) {
     console.error(err)
-    errorMessage.value = 'Error while processing withdrawal'
   } finally {
     loading.value = false
   }
 }
 </script>
-<style scoped>
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-input[type='number'] {
-  -moz-appearance: textfield;
-}
-
-.fade-scale-enter-active,
-.fade-scale-leave-active {
-  transition: all 0.3s ease;
-}
-
-.fade-scale-enter-from {
-  opacity: 0;
-  transform: scale(0.8);
-}
-
-.fade-scale-enter-to {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.fade-scale-leave-from {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.fade-scale-leave-to {
-  opacity: 0;
-  transform: scale(1.2);
-}
-</style>
