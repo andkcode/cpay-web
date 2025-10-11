@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useTransactionGroups } from '../composables/useTransactionApi'
+import { useTransactionGroups } from '../composables/useTransactionыApi'
 import { useRouter } from 'vue-router'
 
 const { locale, t } = useI18n()
