@@ -58,7 +58,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     loading.value = true
     error.value = null
     try {
-      const res = await fetchWithJwt<TransactionsResponse>('/api/transactions')
+      const res = await fetchWithJwt<TransactionsResponse>(`${config.public.apiBase}/api/v1/transactions`)
       if (res.status === 'success' && res.data) {
         transactions.value = res.data
         lastFetched.value = Date.now()
@@ -81,7 +81,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     error.value = null
     try {
       const res = await fetchWithJwt<{ status: string; data?: Transaction; message?: string }>(
-        `/api/transactions/${id}`
+        `${config.public.apiBase}/api/v1/transactions/${id}`
       )
       if (res.status === 'success' && res.data) {
         // обновим кэш
