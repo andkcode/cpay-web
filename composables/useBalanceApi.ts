@@ -1,6 +1,6 @@
 // composables/useBalanceApi.ts
-import { useWalletStore } from '~/stores/wallet'
-import type { BalanceResponse } from '~/stores/wallet'
+import { useWalletStore } from '~/stores/balance'
+import type { BalanceResponse } from '~/stores/balance'
 
 /**
  * Composable для работы с балансами пользователя
