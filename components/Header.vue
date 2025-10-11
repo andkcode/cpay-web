@@ -22,10 +22,9 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useTelegramAvatar } from '../composables/useTelegramAvatar'
+import defaultAvatar from '../public/avatar/default-avatar.png'
 
 const avatar = ref(defaultAvatar)
-import defaultAvatar from '../public/avatar/default-avatar.png'
 
 interface TelegramUser {
   username: string
@@ -43,8 +42,6 @@ const userInfo = ref<TelegramUser>({
   id: null,
 })
 
-const { avatarUrl, initFromWebApp } = useTelegramAvatar()
-
 onMounted(() => {
   const tg = window.Telegram?.WebApp
   if (tg?.initDataUnsafe?.user) {
@@ -56,18 +53,8 @@ onMounted(() => {
       photoUrl: user.photo_url || '',
       id: user.id || null,
     }
-    // Store user in localStorage
-    localStorage.setItem('telegramUser', JSON.stringify(userInfo.value))
-  } else {
-    // Try to get user from localStorage
-    const storedUser = localStorage.getItem('telegramUser')
-    if (storedUser) {
-      userInfo.value = JSON.parse(storedUser)
-    }
   }
 
   console.log('User Info:', userInfo.value)
-  console.log('Avatar URL:', avatarUrl.value)
-  initFromWebApp()
 })
 </script>
