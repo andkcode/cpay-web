@@ -28,7 +28,7 @@
 
     <!-- Loading State -->
     <div
-      v-if="loading"
+      v-if="isLoadingTokens || isLoadingBalances"
       class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
@@ -36,8 +36,8 @@
     </div>
 
     <!-- Error State -->
-    <div v-else-if="error" class="text-red-500 text-center py-4">
-      {{ error }}
+    <div v-else-if="tokenError || balanceError" class="text-red-500 text-center py-4">
+      {{ tokenError || balanceError }}
     </div>
 
     <!-- Coin List -->
@@ -68,117 +68,70 @@
         </div>
       </div>
     </section>
-
-    <!-- Deposit Address -->
-    <section
-      v-if="false"
-      class="mt-6 w-full p-4 border rounded-lg border-[#313131]"
-    >
-      <h3 class="text-white font-bold mb-2">
-        Deposit Address for {{ selectedToken.symbol }}
-      </h3>
-
-      <div v-if="loading" class="text-gray-400">Loading...</div>
-      <div v-else-if="error" class="text-red-500">{{ error }}</div>
-      <div v-else class="flex items-center gap-2">
-        <input
-          type="text"
-          :value="depositAddress"
-          @click="copyToClipboard"
-          class="flex-1 bg-[#1f1f1f] text-green-400 break-all border-none outline-none hover:text-green-600 cursor-pointer"
-        />
-      </div>
-    </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import Spinner from '@/components/Spinner.vue'
 import { useBalanceApi } from '@/composables/useBalanceApi'
 import { useTokenApi } from '@/composables/useTokenApi'
-import Spinner from '@/components/Spinner.vue'
 
 const router = useRouter()
-const tokens = ref([])
-const selectedToken = ref(null)
-const depositAddress = ref('')
-const loading = ref(true)
-const error = ref('')
 const search = ref('')
 const isFocused = ref(false)
+const selectedToken = ref(null)
 
-const { getBalances } = useBalanceApi()
-const { getAllTokens } = useTokenApi()
+// ✅ Подключаем API через composables
+const {
+  getBalances,
+  balances,
+  getError: getBalanceError,
+  isLoading: isLoadingBalances,
+} = useBalanceApi()
 
-declare global {
-  interface Window {
-    Telegram: any
-  }
-}
+const {
+  getAllTokens,
+  tokens,
+  isLoadingTokens,
+  isLoadingChains,
+  getTokenMap,
+  getTokenById,
+} = useTokenApi()
 
-const copyToClipboard = async () => {
-  try {
-    await navigator.clipboard.writeText(depositAddress.value)
-    alert('Deposit address copied!')
-  } catch (err) {
-    console.error('Failed to copy:', err)
-    alert('Failed to copy deposit address')
-  }
-}
+// Локальные ошибки
+const tokenError = ref('')
+const balanceError = ref('')
 
-const availableTokens = ref<Token[]>([])
-const balances = ref(null)
-// Fetch tokens on mount
+// Загружаем данные при монтировании
 onMounted(async () => {
   try {
-    const balanceRes = await getBalances()
-    balances.value = balanceRes.data?.available || {}
-
-    const allTokens = await getAllTokens()
-    const uniqueTokens = allTokens.reduce((acc, current) => {
-      const exists = acc.find((token) => token.symbol === current.symbol)
-      if (!exists) {
-        acc.push(current)
-      }
-      return acc
-    }, [])
-
-    tokens.value = uniqueTokens
+    await Promise.all([getBalances(), getAllTokens()])
   } catch (err: any) {
-    console.error('Failed to fetch data:', err)
-    error.value = err.message || 'Failed to load coins'
-  } finally {
-    loading.value = false
+    console.error('Failed to load data:', err)
+    tokenError.value = err?.message || 'Failed to load tokens'
   }
 
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
-
-    WebApp.ready() // mark WebApp as ready
-    WebApp.expand() // optional: expand to full height
-
-    // Show the back button in the Telegram header
+    WebApp.ready()
+    WebApp.expand()
     WebApp.BackButton.show()
-
-    // Handle the back button click
-    WebApp.BackButton.onClick(() => {
-      router.push('/') // closes the WebView
-      // or router.back() if you want in-app navigation
-    })
+    WebApp.BackButton.onClick(() => router.push('/'))
   }
 })
 
-interface Asset {
-  symbol: string
-  available: number
-  locked: number
-  icon: string
-}
+// Ошибки и загрузка из composables
+const isLoadingBalancesComputed = computed(() => isLoadingBalances())
+const tokenErrorComputed = computed(() => tokenError.value)
+const balanceErrorComputed = computed(() => getBalanceError())
 
-// Filter tokens by search
+// ✅ Фильтрация токенов
 const filteredTokens = computed(() => {
+  if (!tokens.value) return []
   if (!search.value) return tokens.value
+
   return tokens.value.filter(
     (t) =>
       t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
@@ -186,10 +139,7 @@ const filteredTokens = computed(() => {
   )
 })
 
-const selectToken = async (token) => {
-  selectedToken.value = token
-}
-
+// ✅ Переход к выбору сети
 const handleTokenSelect = (token) => {
   selectedToken.value = token
   router.push({

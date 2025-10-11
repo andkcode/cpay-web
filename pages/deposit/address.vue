@@ -52,10 +52,10 @@
           class="flex flex-col w-full border-t-1 border-b-1 border-[#313131] items-center justify-center px-4"
         >
           <p class="space-x-1 py-3">
-            <span class="text-[#929292] text-sm">{{ $t('minDeposit') }}</span
-            ><span class="text-[#9b9b9b] text-sm font-semibold"
-              >{{ minDeposit }} {{ token }}</span
-            >
+            <span class="text-[#929292] text-sm">{{ $t('minDeposit') }}</span>
+            <span class="text-[#9b9b9b] text-sm font-semibold">
+              {{ minDeposit }} {{ token }}
+            </span>
           </p>
         </div>
 
@@ -113,24 +113,16 @@
           <UIcon name="mingcute:wallet-line" class="w-5 h-5" />
           {{ $t('depositFromTON') }}
         </UButton>
-        <!-- <UButton
-          @click="generateNewAddress"
-          class="py-2 font-bold cursor-pointer rounded-sm w-full flex items-center justify-center bg-transparent text-blue-600 hover:text-blue-800 hover:bg-transparent active:text-blue-800 active:bg-transparent"
-        >
-          <UIcon name="basil:add-outline" class="w-5 h-5" />
-          Generate New Address
-        </UButton> -->
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useFullDepositApi } from '@/composables/useDepositApi'
+import { useFullDepositApi } from '@/composables/useFullDepositApi'
 import { useTokenApi } from '@/composables/useTokenApi'
-import { computed } from 'vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -138,7 +130,6 @@ const router = useRouter()
 let copy = ref(false)
 const tokenImage = ref('')
 const minDeposit = ref('')
-const toast = useToast()
 const chainFullName = ref('')
 const chainImage = ref('')
 const token = ref('')
@@ -148,7 +139,7 @@ const qrDataUrl = ref('')
 const loading = ref(true)
 const error = ref('')
 
-const { getDepositWithQr } = useFullDepositApi()
+const { fetchDepositWithQr } = useFullDepositApi()
 const { getAllTokens, getChainsForToken } = useTokenApi()
 
 declare global {
@@ -158,43 +149,20 @@ declare global {
 }
 
 const chainExplorers: Record<string, string> = {
-  // 🔹 Mainnets
   ETH: 'https://etherscan.io/address/',
-  ETHEREUM: 'https://etherscan.io/address/',
-
   BEP20: 'https://bscscan.com/address/',
-  BNB_SMART_CHAIN: 'https://bscscan.com/address/',
-  BINANCE_SMART_CHAIN: 'https://bscscan.com/address/',
-
   TRON: 'https://tronscan.io/#/address/',
-  TRX: 'https://tronscan.io/#/address/',
-
   TON: 'https://tonviewer.com/',
-
   MATIC: 'https://polygonscan.com/address/',
-  POLYGON: 'https://polygonscan.com/address/',
-
   ARB: 'https://arbiscan.io/address/',
-  ARBITRUM: 'https://arbiscan.io/address/',
-
   OP: 'https://optimistic.etherscan.io/address/',
-  OPTIMISM: 'https://optimistic.etherscan.io/address/',
-
   AVAX: 'https://snowtrace.io/address/',
-  AVALANCHE: 'https://snowtrace.io/address/',
-
   BASE: 'https://basescan.org/address/',
-
   FTM: 'https://ftmscan.com/address/',
-  FANTOM: 'https://ftmscan.com/address/',
-
   CELO: 'https://celoscan.io/address/',
   GNOSIS: 'https://gnosisscan.io/address/',
   NEAR: 'https://nearblocks.io/address/',
-
   SOL: 'https://solscan.io/account/',
-  SOLANA: 'https://solscan.io/account/',
-
   ZKSYNC: 'https://explorer.zksync.io/address/',
   SCROLL: 'https://scrollscan.com/address/',
   LINEA: 'https://lineascan.build/address/',
@@ -202,7 +170,6 @@ const chainExplorers: Record<string, string> = {
   BLAST: 'https://blastscan.io/address/',
   METIS: 'https://andromeda-explorer.metis.io/address/',
   AURORA: 'https://explorer.aurora.dev/address/',
-
   GOERLI: 'https://goerli.etherscan.io/address/',
   SEPOLIA: 'https://sepolia.etherscan.io/address/',
   MUMBAI: 'https://mumbai.polygonscan.com/address/',
@@ -214,7 +181,6 @@ const chainExplorers: Record<string, string> = {
 const explorerUrl = computed(() => {
   const key = chain.value?.toUpperCase().trim().replace(/\s+/g, '')
   const base = chainExplorers[key]
-
   if (base && depositAddress.value) {
     return `${base}${depositAddress.value}`
   }
@@ -245,39 +211,39 @@ onMounted(async () => {
   chain.value = chainParam || 'Default'
 
   try {
-    // --- 1. Load token image ---
+    // --- 1. Load token and chain info via store composables ---
     const tokens = await getAllTokens()
     const selectedToken = tokens.find((t) => t.symbol === tokenParam)
+
     const chains = await getChainsForToken(tokenParam)
     const selectedChain = chains.find((c) => c.name === chainParam)
     chainFullName.value = selectedChain?.fullName || ''
 
     if (tokenImageParam) {
       tokenImage.value = tokenImageParam
-      console.log(selectedToken?.minDeposit + ' MIN DEPOSIT')
       minDeposit.value = selectedToken?.minDeposit || ''
     } else if (selectedToken?.imageBase64 && selectedToken?.imageType) {
       tokenImage.value = `data:${selectedToken.imageType};base64,${selectedToken.imageBase64}`
       minDeposit.value = selectedToken?.minDeposit || ''
     }
-    // --- 2. Load chain image for this token ---
+
     if (chainImageParam) {
       chainImage.value = chainImageParam
     } else if (selectedChain?.imageBase64 && selectedChain?.imageType) {
       chainImage.value = `data:${selectedChain.imageType};base64,${selectedChain.imageBase64}`
     }
   } catch (err) {
-    console.error('Failed to load token or chain images:', err)
+    console.error('Failed to load token or chain data:', err)
   }
 
-  // --- 3. Deposit address + QR ---
+  // --- 2. Deposit address + QR via Pinia composable ---
   try {
-    const response = await getDepositWithQr(chainParam, tokenParam)
-    if (response.status === 'success') {
+    const response = await fetchDepositWithQr(chainParam, tokenParam)
+    if (response?.status === 'success') {
       depositAddress.value = response.data.address
       qrDataUrl.value = response.data.qrDataUrl
     } else {
-      error.value = response.message
+      error.value = response?.message || 'Failed to fetch deposit info'
     }
   } catch (err) {
     console.error(err)
@@ -288,16 +254,11 @@ onMounted(async () => {
 
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
-
-    WebApp.ready() // mark WebApp as ready
-    WebApp.expand() // optional: expand to full height
-
-    // Show the back button in the Telegram header
+    WebApp.ready()
+    WebApp.expand()
     WebApp.BackButton.show()
-
-    // Handle the back button click
     WebApp.BackButton.onClick(() => {
-      const token = route.query.token || '' // or whatever token you want to use
+      const token = route.query.token || ''
       router.push(`/deposit/chain?token=${token}`)
     })
   }
@@ -307,10 +268,7 @@ const copyToClipboard = async () => {
   try {
     await navigator.clipboard.writeText(depositAddress.value)
     copy.value = true
-
-    setTimeout(() => {
-      copy.value = false
-    }, 2000)
+    setTimeout(() => (copy.value = false), 2000)
   } catch (err) {
     alert('Failed to copy address')
     copy.value = false
@@ -325,7 +283,6 @@ const shareTelegramMobile = async () => {
 
   if (window.Telegram?.WebApp) {
     const platform = window.Telegram.WebApp.platform
-
     if (['android', 'ios', 'mobile'].includes(platform)) {
       window.Telegram.WebApp.openTelegramLink(tgWebShareUrl)
       return
@@ -341,69 +298,30 @@ const shareTelegramMobile = async () => {
   }
 
   window.open(tgWebShareUrl, '_blank')
-
-  await navigator.clipboard.writeText(message)
-  if (!window.Telegram?.WebApp) {
-    window.Telegram.WebApp.showAlert('Failed to open Telegram!')
-  } else {
-    alert('Failed to open Telegram!')
-  }
 }
 
-// Desktop / Telegram client sharing
 const shareTelegramDesktop = () => {
   const message = `💰 Here's my address for 🪙 ${token.value} on 💎 ${chainFullName.value}:\n\n${depositAddress.value}`
   const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`
-
   if (window.Telegram?.WebApp) {
     window.Telegram.WebApp.openLink(telegramLink)
   } else {
-    // fallback for browsers
     window.open(telegramLink, '_blank')
   }
 }
 
-//IT IS POSSIBLE TO SHARE THE ADDRESS VIA COPYBOARD
-
 const shareTelegram = () => {
   if (window.Telegram?.WebApp) {
     const platform = window.Telegram.WebApp.platform
-
-    if (['android', 'ios', 'mobile'].includes(platform)) {
-      shareTelegramMobile()
-    } else if (['tdesktop', 'macos', 'web'].includes(platform)) {
-      shareTelegramDesktop()
-    } else {
-      // Unknown platform fallback
-      shareTelegramDesktop()
-    }
+    if (['android', 'ios', 'mobile'].includes(platform)) shareTelegramMobile()
+    else shareTelegramDesktop()
   } else {
-    // Not inside Telegram: detect mobile vs desktop via window width
-    if (window.innerWidth <= 768) {
-      shareTelegramMobile()
-    } else {
-      shareTelegramDesktop()
-    }
+    if (window.innerWidth <= 768) shareTelegramMobile()
+    else shareTelegramDesktop()
   }
 }
-
-// const generateNewAddress = async () => {
-//   loading.value = true
-//   try {
-//     const response = await getDepositWithQr(chain.value, token.value)
-//     if (response.status === 'success') {
-//       depositAddress.value = response.data.address
-//       qrDataUrl.value = response.data.qrDataUrl
-//     } else {
-//       error.value = response.message
-//     }
-//   } catch (err) {
-//     error.value = 'Failed to generate new address'
-//   } finally {
-//     loading.value = false
-//   }
-// }
 </script>
+
 <style scoped>
 .fade-scale-enter-active,
 .fade-scale-leave-active {

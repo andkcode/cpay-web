@@ -1,18 +1,13 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <section class="flex flex-col items-center w-full mb-2">
-      <h2
-        class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]"
-      >
+      <h2 class="text-base font-semibold flex self-start uppercase text-[#9b9b9b]">
         {{ $t('chooseNetwork') }}
       </h2>
     </section>
 
     <!-- Loading State -->
-    <div
-      v-if="loading"
-      class="flex flex-col items-center justify-center w-full"
-    >
+    <div v-if="isLoadingChains" class="flex flex-col items-center justify-center w-full">
       <Spinner />
       <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
@@ -30,13 +25,11 @@
         class="flex items-center gap-3 rounded-lg cursor-pointer transition-colors group"
         @click="selectChain(chain)"
       >
-        <!-- Add chain icon -->
         <img
           :src="chain.imageDataUrl || '/images/default-chain.png'"
           :alt="chain.name"
           class="w-10 h-10 rounded-full"
         />
-
         <div
           class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group"
         >
@@ -61,19 +54,16 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
-import { useTokenApi } from '@/composables/useTokenApi'
 import Spinner from '@/components/Spinner.vue'
+import { useTokenApi } from '@/composables/useTokenApi'
 
 const route = useRoute()
 const router = useRouter()
-const { getChainsForToken } = useWithdrawalApi()
+const { getChainsForToken, isLoadingChains, chains } = useTokenApi()
 
 const token = ref('')
-const chains = ref([])
 const error = ref('')
 const search = ref('')
-const loading = ref(true)
 
 declare global {
   interface Window {
@@ -90,30 +80,19 @@ onMounted(async () => {
     }
 
     token.value = tokenSymbol
-    const response = await getChainsForToken(tokenSymbol)
-
-    if (response.status === 'success') {
-      chains.value = response.data
-      console.log(chains.value)
-    } else {
-      error.value = response.message || 'Failed to fetch chains'
-    }
+    await getChainsForToken(tokenSymbol)
   } catch (err) {
     error.value = 'Failed to load networks'
-  } finally {
-    loading.value = false
   }
 
+  // Telegram WebApp Back button
   if (window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
-
     WebApp.ready()
     WebApp.expand()
     WebApp.BackButton.show()
-
-    // Handle the back button click
     WebApp.BackButton.onClick(() => {
-      router.back() // Navigate to previous page in history
+      router.back()
     })
   }
 })
