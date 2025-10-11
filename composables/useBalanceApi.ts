@@ -45,8 +45,6 @@ export function useBalanceApi() {
   /** Реактивные геттеры */
   const getTotalBalance = computed(() => walletStore.totalBalance)
   const balances = computed(() => walletStore.balances)
-  const isLoading = computed(() => loading.value)
-  const getError = computed(() => error.value)
 
   return {
     // методы
@@ -57,7 +55,7 @@ export function useBalanceApi() {
     // геттеры
     getTotalBalance,
     balances,
-    isLoading,
-    getError,
+    isLoading: loading,
+    error,
   }
 }
