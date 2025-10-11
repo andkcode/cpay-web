@@ -26,42 +26,28 @@ export default defineNuxtConfig({
   app: {
     head: {
       link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'referrer', content: 'strict-origin-when-cross-origin' },
+      ],
     },
   },
 
-  modules:
-    process.env.NODE_ENV === 'development'
-      ? [
-          '@nuxtjs/kinde',
-          '@nuxt/image',
-          '@nuxt/ui',
-          '@nuxt/icon',
-          '@nuxt/fonts',
-          '@pinia/nuxt',
-          '@nuxtjs/i18n',
-          '@nuxtjs/color-mode',
-          'nuxt-toast',
-          'nuxt-swiper',
-          '@nuxtjs/seo',
-          '@nuxt/test-utils/module',
-          'nuxt-cron',
-        ]
-      : [
-          '@nuxtjs/kinde',
-          '@nuxt/image',
-          '@nuxt/ui',
-          '@nuxt/icon',
-          '@nuxt/fonts',
-          '@pinia/nuxt',
-          '@nuxtjs/i18n',
-          '@nuxtjs/color-mode',
-          'nuxt-toast',
-          'nuxt-security',
-          'nuxt-swiper',
-          '@nuxtjs/seo',
-          '@nuxt/test-utils/module',
-          'nuxt-cron',
-        ],
+  modules: [
+    '@nuxtjs/kinde',
+    '@nuxt/image',
+    '@nuxt/ui',
+    '@nuxt/icon',
+    '@nuxt/fonts',
+    '@pinia/nuxt',
+    '@nuxtjs/i18n',
+    '@nuxtjs/color-mode',
+    'nuxt-toast',
+    'nuxt-security',
+    'nuxt-swiper',
+    '@nuxtjs/seo',
+    'nuxt-cron',
+  ],
 
   i18n: {
     defaultLocale: 'en',
@@ -75,12 +61,12 @@ export default defineNuxtConfig({
     },
     baseUrl: 'https://cpay-mini-app.netlify.app',
     locales: [
-      { code: 'en', iso: 'en', name: 'English', language: 'en-US', file: 'en.json' },
-      { code: 'es', iso: 'es', name: 'Español', language: 'es-ES', file: 'es.json' },
-      { code: 'pt', iso: 'pt', name: 'Português', language: 'pt-BR', file: 'pt.json' },
-      { code: 'ru', iso: 'ru', name: 'Русский', language: 'ru-RU', file: 'ru.json' },
-      { code: 'zh', iso: 'zh', name: '中文', language: 'zh-CN', file: 'zh.json' },
-      { code: 'ar', iso: 'ar', name: 'العربية', language: 'ar-AR', file: 'ar.json' },
+      { code: 'en', iso: 'en', name: 'English', file: 'en.json' },
+      { code: 'es', iso: 'es', name: 'Español', file: 'es.json' },
+      { code: 'pt', iso: 'pt', name: 'Português', file: 'pt.json' },
+      { code: 'ru', iso: 'ru', name: 'Русский', file: 'ru.json' },
+      { code: 'zh', iso: 'zh', name: '中文', file: 'zh.json' },
+      { code: 'ar', iso: 'ar', name: 'العربية', file: 'ar.json' },
     ],
   },
 
@@ -102,111 +88,66 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Security configuration
-  security:
-    process.env.NODE_ENV === 'development'
-      ? {
-          // Relaxed CSP for dev (Vite HMR, inline scripts)
-          headers: {
-            contentSecurityPolicy: {
-              "default-src": ["'self'"],
-              "script-src": [
-                "'self'",
-                "'unsafe-inline'",
-                "'unsafe-eval'",
-                "https://telegram.org",
-                "https://*.telegram.org",
-                "https://api.iconify.design"
-              ],
-              "connect-src": [
-                "'self'",
-                "https:",
-                "wss:",
-                "ws:",
-                "data:",
-                "https://api.iconify.design",
-                "https://cpay-api-4fyr.onrender.com",
-                "https://api.telegram.org"
-              ],
-              "img-src": [
-                "'self'",
-                "data:",
-                "https:",
-                "https://api.iconify.design",
-                "https://www.gravatar.com"
-              ],
-              "style-src": ["'self'", "'unsafe-inline'", "https:"],
-              "font-src": ["'self'", "https:", "data:"],
-              "frame-src": [
-                "'self'",
-                "https://t.me",
-                "https://web.telegram.org"
-              ],
-            },
-            crossOriginEmbedderPolicy: 'require-corp',
-            crossOriginOpenerPolicy: 'same-origin',
-            crossOriginResourcePolicy: 'same-origin',
-            referrerPolicy: 'strict-origin-when-cross-origin',
-            xContentTypeOptions: 'nosniff',
-            xFrameOptions: 'ALLOW-FROM https://web.telegram.org',
-            xXSSProtection: '1; mode=block',
-          },
-        }
-      : {
-          // ✅ Strict but Telegram-compatible CSP for production
-          headers: {
-            contentSecurityPolicy: {
-              "default-src": ["'self'"],
-              "script-src": [
-                "'self'",
-                "'unsafe-inline'",
-                "'unsafe-eval'",
-                "https://telegram.org",
-                "https://*.telegram.org",
-                "https://cdn.jsdelivr.net",
-                "https://api.iconify.design"
-              ],
-              "connect-src": [
-                "'self'",
-                "https:",
-                "wss:",
-                "https://api.iconify.design",
-                "https://cpay-api-4fyr.onrender.com",
-                "https://api.telegram.org"
-              ],
-              "img-src": [
-                "'self'",
-                "data:",
-                "https:",
-                "https://api.iconify.design",
-                "https://www.gravatar.com",
-                "https://*.netlify.app"
-              ],
-              "style-src": ["'self'", "'unsafe-inline'", "https:"],
-              "font-src": ["'self'", "https:", "data:"],
-              "frame-ancestors": [
-                "'self'",
-                "https://web.telegram.org",
-                "https://*.telegram.org",
-                "https://*.t.me",
-                "https://t.me"
-              ],
-            },
-            crossOriginEmbedderPolicy: "require-corp",
-            crossOriginOpenerPolicy: "same-origin",
-            crossOriginResourcePolicy: "same-origin",
-            referrerPolicy: "strict-origin-when-cross-origin",
-            xContentTypeOptions: "nosniff",
-            xFrameOptions: "ALLOW-FROM https://web.telegram.org",
-            xXSSProtection: "1; mode=block",
-          },
-        },
+  // ✅ Security setup (Telegram + Iconify + Netlify)
+  security: {
+    headers: {
+      contentSecurityPolicy: {
+        'default-src': ["'self'"],
+        'script-src': [
+          "'self'",
+          "'unsafe-inline'",
+          "'unsafe-eval'",
+          'https://telegram.org',
+          'https://*.telegram.org',
+          'https://cdn.jsdelivr.net',
+          'https://api.iconify.design',
+        ],
+        'connect-src': [
+          "'self'",
+          'https:',
+          'wss:',
+          'https://api.iconify.design',
+          'https://cpay-api-4fyr.onrender.com',
+          'https://api.telegram.org',
+        ],
+        'img-src': [
+          "'self'",
+          'data:',
+          'https:',
+          'https://api.iconify.design',
+          'https://www.gravatar.com',
+          'https://*.netlify.app',
+        ],
+        'style-src': ["'self'", "'unsafe-inline'", 'https:'],
+        'font-src': ["'self'", 'https:', 'data:'],
+        'frame-ancestors': [
+          "'self'",
+          'https://web.telegram.org',
+          'https://*.telegram.org',
+          'https://*.t.me',
+          'https://t.me',
+        ],
+      },
+      crossOriginEmbedderPolicy: 'require-corp',
+      crossOriginOpenerPolicy: 'same-origin',
+      crossOriginResourcePolicy: 'cross-origin',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      xContentTypeOptions: 'nosniff',
+      xFrameOptions: 'ALLOW-FROM https://web.telegram.org',
+      xXSSProtection: '1; mode=block',
+      accessControlAllowOrigin: '*',
+      accessControlAllowMethods: 'GET, POST, OPTIONS',
+      accessControlAllowHeaders: 'Content-Type, Authorization, X-Requested-With',
+    },
+  },
 
   image: {
-    domains: ['www.rapid7.com', 'www.gravatar.com'],
-    netlify: {
-      baseURL: process.env.NUXT_PUBLIC_SITE_URL,
-    },
+    domains: [
+      'www.rapid7.com',
+      'www.gravatar.com',
+      'api.iconify.design',
+      'cdn.jsdelivr.net',
+    ],
     providers: {
       gravatar: {
         provider: 'netlify',
