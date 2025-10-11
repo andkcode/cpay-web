@@ -290,7 +290,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useDepositHistoryApi } from '@/composables/useDepositHistoryApi'
+import { useDepositHistoryApi } from '~/composables/useHistoryApi'
 import { useInvoiceApi } from '@/composables/useInvoiceApi'
 import { useCheckApi } from '@/composables/useCheckApi'
 import { useTokenApi } from '@/composables/useTokenApi'

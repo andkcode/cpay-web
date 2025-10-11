@@ -1,6 +1,6 @@
 // test/useDepositHistoryApi.spec.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { useDepositHistoryApi } from '@/composables/useDepositHistoryApi'
+import { useDepositHistoryApi } from '~/composables/useHistoryApi'
 import { useAuthApi } from '@/composables/useAuthApi'
 import { $fetch } from 'ofetch'
 import { useRuntimeConfig } from '#app'
