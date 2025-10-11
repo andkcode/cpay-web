@@ -120,7 +120,6 @@ export default defineNuxtConfig({
           "'self'",
           "'unsafe-inline'",
           'https://telegram.org',
-          "'nonce-telegram-web-app'",
           'https://cpay-api-4fyr.onrender.com',
           // Include all existing hashes
           "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
@@ -136,7 +135,6 @@ export default defineNuxtConfig({
           "'unsafe-inline'",
           'https://cpay-api-4fyr.onrender.com',
           'https://telegram.org',
-          "'nonce-telegram-web-app'",
         ],
         'img-src': [
           "'self'",
@@ -161,6 +159,7 @@ export default defineNuxtConfig({
           'https:',
         ],
       },
+      removeStaticNonce: false
     },
   },
   image: {
