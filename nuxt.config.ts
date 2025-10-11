@@ -1,16 +1,13 @@
-// nuxt.config.ts
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-
   devtools: { enabled: false },
 
-  // ✅ Netlify Static Build (pre-render fix)
   nitro: {
     preset: 'netlify-static',
     prerender: {
       failOnError: false,
       crawlLinks: true,
-      routes: ['/'], // add custom pages here
+      routes: ['/'],
     },
     hooks: {
       'prerender:routes'() {
@@ -19,14 +16,12 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Route rules for 200/404
   routeRules: {
     '/**': { prerender: true },
     '/200.html': { prerender: false },
     '/404.html': { prerender: false },
   },
 
-  // ✅ Runtime config
   runtimeConfig: {
     public: {
       apiBase:
@@ -36,7 +31,6 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Local proxy
   vite: {
     server: {
       proxy: {
@@ -49,7 +43,6 @@ export default defineNuxtConfig({
 
   pages: true,
 
-  // ✅ App HTML head
   app: {
     head: {
       link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
@@ -60,7 +53,6 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Modules
   modules: [
     '@nuxtjs/kinde',
     '@nuxt/image',
@@ -77,7 +69,6 @@ export default defineNuxtConfig({
     'nuxt-cron',
   ],
 
-  // ✅ i18n setup
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
@@ -99,7 +90,6 @@ export default defineNuxtConfig({
     ],
   },
 
-  // ✅ Custom icons
   icon: {
     customCollections: [
       {
@@ -118,7 +108,6 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Security configuration
   security: {
     headers: {
       contentSecurityPolicy: {
@@ -158,28 +147,27 @@ export default defineNuxtConfig({
           'https://t.me',
         ],
       },
-      crossOriginEmbedderPolicy: 'require-corp',
-      crossOriginOpenerPolicy: 'same-origin',
+      crossOriginEmbedderPolicy: 'unsafe-none',
+      crossOriginOpenerPolicy: 'same-origin-allow-popups',
       crossOriginResourcePolicy: 'cross-origin',
       referrerPolicy: 'strict-origin-when-cross-origin',
       xContentTypeOptions: 'nosniff',
-      // ❌ Removed invalid ALLOW-FROM (modern browsers ignore it)
-      // If you need iframe embedding:
-      permissionsPolicy: {
-        'fullscreen': '*',
-        'microphone': '*',
-        'camera': '*',
-        'display-capture': '*',
-      },
       xXSSProtection: '1; mode=block',
-      accessControlAllowOrigin: '*',
-      accessControlAllowMethods: 'GET, POST, OPTIONS',
-      accessControlAllowHeaders:
-        'Content-Type, Authorization, X-Requested-With',
+      permissionsPolicy: {
+        fullscreen: ['*'],
+        microphone: ['*'],
+        camera: ['*'],
+        'display-capture': ['*'],
+      },
+    },
+    // CORS configuration - handled separately
+    cors: {
+      origin: '*',
+      methods: ['GET', 'POST', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     },
   },
 
-  // ✅ Allowed image domains
   image: {
     domains: [
       'www.rapid7.com',
@@ -187,17 +175,8 @@ export default defineNuxtConfig({
       'api.iconify.design',
       'cdn.jsdelivr.net',
     ],
-    providers: {
-      gravatar: {
-        provider: 'netlify',
-        options: {
-          baseURL: 'https://www.gravatar.com',
-        },
-      },
-    },
   },
 
-  // ✅ Cron example
   cron: {
     jobs: [
       {
