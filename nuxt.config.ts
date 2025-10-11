@@ -1,24 +1,37 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+
   nitro: {
     preset: 'netlify-static',
     prerender: {
+      crawlLinks: true, // автоматическое сканирование ссылок
       failOnError: false,
-      crawlLinks: true,
-      routes: ['/'], // только нужные страницы
+      routes: ['/', '/404'], // основные страницы
     },
-    hooks: {
-      'prerender:routes'() {
-        console.log('[Nitro] Custom prerender hook loaded')
-      }
-    }
   },
+
   routeRules: {
     '/**': { prerender: true },
-    '/200.html': { prerender: false },
-    '/404.html': { prerender: false },
   },
+
+  // 🔥 Главный момент — создать fallback для SPA навигации
+  app: {
+    baseURL: '/',
+    buildAssetsDir: '/_nuxt/',
+  },
+
+  hooks: {
+    'nitro:build:public-assets'(ctx) {
+      // Создаём redirect fallback для Netlify
+      const fs = require('fs')
+      const path = require('path')
+      const redirectFile = path.join(ctx.outDir, '_redirects')
+      fs.writeFileSync(redirectFile, '/*    /index.html   200')
+      console.log('✅ Netlify redirect fallback created: /_redirects')
+    },
+  },
+
   runtimeConfig: {
     public: {
       apiBase:
@@ -38,17 +51,7 @@ export default defineNuxtConfig({
     },
   },
 
-  pages: true,
-
-  app: {
-    head: {
-      link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
-      meta: [
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'referrer', content: 'strict-origin-when-cross-origin' },
-      ],
-    },
-  },
+  css: ['~/assets/css/main.css'],
 
   modules: [
     '@nuxtjs/kinde',
@@ -69,7 +72,6 @@ export default defineNuxtConfig({
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
-    langDir: '../locales/',
     lazy: true,
     detectBrowserLanguage: {
       useCookie: true,
@@ -86,7 +88,7 @@ export default defineNuxtConfig({
       { code: 'ar', iso: 'ar', name: 'العربية', file: 'ar.json' },
     ],
   },
-
+  
   icon: {
     customCollections: [
       {
