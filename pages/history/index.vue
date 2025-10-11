@@ -39,7 +39,7 @@ import TransactionHistory from '@/components/TransactionHistory.vue'
 import { useDepositHistoryApi } from '~/composables/useHistoryApi'
 import { useInvoiceApi } from '~/composables/useInvoiceApi'
 import { useCheckApi } from '~/composables/useCheckApi'
-import { useTransactionApi } from '~/composables/useTransactionApi'
+import { useTransactionApi } from '~/composables/useTransactionsApi'
 import { useTokenApi } from '~/composables/useTokenApi'
 
 interface TransactionGroup {
