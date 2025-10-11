@@ -6,7 +6,7 @@ import { useRuntimeConfig } from '#app'
 
 // Используем твой composable для deposit (он внутри использует useAuthApi)
 // Как ты просил — auth логика остаётся в useAuthApi и вызывается внутри useFullDepositApi.
-import { useFullDepositApi } from '~/composables/useFullDepositApi'
+import { useFullDepositApi } from '~/composables/useDepositApi'
 
 // -----------------------------
 // Типы и интерфейсы (экспортируемые)
