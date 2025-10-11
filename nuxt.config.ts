@@ -1,37 +1,32 @@
+// nuxt.config.ts
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
+
   devtools: { enabled: false },
 
+  // ✅ Netlify Static Build (pre-render fix)
   nitro: {
     preset: 'netlify-static',
     prerender: {
-      crawlLinks: true, // автоматическое сканирование ссылок
       failOnError: false,
-      routes: ['/', '/404'], // основные страницы
+      crawlLinks: true,
+      routes: ['/'], // add custom pages here
+    },
+    hooks: {
+      'prerender:routes'() {
+        console.log('[Nitro] Custom prerender hook loaded')
+      },
     },
   },
 
+  // ✅ Route rules for 200/404
   routeRules: {
     '/**': { prerender: true },
+    '/200.html': { prerender: false },
+    '/404.html': { prerender: false },
   },
 
-  // 🔥 Главный момент — создать fallback для SPA навигации
-  app: {
-    baseURL: '/',
-    buildAssetsDir: '/_nuxt/',
-  },
-
-  hooks: {
-    'nitro:build:public-assets'(ctx) {
-      // Создаём redirect fallback для Netlify
-      const fs = require('fs')
-      const path = require('path')
-      const redirectFile = path.join(ctx.outDir, '_redirects')
-      fs.writeFileSync(redirectFile, '/*    /index.html   200')
-      console.log('✅ Netlify redirect fallback created: /_redirects')
-    },
-  },
-
+  // ✅ Runtime config
   runtimeConfig: {
     public: {
       apiBase:
@@ -41,6 +36,7 @@ export default defineNuxtConfig({
     },
   },
 
+  // ✅ Local proxy
   vite: {
     server: {
       proxy: {
@@ -51,8 +47,20 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['~/assets/css/main.css'],
+  pages: true,
 
+  // ✅ App HTML head
+  app: {
+    head: {
+      link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'referrer', content: 'strict-origin-when-cross-origin' },
+      ],
+    },
+  },
+
+  // ✅ Modules
   modules: [
     '@nuxtjs/kinde',
     '@nuxt/image',
@@ -69,16 +77,18 @@ export default defineNuxtConfig({
     'nuxt-cron',
   ],
 
+  // ✅ i18n setup
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
+    langDir: '../locales/',
     lazy: true,
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'i18n_redirected',
       redirectOn: 'root',
     },
-    langDir: '../locales/',
+    baseUrl: 'https://cpay-mini-app.netlify.app',
     locales: [
       { code: 'en', iso: 'en', name: 'English', file: 'en.json' },
       { code: 'es', iso: 'es', name: 'Español', file: 'es.json' },
@@ -89,6 +99,7 @@ export default defineNuxtConfig({
     ],
   },
 
+  // ✅ Custom icons
   icon: {
     customCollections: [
       {
@@ -107,7 +118,7 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Security setup (Telegram + Iconify + Netlify)
+  // ✅ Security configuration
   security: {
     headers: {
       contentSecurityPolicy: {
@@ -152,14 +163,23 @@ export default defineNuxtConfig({
       crossOriginResourcePolicy: 'cross-origin',
       referrerPolicy: 'strict-origin-when-cross-origin',
       xContentTypeOptions: 'nosniff',
-      xFrameOptions: 'ALLOW-FROM https://web.telegram.org',
+      // ❌ Removed invalid ALLOW-FROM (modern browsers ignore it)
+      // If you need iframe embedding:
+      permissionsPolicy: {
+        'fullscreen': '*',
+        'microphone': '*',
+        'camera': '*',
+        'display-capture': '*',
+      },
       xXSSProtection: '1; mode=block',
       accessControlAllowOrigin: '*',
       accessControlAllowMethods: 'GET, POST, OPTIONS',
-      accessControlAllowHeaders: 'Content-Type, Authorization, X-Requested-With',
+      accessControlAllowHeaders:
+        'Content-Type, Authorization, X-Requested-With',
     },
   },
 
+  // ✅ Allowed image domains
   image: {
     domains: [
       'www.rapid7.com',
@@ -177,15 +197,16 @@ export default defineNuxtConfig({
     },
   },
 
+  // ✅ Cron example
   cron: {
     jobs: [
       {
         name: 'generate-questions-hourly',
         schedule: '0 * * * *',
         command: async () => {
-          await $fetch('server/api/cron/generate-questions', { method: 'POST' });
+          await $fetch('/api/cron/generate-questions', { method: 'POST' })
         },
       },
     ],
   },
-});
+})
