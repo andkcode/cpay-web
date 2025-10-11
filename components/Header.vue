@@ -6,55 +6,38 @@
     >
       <img
         class="rounded-full w-6 h-6 object-cover"
-        :src="userInfo.photoUrl || avatar"
+        :src="avatar"
         alt="User avatar"
         loading="lazy"
       />
-
-      <p
-        class="text-sm font-semibold flex text-center mx-1 pr-1 text-[#8a8a8a]"
-      >
-        {{ userInfo.firstName || userInfo.username || 'User' }}
+      <p class="text-sm font-semibold flex text-center mx-1 pr-1 text-[#8a8a8a]">
+        {{ displayName }}
       </p>
     </UButton>
   </header>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useAuthApi } from '~/composables/useAuthApi'
 import defaultAvatar from '../public/avatar/default-avatar.png'
 
-const avatar = ref(defaultAvatar)
+const { telegramUser, detectTelegramUser, issueSecureJwt, isAuthenticated } = useAuthApi()
 
-interface TelegramUser {
-  username: string
-  firstName: string
-  lastName: string
-  photoUrl: string
-  id: number | null
-}
+// ✅ computed for fallback avatar/name
+const avatar = computed(() => telegramUser.value?.photo_url || defaultAvatar)
+const displayName = computed(() => telegramUser.value?.first_name || telegramUser.value?.username || 'User')
 
-const userInfo = ref<TelegramUser>({
-  username: '',
-  firstName: '',
-  lastName: '',
-  photoUrl: '',
-  id: null,
-})
-
-onMounted(() => {
-  const tg = window.Telegram?.WebApp
-  if (tg?.initDataUnsafe?.user) {
-    const user = tg.initDataUnsafe.user
-    userInfo.value = {
-      username: user.username || '',
-      firstName: user.first_name || '',
-      lastName: user.last_name || '',
-      photoUrl: user.photo_url || '',
-      id: user.id || null,
-    }
+// ✅ onMounted — detect once if not already loaded
+onMounted(async () => {
+  if (!telegramUser.value) {
+    await detectTelegramUser()
   }
 
-  console.log('User Info:', userInfo.value)
+  if (!isAuthenticated.value) {
+    await issueSecureJwt().catch(err => console.warn('JWT issue failed:', err))
+  }
+
+  console.log('Loaded user:', telegramUser.value)
 })
 </script>
