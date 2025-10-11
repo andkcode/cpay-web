@@ -72,6 +72,7 @@ import { useBalanceApi } from '@/composables/useBalanceApi'
 
 const route = useRoute()
 
+// реактивные данные для компонента
 const token = ref('')
 const chain = ref('')
 const chainFullName = ref('')
@@ -81,6 +82,7 @@ const minWithdrawal = ref(0)
 const tokenImage = ref('')
 const errorMessage = ref('')
 
+// composables с Pinia
 const { getAllTokens, getChainsForToken } = useTokenApi()
 const { getBalances } = useBalanceApi()
 
@@ -92,9 +94,10 @@ onMounted(async () => {
   chain.value = chainParam
 
   try {
-    // Fetch all tokens to get the image
+    // Получаем все токены и цепочки через Pinia
     const tokens = await getAllTokens()
-    const chains = await getChainsForToken(tokenParam)
+    const chains = await getChainsForToken(token.value)
+
     const tokenData = tokens.find((t) => t.symbol === token.value)
     const chainData = chains.find((c) => c.name === chain.value)
 
@@ -108,24 +111,16 @@ onMounted(async () => {
       chainFullName.value = chainData.fullName
     }
 
-    // Fetch balances
+    // Получаем баланс через Pinia
     const balanceRes = await getBalances()
-    if (balanceRes.status === 'success') {
+    if (balanceRes.success) {
       balance.value = balanceRes.data.available[token.value] || 0
-      // Example: set fee and minWithdraw (replace with actual API if available)
     } else {
-      errorMessage.value = 'Failed to fetch balances'
+      errorMessage.value = balanceRes.message || 'Failed to fetch balances'
     }
   } catch (err) {
     errorMessage.value = 'Failed to fetch data'
+    console.error(err)
   }
-  console.log(
-    'Token:',
-    token.value,
-    'Chain:',
-    chain.value,
-    'Balance:',
-    balance.value
-  )
 })
 </script>

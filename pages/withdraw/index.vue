@@ -1,7 +1,6 @@
 <template>
   <div class="flex flex-col mx-auto mt-4 items-center justify-center w-full">
     <!-- Search Bar -->
-
     <section class="flex flex-col items-center w-full mb-2">
       <h2
         class="text-base font-semibold uppercase flex self-start text-[#9b9b9b] pb-4"
@@ -25,10 +24,8 @@
         />
       </div>
     </section>
-    <div
-      v-if="loading"
-      class="flex flex-col items-center justify-center w-full"
-    >
+
+    <div v-if="loading" class="flex flex-col items-center justify-center w-full">
       <Spinner />
       <span class="text-[#9b9b9b]">{{ $t('loading') }}</span>
     </div>
@@ -56,12 +53,10 @@
           </div>
           <div class="flex flex-col items-end rounded-full px-2">
             <p class="font-semibold">
-              {{ balances?.[token.symbol] || 0 }} {{ token.symbol }}
+              {{ balances[token.symbol] || 0 }} {{ token.symbol }}
             </p>
             <p class="text-[#9b9b9b] text-sm">
-              ${{
-                formatTwoDigits((balances?.[token.symbol] || 0) * token.price)
-              }}
+              ${{ formatTwoDigits((balances[token.symbol] || 0) * token.price) }}
             </p>
           </div>
         </div>
@@ -75,16 +70,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTokenApi } from '@/composables/useTokenApi'
 import { useBalanceApi } from '@/composables/useBalanceApi'
-import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
 
 const router = useRouter()
 const search = ref('')
 const isFocused = ref(false)
-const tokens = ref<Token[]>([])
-const balances = ref(null)
 const loading = ref(true)
-const { getAllTokens } = useTokenApi()
-const { getBalances } = useBalanceApi()
+
+const { getAllTokens, tokens } = useTokenApi()
+const { getBalances, balances } = useBalanceApi()
 
 declare global {
   interface Window {
@@ -95,14 +88,12 @@ declare global {
 onMounted(async () => {
   loading.value = true
   try {
-    const balanceRes = await getBalances()
-    balances.value = balanceRes.data?.available || {}
-
-    const allTokens = await getAllTokens()
-    tokens.value = allTokens || []
-    loading.value = false
+    await getBalances()
+    await getAllTokens()
   } catch (error) {
     console.error('Failed to fetch data:', error)
+  } finally {
+    loading.value = false
   }
 
   if (window.Telegram?.WebApp) {
@@ -123,7 +114,7 @@ const filteredAssets = computed(() => {
     if (!acc.has(token.symbol)) {
       acc.set(token.symbol, {
         ...token,
-        available: balances.value[token.symbol] || 0,
+        available: balances[token.symbol] || 0,
         price: token.price || 0,
         icon: token.imageDataUrl || '',
         changePrice: token.changePrice || 0,
@@ -137,16 +128,12 @@ const filteredAssets = computed(() => {
   if (search.value) {
     const query = search.value.toLowerCase()
     filtered = filtered.filter((t) => {
-      const query = search.value.toLowerCase()
       const symbol = t.symbol.toLowerCase()
       const name = t.name.toLowerCase()
 
       if (symbol === query) return true
-
       if (symbol.startsWith(query)) return true
-
       if (name.includes(query)) return true
-
       return false
     })
   }
@@ -156,14 +143,10 @@ const filteredAssets = computed(() => {
   return filtered
 })
 
-const formatTwoDigits = (num: number) => {
-  return num.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-}
+const formatTwoDigits = (num: number) =>
+  num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-async function selectToken(token: Token) {
+function selectToken(token: Token) {
   router.push({
     path: '/withdraw/chain',
     query: { token: token.symbol },
