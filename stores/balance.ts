@@ -1,11 +1,11 @@
 // stores/wallet.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { useRuntimeConfig } from '#app'
-import { useAuthApi } from '~/composables/useAuthApi'
+import type { Ref } from 'vue'
+import { useAuthStore } from './auth'
 
 /**
- * Интерфейс ответа backend на запрос балансов
+ * --- Типы ---
  */
 export interface Balance {
   asset: string
@@ -21,15 +21,14 @@ export interface BalanceResponse {
 }
 
 /**
- * Pinia store для работы с wallet (балансами)
- * Хранит только безопасные данные (не хранит токены, приватные ключи или seed-фразы)
+ * --- Wallet Store ---
+ * Хранит только безопасные данные (без токенов/seed)
  */
 export const useWalletStore = defineStore('wallet', () => {
-  const config = useRuntimeConfig()
-  const { issueSecureJwt, fetchWithJwt } = useAuthApi()
+  const authStore = useAuthStore()
 
   /** State: массив балансов */
-  const balances = ref<Balance[]>([])
+  const balances: Ref<Balance[]> = ref([])
 
   /** Getter: общий баланс пользователя */
   const totalBalance = computed(() =>
@@ -37,16 +36,18 @@ export const useWalletStore = defineStore('wallet', () => {
   )
 
   /**
-   * Action: загрузка балансов с backend
-   * Использует HttpOnly cookie и безопасную JWT-аутентификацию
+   * Загрузка балансов с backend
+   * Автоматически проверяет/обновляет JWT через HttpOnly cookie
    */
   const fetchBalances = async (): Promise<BalanceResponse> => {
     try {
-      // ✅ Проверяем / обновляем JWT при необходимости
-      await issueSecureJwt()
+      // Проверяем и обновляем JWT при необходимости
+      if (!authStore.isAuthenticated) {
+        await authStore.issueSecureJwt()
+      }
 
-      // Запрос к API (через auth composable)
-      const response = await fetchWithJwt<BalanceResponse>(`/api/v1/balance`)
+      // Запрос балансов через безопасный fetch
+      const response = await authStore.fetchWithAuth<BalanceResponse>('/api/v1/balance')
 
       if (response?.success && response.data) {
         balances.value = response.data
