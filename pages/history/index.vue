@@ -33,7 +33,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import Spinner from '@/components/Spinner.vue'
-import TransactionHistory from '@/components/TransactionHistory.vue'
+import TransactionHistory from '@/components/TransactionsHistory.vue'
 
 // ✅ Новые composables на основе Pinia store
 import { useDepositHistoryApi } from '~/composables/useHistoryApi'

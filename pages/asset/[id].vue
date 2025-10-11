@@ -81,7 +81,7 @@ import { useCheckApi } from '~/composables/useCheckApi'
 import { useTransactionApi } from '~/composables/useTransactionsApi'
 
 import Spinner from '@/components/Spinner.vue'
-import TransactionHistory from '@/components/TransactionHistory.vue'
+import TransactionHistory from '@/components/TransactionsHistory.vue'
 
 interface TransactionUI {
   id: number | string
