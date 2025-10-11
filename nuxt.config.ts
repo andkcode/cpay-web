@@ -1,4 +1,3 @@
-// nuxt.config.ts
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
@@ -23,13 +22,13 @@ export default defineNuxtConfig({
   },
 
   pages: true,
+
   app: {
     head: {
       link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
     },
   },
 
-  // modules: nuxt-security disabled in development to avoid dev-time nitro/h3 issues
   modules:
     process.env.NODE_ENV === 'development'
       ? [
@@ -85,7 +84,6 @@ export default defineNuxtConfig({
     ],
   },
 
-  // local icon collection fallback (recommended)
   icon: {
     customCollections: [
       {
@@ -96,6 +94,7 @@ export default defineNuxtConfig({
   },
 
   css: ['~/assets/css/main.css'],
+
   postcss: {
     plugins: {
       '@tailwindcss/postcss': {},
@@ -103,45 +102,88 @@ export default defineNuxtConfig({
     },
   },
 
-  // Security: adaptive CSP and safe headers
+  // ✅ Security configuration
   security:
     process.env.NODE_ENV === 'development'
       ? {
-          // In dev we keep CSP relaxed so Vite/HMR and external SDKs work
+          // Relaxed CSP for dev (Vite HMR, inline scripts)
           headers: {
             contentSecurityPolicy: {
               "default-src": ["'self'"],
-              // allow eval & inline in dev for Vite HMR and some dev tools
-              "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://telegram.org', 'https://*.telegram.org', 'https://api.iconify.design'],
-              "script-src-elem": ["'self'", 'https://telegram.org', 'https://*.telegram.org', 'https://api.iconify.design'],
-              "connect-src": ["'self'", 'https:', 'wss:', 'ws:', 'data:', 'https://api.iconify.design', 'https://cpay-api-4fyr.onrender.com', 'https://api.telegram.org'],
-              "img-src": ["'self'", 'data:', 'https:', 'https://api.iconify.design', 'https://www.gravatar.com'],
-              "style-src": ["'self'", "'unsafe-inline'", 'https:'],
-              "font-src": ["'self'", 'https:', 'data:'],
-              "frame-src": ["'self'", 'https://t.me', 'https://web.telegram.org'],
+              "script-src": [
+                "'self'",
+                "'unsafe-inline'",
+                "'unsafe-eval'",
+                "https://telegram.org",
+                "https://*.telegram.org",
+                "https://api.iconify.design"
+              ],
+              "connect-src": [
+                "'self'",
+                "https:",
+                "wss:",
+                "ws:",
+                "data:",
+                "https://api.iconify.design",
+                "https://cpay-api-4fyr.onrender.com",
+                "https://api.telegram.org"
+              ],
+              "img-src": [
+                "'self'",
+                "data:",
+                "https:",
+                "https://api.iconify.design",
+                "https://www.gravatar.com"
+              ],
+              "style-src": ["'self'", "'unsafe-inline'", "https:"],
+              "font-src": ["'self'", "https:", "data:"],
+              "frame-src": [
+                "'self'",
+                "https://t.me",
+                "https://web.telegram.org"
+              ],
             },
             crossOriginEmbedderPolicy: 'require-corp',
             crossOriginOpenerPolicy: 'same-origin',
             crossOriginResourcePolicy: 'same-origin',
             referrerPolicy: 'strict-origin-when-cross-origin',
             xContentTypeOptions: 'nosniff',
-            xFrameOptions: 'DENY',
+            xFrameOptions: 'ALLOW-FROM https://web.telegram.org',
             xXSSProtection: '1; mode=block',
           },
         }
       : {
-          // Production: strict CSP but allow required external domains
+          // ✅ Strict but Telegram-compatible CSP for production
           headers: {
             contentSecurityPolicy: {
               "default-src": ["'self'"],
-              "script-src": ["'self'", 'https://telegram.org', "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net", 'https://*.telegram.org', 'https://api.iconify.design'],
-              "script-src-elem": ["'self'", 'https://telegram.org', 'https://*.telegram.org', 'https://api.iconify.design'],
-              "connect-src": ["'self'", 'https:', 'wss:', 'https://api.iconify.design', 'https://cpay-api-4fyr.onrender.com', 'https://api.telegram.org'],
-              "img-src": ["'self'", 'data:', 'https:', 'https://api.iconify.design', 'https://www.gravatar.com', 'https://*.netlify.app'],
-              "style-src": ["'self'", 'https:', "'unsafe-inline'"],
-              "font-src": ["'self'", 'https:', 'data:'],
-              "frame-ancestors": ["'self'", 'https://web.telegram.org', 'https://*.telegram.org', 'https://*.t.me', 'https://cpay-mini-app.netlify.app'],
-              "xFrameOptions": "ALLOW-FROM https://web.telegram.org",
+              "script-src": [
+                "'self'",
+                "'unsafe-inline'",
+                "'unsafe-eval'",
+                "https://telegram.org",
+                "https://*.telegram.org",
+                "https://cdn.jsdelivr.net",
+                "https://api.iconify.design"
+              ],
+              "connect-src": [
+                "'self'",
+                "https:",
+                "wss:",
+                "https://api.iconify.design",
+                "https://cpay-api-4fyr.onrender.com",
+                "https://api.telegram.org"
+              ],
+              "img-src": [
+                "'self'",
+                "data:",
+                "https:",
+                "https://api.iconify.design",
+                "https://www.gravatar.com",
+                "https://*.netlify.app"
+              ],
+              "style-src": ["'self'", "'unsafe-inline'", "https:"],
+              "font-src": ["'self'", "https:", "data:"],
               "frame-ancestors": [
                 "'self'",
                 "https://web.telegram.org",
