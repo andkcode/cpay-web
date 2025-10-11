@@ -19,10 +19,11 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
+      // FIXED: Remove /api/v1 from here since it should be added in the actual API calls
       apiBase:
         process.env.NODE_ENV === 'development' 
-          ? '/api/v1' // Use proxy in development
-          : process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1',
+          ? 'http://localhost:3000' // Use proxy in development
+          : process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com',
       tokenImagesBase: '/api/images/tokens/',
       botSecret: process.env.BOT_SECRET || 'some_test_token',
     },
@@ -31,10 +32,16 @@ export default defineNuxtConfig({
   vite: {
     server: {
       proxy: {
-        '/api/images/tokens/':
-          'https://cpay-api-4fyr.onrender.com/images/tokens/',
-        '/avatars/': 'https://cpay-api-4fyr.onrender.com/avatars/',
-        // Add proxy for all API calls
+        '/api/images/tokens/': {
+          target: 'https://cpay-api-4fyr.onrender.com/images/tokens/',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/images\/tokens/, ''),
+        },
+        '/avatars/': {
+          target: 'https://cpay-api-4fyr.onrender.com',
+          changeOrigin: true,
+        },
+        // Proxy for all API calls in development
         '/api/v1': {
           target: 'https://cpay-api-4fyr.onrender.com',
           changeOrigin: true,
@@ -64,7 +71,6 @@ export default defineNuxtConfig({
   },
 
   modules: [
-    // Removed @nuxtjs/kinde - conflicts with custom Telegram auth
     '@nuxt/image',
     '@nuxt/ui',
     '@nuxt/icon',
