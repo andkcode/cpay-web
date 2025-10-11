@@ -1,8 +1,6 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
-    <section
-      class="flex flex-col items-center justify-center text-center w-full"
-    >
+    <section class="flex flex-col items-center justify-center text-center w-full">
       <h2
         class="text-base font-semibold uppercase self-start text-[#9b9b9b] mb-4"
       >
@@ -33,18 +31,20 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { useDepositHistoryApi } from '~/composables/useHistoryApi'
-import { useInvoiceApi } from '@/composables/useInvoiceApi'
-import { useCheckApi } from '@/composables/useCheckApi'
 import { useRouter, useRoute } from 'vue-router'
-import { useTransact и ionGroups } from '~/composables/useTransactionsApi'
-import { useTokenApi } from '@/composables/useTokenApi'
 import Spinner from '@/components/Spinner.vue'
 import TransactionHistory from '@/components/TransactionHistory.vue'
 
+// ✅ Новые composables на основе Pinia store
+import { useDepositHistoryApi } from '~/composables/useHistoryApi'
+import { useInvoiceApi } from '~/composables/useInvoiceApi'
+import { useCheckApi } from '~/composables/useCheckApi'
+import { useTransactionApi } from '~/composables/useTransactionApi'
+import { useTokenApi } from '~/composables/useTokenApi'
+
 interface TransactionGroup {
   id: number | string
-  publicId?: string // Add this line
+  publicId?: string
   amount: number
   token: string
   tokenPrice?: number
@@ -61,21 +61,21 @@ interface TransactionGroup {
 const history = ref<TransactionGroup[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
-const telegramUser = ref<any>(
-  JSON.parse(localStorage.getItem('telegramUser') || 'null')
-)
 
 const { getUserDeposits, getUserWithdrawals } = useDepositHistoryApi()
-const { getUserInvoices } = useInvoiceApi()
-const { getUserChecks } = useCheckApi()
-const { groupByDate } = useTransactionGroups()
+const { getUser: getUserInvoices } = useInvoiceApi()
+const { getUser: getUserChecks } = useCheckApi()
+const { groupByDate } = useTransactionApi()
 const { getAllTokens } = useTokenApi()
 
 const route = useRoute()
 const router = useRouter()
-const userId = Number(telegramUser.value?.id)
 
-const transactionGroups = computed(() => groupByDate(history.value))
+// ✅ Telegram WebApp user
+const telegramUser = ref<any>(
+  JSON.parse(localStorage.getItem('telegramUser') || 'null')
+)
+const userId = Number(telegramUser.value?.id || 0)
 
 declare global {
   interface Window {
@@ -90,12 +90,12 @@ onMounted(() => {
     WebApp.expand()
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(() => {
-      const token = route.query.token || ''
-      router.push(`/`)
+      router.push('/')
     })
   }
 })
 
+/** ======== Helpers ======== **/
 function formatAmount(value: number) {
   return Number(value.toFixed(2))
 }
@@ -159,13 +159,13 @@ function formatDateTransaction(dateString: string) {
 }
 
 function getTransactionLink(tx: TransactionGroup) {
-  // Use publicId for checks and invoices, regular id for others
   const transactionId = ['check', 'invoice'].includes(tx.type)
     ? tx.publicId
     : tx.id
   return `/history/${transactionId}?type=${tx.type}`
 }
 
+/** ======== Fetch History (через Pinia stores) ======== **/
 async function fetchHistory() {
   loading.value = true
   error.value = null
@@ -179,12 +179,6 @@ async function fetchHistory() {
         getAllTokens(),
       ])
 
-    if (depositsResp.status !== 'success') throw new Error(depositsResp.message)
-    if (withdrawalsResp.status !== 'success')
-      throw new Error(withdrawalsResp.message)
-    if (invoicesResp.status !== 'success') throw new Error(invoicesResp.message)
-    if (checksResp.status !== 'success') throw new Error(checksResp.message)
-
     const getPrice = (token: string) =>
       tokens.find((t) => t.symbol === token)?.price || 0
 
@@ -193,7 +187,7 @@ async function fetchHistory() {
       type: TransactionGroup['type']
     ): TransactionGroup => ({
       id: tx.id || 0,
-      publicId: tx.publicId, // Add this line
+      publicId: tx.publicId,
       amount: tx.amount || 0,
       token: tx.token || tx.tokenSymbol,
       tokenPrice: getPrice(tx.token || tx.tokenSymbol),
@@ -205,7 +199,7 @@ async function fetchHistory() {
         tx.activatedByUsername ||
         '',
       type,
-      typeIcon: '',
+      typeIcon: getTransactionIcon(type),
       creatorTelegramId: tx.creatorTelegramId,
       activatedByTelegramId: tx.activatedByTelegramId,
     })
@@ -213,8 +207,8 @@ async function fetchHistory() {
     history.value = [
       ...depositsResp.data.map((d) => mapTransaction(d, 'deposit')),
       ...withdrawalsResp.data.map((w) => mapTransaction(w, 'withdrawal')),
-      ...invoicesResp.data.map((inv) => mapTransaction(inv, 'invoice')),
-      ...checksResp.data.map((ch) => mapTransaction(ch, 'check')),
+      ...invoicesResp.map((inv) => mapTransaction(inv, 'invoice')),
+      ...checksResp.map((ch) => mapTransaction(ch, 'check')),
     ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
   } catch (err: any) {
     console.error(err)

@@ -294,6 +294,7 @@ import { useDepositHistoryApi } from '~/composables/useHistoryApi'
 import { useInvoiceApi } from '@/composables/useInvoiceApi'
 import { useCheckApi } from '@/composables/useCheckApi'
 import { useTokenApi } from '@/composables/useTokenApi'
+import { useI18n } from 'vue-i18n'
 
 interface TransactionUI {
   id: number | string
@@ -366,26 +367,6 @@ const chainExplorers: Record<string, string> = {
   OPSEPOLIA: 'https://sepolia-optimism.etherscan.io/tx/',
 }
 
-const explorerUrl = computed(() => {
-  if (!transaction.value) return '#'
-  const key = transaction.value.chain.toUpperCase().trim().replace(/\s+/g, '')
-  const base = chainExplorers[key]
-
-  if (base && transaction.value.txHash) {
-    return `${base}${transaction.value.txHash}`
-  }
-
-  return `https://www.google.com/search?q=${encodeURIComponent(
-    `${transaction.value.chain} explorer ${transaction.value.txHash}`
-  )}`
-})
-
-declare global {
-  interface Window {
-    Telegram: any
-  }
-}
-
 const route = useRoute()
 const router = useRouter()
 const transaction = ref<TransactionUI | null>(null)
@@ -400,14 +381,22 @@ const telegramUser = ref<any>(
   JSON.parse(localStorage.getItem('telegramUser') || 'null')
 ) // Replace 'any' with your Telegram user type
 
+// --- new composables (Pinia-backed) ---
 const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
-const { getInvoiceById } = useInvoiceApi()
-const { getCheckById } = useCheckApi()
+
+// useInvoiceApi and useCheckApi now expose getById — чтобы не менять остальной код,
+// мы делаем маппинг на старые имена:
+const { getById: getInvoiceById } = useInvoiceApi()
+const { getById: getCheckById } = useCheckApi()
+
 const { getAllTokens, getTokenById, getChainsForToken } = useTokenApi()
-const tokenData = ref<Token | null>(null)
-const tokens = ref<Token[]>([])
+
+const tokenData = ref<any | null>(null)
+const tokens = ref<any[]>([])
 const chainData = ref<any>(null)
 const chains = ref<any[]>([])
+
+const { locale, t } = useI18n()
 
 const formatBalance = (value: number, maxDecimals = 8): string => {
   if (!value) return '0'
@@ -483,7 +472,6 @@ function getTransactionSign(tx: any) {
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
   const now = new Date()
-  const { locale, t } = useI18n()
 
   const formatTime = (date: Date) =>
     date.toLocaleTimeString(locale.value, {
@@ -529,12 +517,6 @@ function formatDate(dateStr: string) {
 }
 
 const isCreator = computed(() => {
-  console.log('Transaction:', transaction.value)
-  console.log('Telegram User:', telegramUser.value)
-  console.log('Creator ID:', transaction.value?.creatorTelegramId)
-  console.log('Activator ID:', transaction.value?.activatedByTelegramId)
-  console.log('Activator Username:', transaction.value?.activatedByUsername)
-
   if (!transaction.value || !telegramUser.value) return false
 
   return (
@@ -546,14 +528,28 @@ const isCreator = computed(() => {
 const getTransactionTypeText = computed(() => {
   if (!transaction.value) return ''
 
-  const typeMap = {
-    deposit: $t('depositedFunds'),
-    withdrawal: $t('madeAWithdrawal'),
-    invoice: isCreator.value ? $t('requestedAnInvoice') : $t('paidAnInvoice'),
-    check: isCreator.value ? $t('createdACheck') : $t('activatedACheck'),
+  const typeMap: Record<string, string> = {
+    deposit: t('depositedFunds') as string,
+    withdrawal: t('madeAWithdrawal') as string,
+    invoice: isCreator.value ? (t('requestedAnInvoice') as string) : (t('paidAnInvoice') as string),
+    check: isCreator.value ? (t('createdACheck') as string) : (t('activatedACheck') as string),
   }
 
   return typeMap[transaction.value.type] || 'Unknown'
+})
+
+const explorerUrl = computed(() => {
+  if (!transaction.value) return '#'
+  const key = transaction.value.chain.toUpperCase().trim().replace(/\s+/g, '')
+  const base = chainExplorers[key]
+
+  if (base && transaction.value.txHash) {
+    return `${base}${transaction.value.txHash}`
+  }
+
+  return `https://www.google.com/search?q=${encodeURIComponent(
+    `${transaction.value.chain} explorer ${transaction.value.txHash}`
+  )}`
 })
 
 async function fetchTransaction() {
@@ -567,8 +563,6 @@ async function fetchTransaction() {
     if (!idParam || !type) {
       throw new Error('Transaction ID or type not found')
     }
-
-    console.log('Fetching transaction:', { idParam, type })
 
     switch (type) {
       case 'deposit': {
@@ -667,8 +661,6 @@ const fetchTokenData = async () => {
   if (!transaction.value?.token) return
 
   try {
-    console.log('Fetching token data for:', transaction.value.token)
-
     // Fetch all tokens if not already fetched
     if (tokens.value.length === 0) {
       tokens.value = await getAllTokens()
@@ -676,7 +668,7 @@ const fetchTokenData = async () => {
 
     // Find matching token by symbol
     const matchingToken = tokens.value.find(
-      (t) => t.symbol.toLowerCase() === transaction.value?.token.toLowerCase()
+      (t) => t.symbol?.toLowerCase() === transaction.value?.token.toLowerCase()
     )
 
     if (matchingToken) {
@@ -695,8 +687,6 @@ const fetchChainData = async () => {
   if (!transaction.value?.chain) return
 
   try {
-    console.log('Fetching chain data for:', transaction.value.chain)
-
     // Fetch all chains if not already fetched
     if (chains.value.length === 0) {
       chains.value = await getChainsForToken(transaction.value.token)
