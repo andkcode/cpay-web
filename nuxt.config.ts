@@ -78,7 +78,7 @@ export default defineNuxtConfig({
       cookieKey: 'i18n_redirected',
       redirectOn: 'root',
     },
-    langDir: 'locales/',
+    langDir: '../locales/',
     locales: [
       { code: 'en', iso: 'en', name: 'English', file: 'en.json' },
       { code: 'es', iso: 'es', name: 'Español', file: 'es.json' },
