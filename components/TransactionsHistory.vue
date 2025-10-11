@@ -1,16 +1,27 @@
 <template>
   <section class="w-full">
+    <!-- Header -->
     <h3 v-if="showHeader" class="text-base font-semibold text-[#9b9b9b] mb-4">
       {{ $t('transactionHistory') }}
     </h3>
 
+    <!-- Loading / Error / Empty states -->
+    <div v-if="loading" class="text-center text-[#9b9b9b]">
+      {{ $t('loading') }}...
+    </div>
+
+    <div v-else-if="error" class="text-center text-red-500">
+      {{ error }}
+    </div>
+
     <div
-      v-if="transactionGroups.length === 0"
+      v-else-if="transactionGroups.length === 0"
       class="text-center text-[#9b9b9b]"
     >
       {{ $t('noTransactions') }}
     </div>
 
+    <!-- Transaction groups -->
     <div v-else>
       <div v-for="group in transactionGroups" :key="group.date" class="mb-6">
         <h3 class="text-base font-semibold text-[#9b9b9b] mb-2">
@@ -42,12 +53,12 @@
             class="flex flex-1 items-center justify-between py-3 border-b group-hover:border-blue-700 transition-colors duration-200 border-[#313131]"
           >
             <div class="flex flex-col">
-              <span class="font-medium text-white">{{
-                getTransactionLabel(tx.type)
-              }}</span>
-              <span class="text-sm text-[#9b9b9b]">{{
-                formatDateTransaction(tx.date)
-              }}</span>
+              <span class="font-medium text-white">
+                {{ getTransactionLabel(tx.type) }}
+              </span>
+              <span class="text-sm text-[#9b9b9b]">
+                {{ formatDateTransaction(tx.date) }}
+              </span>
             </div>
 
             <div class="flex flex-col items-end">
@@ -66,49 +77,50 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useTransactionGroups } from '../composables/useTransactionsApi'
+import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useTransactionApi } from '~/composables/useTransactionsApi'
+import { useTransactionsStore } from '~/stores/transactions'
 
-const { locale, t } = useI18n()
-const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
-
-interface TransactionUI {
-  id: number | string
-  publicId?: string
-  amount: number
-  token: string
-  tokenPrice?: number
-  date: string
-  status: string
-  address: string
-  type: 'deposit' | 'withdrawal' | 'invoice' | 'check'
-  creatorTelegramId?: number
-  activatedByTelegramId?: number
-}
+const { t, locale } = useI18n()
+const router = useRouter()
+const transactionsStore = useTransactionsStore()
+const { groupByDate } = useTransactionApi()
 
 const props = defineProps<{
-  transactions: TransactionUI[]
-  userId: number
   showHeader?: boolean
   isClickable?: boolean
+  userId?: number
 }>()
 
-const router = useRouter()
-const { groupByDate } = useTransactionGroups()
-const transactionGroups = computed(() => groupByDate(props.transactions))
+/* ======================
+   FETCH & REACTIVE DATA
+   ====================== */
+onMounted(async () => {
+  await transactionsStore.fetchAll()
+})
 
-// Reuse your existing helper functions
+const loading = computed(() => transactionsStore.loading)
+const error = computed(() => transactionsStore.error)
+
+const transactionGroups = computed(() => {
+  return groupByDate(transactionsStore.transactions)
+})
+
+/* ======================
+   HELPERS
+   ====================== */
 function formatAmount(value: number) {
   return Number(value.toFixed(2)).toString()
 }
 
 function getTransactionLabel(type: string) {
   const map: Record<string, string> = {
-    deposit: $t('deposit'),
-    withdrawal: $t('withdrawal'),
-    invoice: $t('invoice'),
-    check: $t('check'),
+    deposit: t('deposit'),
+    withdrawal: t('withdrawal'),
+    invoice: t('invoice'),
+    check: t('check'),
   }
   return map[type] || type
 }
@@ -123,7 +135,7 @@ function getTransactionIcon(type: string) {
   return map[type] || ''
 }
 
-function getTransactionSign(tx: TransactionUI) {
+function getTransactionSign(tx: any) {
   switch (tx.type) {
     case 'deposit':
       return '+'
@@ -138,7 +150,7 @@ function getTransactionSign(tx: TransactionUI) {
   }
 }
 
-function getTransactionColor(tx: TransactionUI) {
+function getTransactionColor(tx: any) {
   if (tx.type === 'deposit') return 'text-green-500'
   if (tx.type === 'withdrawal') return 'text-white'
   if (tx.type === 'check')
@@ -156,19 +168,20 @@ function formatDateTransaction(dateString: string) {
   const date = new Date(dateString)
   const now = new Date()
 
-  // Check if today
   if (date.toDateString() === now.toDateString()) {
-    return `${$t('todayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    return `${t('todayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(
+      date.getMinutes()
+    ).padStart(2, '0')}`
   }
 
-  // Check if yesterday
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) {
-    return `${$t('yesterdayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    return `${t('yesterdayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(
+      date.getMinutes()
+    ).padStart(2, '0')}`
   }
 
-  // For older dates
   const day = date.getDate()
   const month = date.toLocaleString(locale.value, { month: 'short' })
   const hours = String(date.getHours()).padStart(2, '0')
@@ -176,12 +189,15 @@ function formatDateTransaction(dateString: string) {
   return `${day} ${month} at ${hours}:${minutes}`
 }
 
-function handleClick(tx: TransactionUI) {
+function handleClick(tx: any) {
   if (!props.isClickable) return
-
   const transactionId = ['check', 'invoice'].includes(tx.type)
     ? tx.publicId
     : tx.id
   router.push(`/history/${transactionId}?type=${tx.type}`)
 }
 </script>
+
+<style scoped>
+/* Optional minor styling improvements */
+</style>
