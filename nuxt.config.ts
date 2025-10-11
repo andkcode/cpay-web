@@ -97,6 +97,14 @@ export default defineNuxtConfig({
       },
     ],
   },
+  icon: {
+  customCollections: [
+    {
+      prefix: 'fa',
+      dir: './node_modules/@iconify-json/fa/icons',
+    },
+  ],
+},
   css: ['~/assets/css/main.css'],
   postcss: {
     plugins: {
