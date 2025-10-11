@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { useTransactionGroups } from '~/composables/useTransactionыApi'
+import { useTransactionGroups } from '~/composables/useTransactionsApi'
 
 describe('useTransactionGroups', () => {
   let composable: ReturnType<typeof useTransactionGroups>

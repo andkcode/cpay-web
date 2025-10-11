@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import TransactionHistory from '../components/TransactionHistory.vue'
 import * as RouterModule from 'vue-router'
-import * as TransactionGroupsModule from '../composables/useTransactionыApi'
+import * as TransactionGroupsModule from '../composables/useTransactionsApi'
 
 vi.mock('vue-router', () => ({
   useRouter: vi.fn(),
