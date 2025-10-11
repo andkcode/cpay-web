@@ -18,26 +18,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { useAuthApi } from '~/composables/useAuthApi'
+import { computed } from 'vue'
+import { useAuthStore } from '~/stores/auth'
 import defaultAvatar from '../public/avatar/default-avatar.png'
 
-const { telegramUser, detectTelegramUser, issueSecureJwt, isAuthenticated } = useAuthApi()
+// Access store directly - no double ref issues
+const authStore = useAuthStore()
 
-// ✅ computed for fallback avatar/name
-const avatar = computed(() => telegramUser.value?.photo_url || defaultAvatar)
-const displayName = computed(() => telegramUser.value?.first_name || telegramUser.value?.username || 'User')
+// Safe computed properties with null checks
+const avatar = computed(() => {
+  return authStore.telegramUser?.photo_url || defaultAvatar
+})
 
-// ✅ onMounted — detect once if not already loaded
-onMounted(async () => {
-  if (!telegramUser.value) {
-    await detectTelegramUser()
-  }
-
-  if (!isAuthenticated.value) {
-    await issueSecureJwt().catch(err => console.warn('JWT issue failed:', err))
-  }
-
-  console.log('Loaded user:', telegramUser.value)
+const displayName = computed(() => {
+  if (!authStore.telegramUser) return 'User'
+  return authStore.telegramUser.first_name || 
+         authStore.telegramUser.username || 
+         'User'
 })
 </script>

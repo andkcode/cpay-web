@@ -49,8 +49,6 @@ export const useAuthStore = defineStore('auth', () => {
   // --- state ---
   const telegramUser: Ref<TelegramUser | null> = ref(null)
   const isAuthenticated: Ref<boolean> = ref(false)
-  const isInitializing: Ref<boolean> = ref(false)
-  const initError: Ref<string | null> = ref(null)
 
   // --- getters ---
   const displayName = computed(() => {
@@ -64,16 +62,10 @@ export const useAuthStore = defineStore('auth', () => {
    * Проверка токена на сервере (HttpOnly cookie используется)
    */
   const checkToken = async (): Promise<boolean> => {
-    // Only run on client
-    if (typeof window === 'undefined') return false
-    
     try {
       const response = await $fetch<BaseResponse<TokenStatusResponse>>(
         `${config.public.apiBase}/auth/check-token`,
-        { 
-          method: 'POST',
-          credentials: 'include', // Important for cookies
-        }
+        { method: 'POST' }
       )
       isAuthenticated.value = !response.data?.expired
       return isAuthenticated.value
@@ -118,61 +110,32 @@ export const useAuthStore = defineStore('auth', () => {
 
     const response = await $fetch<BaseResponse<IssueResponse>>(
       `${config.public.apiBase}/auth/secure-jwt`,
-      { 
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' }, 
-        body,
-        credentials: 'include', // Important for cookies
-      }
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }
     )
 
-    if (!response.data) {
-      throw new Error('No data received from auth endpoint')
-    }
-
-    return response.data
+    return response.data as IssueResponse
   }
 
   /**
    * Инициализация Telegram WebApp и определение пользователя
    */
   const detectTelegramUser = async (): Promise<TelegramUser | null> => {
-    // SSR guard
-    if (typeof window === 'undefined') {
-      console.log('[Auth] SSR detected, skipping Telegram user detection')
-      return null
-    }
-
-    // Return cached user if available
-    if (telegramUser.value) {
-      return telegramUser.value
-    }
-
+    if (typeof window === 'undefined') return null
     try {
       const { useWebApp } = await import('vue-tg')
       const webApp = useWebApp()
-      
-      if (!webApp?.initDataUnsafe?.user) {
-        console.warn('[Auth] No Telegram user data available')
-        return null
-      }
-
-      const user = webApp.initDataUnsafe.user
-      
+      const user = webApp?.initDataUnsafe?.user
+      if (!user) return null
       telegramUser.value = {
         id: user.id,
         first_name: user.first_name,
         last_name: user.last_name,
         username: user.username,
         language_code: user.language_code,
-        is_premium: user.is_premium,
       }
-      
-      console.log('[Auth] Telegram user detected:', telegramUser.value)
       return telegramUser.value
     } catch (err) {
-      console.error('[Auth] Telegram WebApp init failed:', err)
-      initError.value = err instanceof Error ? err.message : 'Unknown error'
+      console.error('Telegram WebApp init failed:', err)
       return null
     }
   }
@@ -180,90 +143,30 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * Основная функция аутентификации через Telegram
    */
-  const issueSecureJwt = async (): Promise<IssueResponse | null> => {
-    // SSR guard
-    if (typeof window === 'undefined') {
-      console.log('[Auth] SSR detected, skipping JWT issue')
-      return null
-    }
-
-    // Prevent multiple simultaneous initializations
-    if (isInitializing.value) {
-      console.log('[Auth] Already initializing, skipping')
-      return null
-    }
-
-    // Already authenticated
-    if (isAuthenticated.value) {
-      console.log('[Auth] Already authenticated')
-      return null
-    }
-
-    try {
-      isInitializing.value = true
-      initError.value = null
-
-      const user = telegramUser.value ?? (await detectTelegramUser())
-      
-      if (!user) {
-        throw new Error('No Telegram user detected')
-      }
-
-      console.log('[Auth] Requesting JWT for user:', user.id)
-      const tokenData = await requestJwt(user.id)
-      
-      // Токен хранится только в HttpOnly cookie
-      isAuthenticated.value = true
-      console.log('[Auth] JWT issued successfully')
-      
-      return tokenData
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Authentication failed'
-      console.error('[Auth] JWT issue failed:', errorMessage)
-      initError.value = errorMessage
-      isAuthenticated.value = false
-      return null
-    } finally {
-      isInitializing.value = false
-    }
+  const issueSecureJwt = async (): Promise<IssueResponse> => {
+    const user = telegramUser.value ?? (await detectTelegramUser())
+    if (!user) throw new Error('No Telegram user detected')
+    const tokenData = await requestJwt(user.id)
+    // Токен хранится только в HttpOnly cookie, на клиенте мы выставляем флаг
+    isAuthenticated.value = true
+    return tokenData
   }
 
   /**
    * Вспомогательный метод для запросов к API с JWT (HttpOnly cookie)
    */
-  const fetchWithAuth = async <T>(endpoint: string, options: any = {}) => {
-    if (!isAuthenticated.value) {
-      throw new Error('User is not authenticated')
-    }
-    
-    return await $fetch<BaseResponse<T>>(
-      `${config.public.apiBase}${endpoint}`,
-      {
-        ...options,
-        credentials: 'include', // Important for cookies
-      }
-    )
-  }
-
-  /**
-   * Logout - clear state
-   */
-  const logout = () => {
-    telegramUser.value = null
-    isAuthenticated.value = false
-    initError.value = null
+  const fetchWithAuth = async <T>(endpoint: string) => {
+    if (!isAuthenticated.value) throw new Error('User is not authenticated')
+    return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`)
   }
 
   return {
     telegramUser,
     isAuthenticated,
-    isInitializing,
-    initError,
     displayName,
     checkToken,
     detectTelegramUser,
     issueSecureJwt,
     fetchWithAuth,
-    logout,
   }
 })

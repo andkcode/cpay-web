@@ -9,11 +9,6 @@ export default defineNuxtConfig({
       crawlLinks: true,
       routes: ['/'],
     },
-    hooks: {
-      'prerender:routes'() {
-        console.log('[Nitro] Custom prerender hook loaded')
-      },
-    },
   },
 
   routeRules: {
@@ -50,11 +45,17 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'referrer', content: 'strict-origin-when-cross-origin' },
       ],
+      script: [
+        {
+          src: 'https://telegram.org/js/telegram-web-app.js',
+          defer: true,
+        }
+      ]
     },
   },
 
   modules: [
-    '@nuxtjs/kinde',
+    // Removed @nuxtjs/kinde - conflicts with custom Telegram auth
     '@nuxt/image',
     '@nuxt/ui',
     '@nuxt/icon',
@@ -108,25 +109,20 @@ export default defineNuxtConfig({
     },
   },
 
-  // ✅ Telegram Mini App compatible security config
   security: {
     headers: {
       contentSecurityPolicy: {
         'default-src': ["'self'"],
-        
-        // Allow scripts from self, inline, eval, and Telegram
         'script-src': [
           "'self'",
           "'unsafe-inline'",
-          "'unsafe-eval'", // Required for Vite HMR and dynamic imports
+          "'unsafe-eval'",
           'https://telegram.org',
           'https://*.telegram.org',
           'https://cdn.jsdelivr.net',
           'https://api.iconify.design',
-          'blob:', // For worker scripts
+          'blob:',
         ],
-        
-        // Separate policy for script elements
         'script-src-elem': [
           "'self'",
           "'unsafe-inline'",
@@ -135,8 +131,6 @@ export default defineNuxtConfig({
           'https://cdn.jsdelivr.net',
           'https://api.iconify.design',
         ],
-        
-        // Allow connections to APIs and WebSockets
         'connect-src': [
           "'self'",
           'https:',
@@ -148,24 +142,14 @@ export default defineNuxtConfig({
           'blob:',
           'data:',
         ],
-        
-        // Allow images from anywhere (common for Telegram)
         'img-src': [
           "'self'",
           'data:',
           'blob:',
           'https:',
-          'https://api.iconify.design',
-          'https://www.gravatar.com',
-          'https://*.netlify.app',
-          'https://t.me',
-          'https://*.telegram.org',
         ],
-        
         'style-src': ["'self'", "'unsafe-inline'", 'https:'],
         'font-src': ["'self'", 'https:', 'data:'],
-        
-        // Critical for Telegram Mini Apps
         'frame-ancestors': [
           "'self'",
           'https://web.telegram.org',
@@ -173,20 +157,14 @@ export default defineNuxtConfig({
           'https://*.t.me',
           'https://t.me',
         ],
-        
-        // Allow web workers
         'worker-src': ["'self'", 'blob:'],
       },
-
-      // Relaxed COOP/COEP for Telegram compatibility
-      crossOriginEmbedderPolicy: false, // Disable for Telegram
-      crossOriginOpenerPolicy: false, // Disable for Telegram
+      crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: false,
       crossOriginResourcePolicy: 'cross-origin',
-
       referrerPolicy: 'strict-origin-when-cross-origin',
       xContentTypeOptions: 'nosniff',
       xXSSProtection: '1; mode=block',
-
       permissionsPolicy: {
         fullscreen: ['*'],
         microphone: ['*'],
@@ -194,16 +172,12 @@ export default defineNuxtConfig({
         'display-capture': ['*'],
       },
     },
-    
-    // CORS configuration
     cors: {
       origin: '*',
       methods: ['GET', 'POST', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
       credentials: true,
     },
-    
-    // Disable some strict checks for Telegram
     strict: false,
   },
 
@@ -228,7 +202,6 @@ export default defineNuxtConfig({
     ],
   },
 
-  // Experimental features for better Telegram compatibility
   experimental: {
     payloadExtraction: false,
   },
