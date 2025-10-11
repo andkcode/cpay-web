@@ -78,7 +78,7 @@ export default defineNuxtConfig({
       cookieKey: 'i18n_redirected',
       redirectOn: 'root',
     },
-    baseUrl: 'https://cpay-mini-app.netlify.app',
+    langDir: 'locales/',
     locales: [
       { code: 'en', iso: 'en', name: 'English', file: 'en.json' },
       { code: 'es', iso: 'es', name: 'Español', file: 'es.json' },
@@ -88,7 +88,7 @@ export default defineNuxtConfig({
       { code: 'ar', iso: 'ar', name: 'العربية', file: 'ar.json' },
     ],
   },
-  
+
   icon: {
     customCollections: [
       {
