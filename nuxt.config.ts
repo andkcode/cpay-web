@@ -1,7 +1,24 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
-
+  nitro: {
+    preset: 'netlify-static',
+    prerender: {
+      failOnError: false,
+      crawlLinks: true,
+      routes: ['/'], // только нужные страницы
+    },
+    hooks: {
+      'prerender:routes'() {
+        console.log('[Nitro] Custom prerender hook loaded')
+      }
+    }
+  },
+  routeRules: {
+    '/**': { prerender: true },
+    '/200.html': { prerender: false },
+    '/404.html': { prerender: false },
+  },
   runtimeConfig: {
     public: {
       apiBase:
