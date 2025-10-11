@@ -20,7 +20,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       apiBase:
-        process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1',
+        process.env.NODE_ENV === 'development' 
+          ? '/api/v1' // Use proxy in development
+          : process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1',
       tokenImagesBase: '/api/images/tokens/',
       botSecret: process.env.BOT_SECRET || 'some_test_token',
     },
@@ -32,6 +34,13 @@ export default defineNuxtConfig({
         '/api/images/tokens/':
           'https://cpay-api-4fyr.onrender.com/images/tokens/',
         '/avatars/': 'https://cpay-api-4fyr.onrender.com/avatars/',
+        // Add proxy for all API calls
+        '/api/v1': {
+          target: 'https://cpay-api-4fyr.onrender.com',
+          changeOrigin: true,
+          secure: true,
+          cookieDomainRewrite: 'localhost',
+        },
       },
     },
   },
