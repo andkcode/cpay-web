@@ -46,7 +46,7 @@ export const useWalletStore = defineStore('wallet', () => {
       await issueSecureJwt()
 
       // Запрос к API (через auth composable)
-      const response = await fetchWithJwt<BalanceResponse>(`${config.public.apiBase}/api/v1/balance`)
+      const response = await fetchWithJwt<BalanceResponse>(`/api/v1/balance`)
 
       if (response?.success && response.data) {
         balances.value = response.data
