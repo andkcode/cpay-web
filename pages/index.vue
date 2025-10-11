@@ -86,12 +86,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import Spinner from '@/components/Spinner.vue'
+import { useRoute } from 'vue-router'
 import { useBalanceApi } from '@/composables/useBalanceApi'
 import { useTokenApi } from '@/composables/useTokenApi'
-import Spinner from '@/components/Spinner.vue'
-import { watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
 
 declare global {
   interface Window {
@@ -99,18 +98,26 @@ declare global {
   }
 }
 
-// Add loading state
-const loading = ref(true)
 const showBalance = ref(true)
 const hidedBalance = '•••'
-
-const { getBalances } = useBalanceApi()
-const { getAllTokens } = useTokenApi()
-
-const balances = ref(null)
-const tokens = ref(null)
 const route = useRoute()
 
+// Подключаем новые composables (через Pinia)
+const {
+  getBalances,
+  balances,
+  isLoading,
+  getError,
+  getTotalBalance,
+} = useBalanceApi()
+
+const { getAllTokens, tokens } = useTokenApi()
+
+// Привязываем состояния к стору
+const loading = computed(() => isLoading())
+const error = computed(() => getError())
+
+// Telegram back button handler
 const updateBackButton = () => {
   const WebApp = window.Telegram?.WebApp
   if (!WebApp) return
@@ -139,35 +146,29 @@ onMounted(async () => {
   WebApp.ready()
   WebApp.expand()
   updateBackButton()
-  loading.value = true
+
   try {
-    const balanceRes = await getBalances()
-    balances.value = balanceRes.data
-    tokens.value = await getAllTokens()
-  } catch (error) {
-    console.error('Failed to fetch data:', error)
-  } finally {
-    loading.value = false
+    await getBalances()
+    await getAllTokens()
+  } catch (err) {
+    console.error('Failed to fetch data:', err)
   }
 })
 
+// Форматирование и расчет баланса
 function formatBalance(value: number) {
   return Number(value.toFixed(2)).toString()
 }
 
-// Compute total balance (available + locked)
 const totalBalanceUsd = computed(() => {
-  if (!balances.value) return 0
-
-  // Deduplicate tokens by symbol
+  if (!balances.value || !tokens.value) return 0
   const uniqueTokens = Array.from(
     new Map(tokens.value.map((t) => [t.symbol, t])).values()
   )
-
   return uniqueTokens.reduce((acc, token) => {
-    const availableBalance = Number(balances.value.available[token.symbol] || 0)
+    const available = Number(balances.value.available[token.symbol] || 0)
     const price = Number(token.price || 0)
-    return acc + availableBalance * price
+    return acc + available * price
   }, 0)
 })
 
