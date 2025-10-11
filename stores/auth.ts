@@ -5,9 +5,6 @@ import { $fetch } from 'ofetch'
 import type { Ref } from 'vue'
 import { useRuntimeConfig } from '#app'
 
-/**
- * --- Типы и интерфейсы ---
- */
 export interface TelegramUser {
   id: number
   first_name?: string
@@ -39,10 +36,6 @@ interface TokenStatusResponse {
   expired: boolean
 }
 
-/**
- * --- Auth store ---
- * Безопасный, SSR-совместимый, TypeScript, Composition API
- */
 export const useAuthStore = defineStore('auth', () => {
   const config = useRuntimeConfig()
 
@@ -58,14 +51,14 @@ export const useAuthStore = defineStore('auth', () => {
 
   // --- actions ---
 
-  /**
-   * Проверка токена на сервере (HttpOnly cookie используется)
-   */
   const checkToken = async (): Promise<boolean> => {
     try {
       const response = await $fetch<BaseResponse<TokenStatusResponse>>(
         `${config.public.apiBase}/api/v1/auth/check-token`,
-        { method: 'POST' }
+        { 
+          method: 'POST',
+          credentials: 'include', // ✅ обязательно для cookie
+        }
       )
       isAuthenticated.value = !response.data?.expired
       return isAuthenticated.value
@@ -76,9 +69,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /**
-   * Генерация HMAC подписи
-   */
   const base64UrlEncode = (bytes: Uint8Array) => {
     let binary = ''
     for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
@@ -98,9 +88,6 @@ export const useAuthStore = defineStore('auth', () => {
     return base64UrlEncode(new Uint8Array(sig))
   }
 
-  /**
-   * Запрос JWT на backend
-   */
   const requestJwt = async (telegramId: number): Promise<IssueResponse> => {
     const timestamp = Date.now()
     const data = `${telegramId}:${timestamp}`
@@ -110,15 +97,17 @@ export const useAuthStore = defineStore('auth', () => {
 
     const response = await $fetch<BaseResponse<IssueResponse>>(
       `${config.public.apiBase}/api/v1/auth/secure-jwt`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        credentials: 'include', // ✅ cookie будет сохранён
+      }
     )
 
     return response.data as IssueResponse
   }
 
-  /**
-   * Инициализация Telegram WebApp и определение пользователя
-   */
   const detectTelegramUser = async (): Promise<TelegramUser | null> => {
     if (typeof window === 'undefined') return null
     try {
@@ -140,24 +129,23 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /**
-   * Основная функция аутентификации через Telegram
-   */
   const issueSecureJwt = async (): Promise<IssueResponse> => {
     const user = telegramUser.value ?? (await detectTelegramUser())
     if (!user) throw new Error('No Telegram user detected')
     const tokenData = await requestJwt(user.id)
-    // Токен хранится только в HttpOnly cookie, на клиенте мы выставляем флаг
     isAuthenticated.value = true
     return tokenData
   }
 
   /**
-   * Вспомогательный метод для запросов к API с JWT (HttpOnly cookie)
+   * 🔹 Универсальный fetch с JWT/HttpOnly cookie
    */
-  const fetchWithAuth = async <T>(endpoint: string) => {
+  const fetchWithAuth = async <T>(endpoint: string, options?: RequestInit) => {
     if (!isAuthenticated.value) throw new Error('User is not authenticated')
-    return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`)
+    return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, {
+      credentials: 'include', // ✅ обязательно
+      ...options,
+    })
   }
 
   return {
