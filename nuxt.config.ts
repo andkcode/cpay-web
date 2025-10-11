@@ -114,6 +114,7 @@ export default defineNuxtConfig({
           'https:',
           'https://api.iconify.design',
           'wss:',
+          'data:',
           'ws:',
         ],
         'script-src': [
@@ -152,14 +153,7 @@ export default defineNuxtConfig({
           'https://*.t.me',
           'https://cpay-mini-app.netlify.app',
         ],
-        'connect-src': [
-          "'self'",
-          'https://cpay-mini-app.netlify.app',
-          'data:',
-          'https:',
-        ],
       },
-      removeStaticNonce: false
     },
   },
   image: {
