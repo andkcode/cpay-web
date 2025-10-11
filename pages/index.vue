@@ -114,8 +114,8 @@ const {
 const { getAllTokens, tokens } = useTokenApi()
 
 // Привязываем состояния к стору
-const loading = computed(() => isLoading())
-const error = computed(() => getError())
+const loading = computed(() => isLoading.value)
+const error = computed(() => getError.value)
 
 // Telegram back button handler
 const updateBackButton = () => {
