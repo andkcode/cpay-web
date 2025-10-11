@@ -1,7 +1,7 @@
 // composables/useBalanceApi.ts
 import { computed, ref } from 'vue'
-import { useWalletStore } from '~/stores/wallet'
-import type { BalanceResponse } from '~/stores/wallet'
+import { useWalletStore } from '~/stores/balance'
+import type { BalanceResponse } from '~/stores/balance'
 
 export function useBalanceApi() {
   const walletStore = useWalletStore()
