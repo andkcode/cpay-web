@@ -1,9 +1,7 @@
 <template>
   <section class="w-full">
     <div class="flex flex-row justify-between items-center">
-      <h2
-        class="text-base font-semibold text-center uppercase justify-center items-center text-[#9b9b9b]"
-      >
+      <h2 class="text-base font-semibold text-center uppercase text-[#9b9b9b]">
         {{ $t('assets') }}
       </h2>
       <BalanceButton
@@ -29,28 +27,28 @@
         @click="handleTokenClick(asset)"
         class="flex items-center cursor-pointer group"
       >
-        <!-- Left: Icon -->
+        <!-- Icon -->
         <img
           :src="asset.icon"
           :alt="asset.symbol"
           class="w-10 h-10 mr-3 rounded-full"
         />
 
-        <!-- Right -->
+        <!-- Info -->
         <div
-          class="flex flex-1 items-center justify-between border-b border-[#282828] group-hover:border-blue-700 duration-200 transition-colors py-3"
+          class="flex flex-1 items-center justify-between border-b border-[#282828] group-hover:border-blue-700 transition-colors py-3"
         >
           <div>
             <p class="font-semibold text-base">{{ asset.name }}</p>
             <div class="flex flex-row items-center gap-1">
-              <span class="text-sm text-[#9b9b9b]"
-                >${{ formatPrice(asset.price) }}</span
-              >
+              <span class="text-sm text-[#9b9b9b]">
+                ${{ formatPrice(asset.price) }}
+              </span>
               <span
                 :class="{
-                  'text-green-500': Number(asset.changePrice.toFixed(2)) > 0.0,
-                  'text-red-500': Number(asset.changePrice.toFixed(2)) < 0.0,
-                  'text-gray-400': Number(asset.changePrice.toFixed(2)) === 0,
+                  'text-green-500': asset.changePrice > 0,
+                  'text-red-500': asset.changePrice < 0,
+                  'text-gray-400': asset.changePrice === 0,
                 }"
                 class="text-sm"
               >
@@ -79,107 +77,81 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineProps, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
-import { useBalanceApi } from '../composables/useBalanceApi'
-import { useTokenApi } from '../composables/useTokenApi'
+import { useBalanceApi } from '~/composables/useBalanceApi'
+import { useTokenApi } from '~/composables/useTokenApi'
+import type { Token } from '~/stores/token'
 
-const props = defineProps<{
-  showBalance: boolean
-}>()
+const props = defineProps<{ showBalance: boolean }>()
 
-const { getAllTokens } = useTokenApi()
-const { getBalances } = useBalanceApi()
-
-const tokens = ref()
+// composables (работают через Pinia store)
+const { getAllTokens, tokens } = useTokenApi()
+const { getBalances, balances } = useBalanceApi()
 
 const showSmallBalances = ref(false)
 const hidedBalance = '•••'
-const balances = ref<{ [key: string]: number }>({})
 const loading = ref(true)
 const router = useRouter()
 
+// загрузка данных при монтировании
 onMounted(async () => {
   loading.value = true
   try {
-    tokens.value = await getAllTokens()
-    const balancesResp = await getBalances()
-    balances.value = balancesResp.data?.available || {}
+    await Promise.all([getAllTokens(), getBalances()])
   } catch (error) {
     console.error('Failed to fetch assets:', error)
   } finally {
     loading.value = false
   }
 })
+
+// utils
 function formatAmount(value: number) {
   return Number(value.toFixed(2)).toLocaleString('en-US')
 }
 
 const formatChangePrice = (price: number) => {
   const rounded = Number(price.toFixed(2))
-
-  if (rounded > 0) return '+' + rounded.toFixed(2)
-  if (rounded < 0) return rounded.toFixed(2)
-  return '0.00'
+  return rounded > 0 ? `+${rounded}` : rounded.toString()
 }
 
 function formatPrice(value: number) {
-  const str = value.toString()
-  const [integer, decimal] = str.split('.')
-
-  const formattedInteger = Number(integer).toLocaleString('en-US')
-
-  if (!decimal || Number(decimal) === 0) return formattedInteger
-  if (decimal.length === 1) return formattedInteger + '.' + decimal
-  return formattedInteger + '.' + decimal.slice(0, 2)
+  return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function formatBalance(value: number, maxDecimals = 8): string {
-  const [integer, decimal] = value.toString().split('.')
-  const formattedInteger = Number(integer).toLocaleString('en-US')
-
-  if (!decimal || Number(decimal) === 0) return formattedInteger
-  return formattedInteger + '.' + decimal.slice(0, maxDecimals)
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
+  })
 }
 
-// Apply small-balance filter
+// filtered assets
 const filteredAssets = computed(() => {
-  if (!tokens.value) return []
+  if (!tokens.value?.length) return []
 
-  // Create a Map to store unique tokens by symbol
-  const uniqueTokens = tokens.value.reduce((acc, token) => {
-    if (!acc.has(token.symbol)) {
-      acc.set(token.symbol, {
-        ...token,
-        available: balances.value[token.symbol] || 0,
-        price: token.price || 0,
-        icon: token.imageDataUrl || '',
-        changePrice: token.changePrice || 0,
-      })
-    }
-    return acc
-  }, new Map())
+  const mapped = tokens.value.map(token => ({
+    ...token,
+    available: balances.value[token.symbol]?.available ?? 0,
+    price: token.price || 0,
+    icon:
+      token.imageBase64 && token.imageType
+        ? `data:${token.imageType};base64,${token.imageBase64}`
+        : '/images/default-token.svg',
+  }))
 
-  // Convert Map back to array
-  let filtered = Array.from(uniqueTokens.values())
-
+  let result = mapped
   if (showSmallBalances.value) {
-    filtered = filtered.filter((token) => {
-      const valueInUsd = token.available * token.price
-      return valueInUsd >= 1
-    })
+    result = result.filter(t => t.available * t.price >= 1)
   }
 
-  filtered.sort((a, b) => b.available * b.price - a.available * a.price)
-
-  return filtered
+  return result.sort((a, b) => b.available * b.price - a.available * a.price)
 })
 
-const handleTokenClick = (token: Token) => {
-  router.push({
-    path: '/asset/' + token.id,
-  })
+function handleTokenClick(token: Token) {
+  router.push(`/asset/${token.id}`)
 }
 </script>
