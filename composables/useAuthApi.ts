@@ -1,18 +1,16 @@
 // composables/useAuthApi.ts
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import type { TelegramUser, IssueResponse } from '~/stores/auth'
 
 export function useAuthApi() {
   const authStore = useAuthStore()
-
   const webApp = ref<any>(null)
 
-  /**
-   * Инициализация Telegram WebApp (только на клиенте)
-   */
+  /** Инициализация Telegram WebApp (только на клиенте) */
   const initWebApp = async (): Promise<boolean> => {
     if (typeof window === 'undefined') return false
+    if (webApp.value) return true
     try {
       const { useWebApp } = await import('vue-tg')
       webApp.value = useWebApp()
@@ -27,15 +25,11 @@ export function useAuthApi() {
     }
   }
 
-  /**
-   * Определение пользователя из Telegram WebApp
-   */
+  /** Определение пользователя из Telegram WebApp или Pinia store */
   const detectTelegramUser = async (): Promise<TelegramUser | null> => {
     if (!webApp.value) await initWebApp()
     const user = webApp.value?.initDataUnsafe?.user
-    if (!user && authStore.telegramUser) {
-      return authStore.telegramUser
-    }
+    if (!user && authStore.telegramUser) return authStore.telegramUser
     if (!user) return null
 
     const telegramUser: TelegramUser = {
@@ -46,39 +40,40 @@ export function useAuthApi() {
       language_code: user.language_code,
     }
 
-    // Сохраняем в Pinia store
     authStore.telegramUser = telegramUser
     return telegramUser
   }
 
-  /**
-   * Получение JWT через backend (HttpOnly cookie)
-   */
+  /** Получение JWT через backend (HttpOnly cookie) */
   const issueSecureJwt = async (): Promise<IssueResponse> => {
     await detectTelegramUser()
     return authStore.issueSecureJwt()
   }
 
-  /**
-   * Проверка валидности токена на backend
-   */
+  /** Проверка валидности токена на backend */
   const checkToken = async (): Promise<boolean> => {
     return authStore.checkToken()
   }
 
-  /**
-   * Обёртка для запросов к API с авторизацией
-   */
-  const fetchWithJwt = async <T>(endpoint: string) => {
-    return authStore.fetchWithAuth<T>(endpoint)
+  /** Универсальный fetch с JWT/HttpOnly cookie */
+  const fetchWithJwt = async <T>(endpoint: string, options?: RequestInit) => {
+    return authStore.fetchWithAuth<T>(endpoint, options)
   }
 
+  /** Реактивные ссылки из Pinia store */
+  const telegramUser = computed(() => authStore.telegramUser)
+  const isAuthenticated = computed(() => authStore.isAuthenticated)
+
   return {
+    // методы
+    initWebApp,
+    detectTelegramUser,
     issueSecureJwt,
     checkToken,
     fetchWithJwt,
-    telegramUser: authStore.telegramUser,
-    isAuthenticated: authStore.isAuthenticated,
-    detectTelegramUser,
+
+    // реактивные состояния
+    telegramUser,
+    isAuthenticated,
   }
 }

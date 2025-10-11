@@ -1,73 +1,52 @@
 // composables/useBalanceApi.ts
-import { useWalletStore } from '~/stores/balance'
-import type { BalanceResponse } from '~/stores/balance'
+import { computed, ref } from 'vue'
+import { useWalletStore } from '~/stores/wallet'
+import type { BalanceResponse } from '~/stores/wallet'
 
-/**
- * Composable для работы с балансами пользователя
- * Легковесная надстройка над Pinia store — управляет загрузкой, кэшированием и обновлением
- */
 export function useBalanceApi() {
   const walletStore = useWalletStore()
+  const loading = ref(false)
+  const error = ref<string | null>(null)
 
-  /**
-   * Получение балансов пользователя.
-   * Если данные уже есть — возвращает кэшированные.
-   * Если нет или устарели — вызывает fetchBalances() из store.
-   */
+  /** Получение балансов пользователя */
   const getBalances = async (force = false): Promise<BalanceResponse> => {
+    if (typeof window === 'undefined') {
+      return { success: false, message: 'Cannot fetch balances on server' }
+    }
+
+    if (!force && walletStore.balances.length > 0 && !error.value) {
+      return { success: true, data: walletStore.balances }
+    }
+
+    loading.value = true
+    error.value = null
+
     try {
-      // SSR safety check
-      if (typeof window === 'undefined') {
-        return { success: false, message: 'Cannot get balances on server' }
-      }
-
-      // Используем кэшированные данные, если не принудительно
-      if (!force && walletStore.hasBalances && !walletStore.error) {
-        return { success: true, data: walletStore.balances }
-      }
-
-      // Загружаем с backend через store
       const response = await walletStore.fetchBalances()
+      if (!response.success) error.value = response.message || 'Failed to fetch balances'
       return response
     } catch (err: any) {
-      console.error('❌ useBalanceApi.getBalances error:', err)
-      return { success: false, message: err?.message || 'Failed to get balances' }
+      error.value = err?.message || 'Failed to fetch balances'
+      return { success: false, message: error.value }
+    } finally {
+      loading.value = false
     }
   }
 
-  /**
-   * Принудительное обновление балансов
-   */
-  const refreshBalances = async (): Promise<BalanceResponse> => {
-    return await walletStore.refreshBalances()
-  }
+  /** Принудительное обновление балансов */
+  const refreshBalances = async (): Promise<BalanceResponse> => getBalances(true)
 
-  /**
-   * Очистка данных (например, при logout)
-   */
+  /** Очистка данных при logout */
   const clearBalances = () => {
-    walletStore.clearBalances()
+    walletStore.balances = []
+    error.value = null
   }
 
-  /**
-   * Getter для общего баланса (реактивный computed)
-   */
-  const getTotalBalance = () => walletStore.totalBalance
-
-  /**
-   * Getter для форматированного общего баланса
-   */
-  const getFormattedTotal = () => walletStore.formattedTotal
-
-  /**
-   * Флаг состояния загрузки
-   */
-  const isLoading = () => walletStore.loading
-
-  /**
-   * Последняя ошибка (если была)
-   */
-  const getError = () => walletStore.error
+  /** Реактивные геттеры */
+  const getTotalBalance = computed(() => walletStore.totalBalance)
+  const balances = computed(() => walletStore.balances)
+  const isLoading = computed(() => loading.value)
+  const getError = computed(() => error.value)
 
   return {
     // методы
@@ -77,12 +56,8 @@ export function useBalanceApi() {
 
     // геттеры
     getTotalBalance,
-    getFormattedTotal,
+    balances,
     isLoading,
     getError,
-
-    // реактивные ссылки (напрямую из store)
-    balances: walletStore.balances,
-    lastUpdated: walletStore.lastUpdated,
   }
 }
