@@ -1,52 +1,111 @@
-// composables/useTokenApi.ts
-import { useTokenStore } from '~/stores/token'
-import type { Token, Chain } from '~/stores/token'
+import { $fetch } from 'ofetch'
+import { useAuthApi } from './useAuthApi'
+import { useRuntimeConfig } from '#app'
 
-/**
- * Composable для работы с токенами и цепочками
- * Использует Pinia store для state и кеша
- * Все запросы проходят через безопасный authApi внутри store
- */
+export interface Token {
+  id: number
+  symbol: string
+  name: string
+  decimals: number
+  minDeposit: number
+  price: number
+  changePrice: number
+  withdrawalFee: number
+  imageBase64?: string
+  imageType?: string
+  minWithdrawal: number
+}
+
+interface Chain {
+  id: number
+  name: string
+  fullName: string
+  symbol: string
+  networkId: string
+  imageBase64?: string
+  imageType?: string
+  isTestnet: boolean
+}
+
+interface ChainResponse {
+  data: Chain[]
+  status: string
+  message?: string
+}
+
+interface TokenResponse {
+  id: number
+  symbol: string
+  name: string
+  decimals: number
+  minDeposit: number
+  price: number
+  changePrice: number
+  withdrawalFee: number
+  imageBase64?: string
+  imageType?: string
+  minWithdrawal: number
+}
+
 export function useTokenApi() {
-  const tokenStore = useTokenStore()
+  const config = useRuntimeConfig()
+  const { getToken } = useAuthApi()
 
-  /**
-   * Получение всех токенов
-   * Если уже загружены в store — возвращает локальные данные
-   * Иначе — делает API-запрос через Pinia store
-   */
   const getAllTokens = async (): Promise<Token[]> => {
-    return tokenStore.fetchAllTokens()
-  }
+    try {
+      const token = getToken()
+      if (!token) throw new Error('JWT token not available')
 
-  /**
-   * Получение токена по id
-   */
-  const getTokenById = async (id: number): Promise<Token | null> => {
-    return tokenStore.fetchTokenById(id)
-  }
+      const res = await $fetch<{ data: Token[] }>(
+        `${config.public.apiBase}/tokens`,
+        {}
+      )
 
-  /**
-   * Получение цепочек для конкретного токена
-   * Кешируется в store
-   */
+      return res.data || []
+    } catch (err) {
+      console.error('Failed to fetch tokens', err)
+      return []
+    }
+  }
   const getChainsForToken = async (symbol: string): Promise<Chain[]> => {
-    return tokenStore.fetchChainsForToken(symbol)
+    try {
+      const response = await $fetch<ChainResponse>(
+        `${config.public.apiBase}/tokens/${symbol}/chains`,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+          },
+        }
+      )
+      return response.data || []
+    } catch (error) {
+      console.error(`Failed to fetch chains for token ${symbol}:`, error)
+      return []
+    }
   }
 
-  /**
-   * Computed getter для быстрого доступа к токенам по символу
-   */
-  const getTokenMap = () => tokenStore.tokenMap
+  const getTokenById = async (id: number): Promise<Token | null> => {
+    try {
+      const token = getToken()
+      if (!token) throw new Error('JWT token not available')
 
-  return {
-    getAllTokens,
-    getTokenById,
-    getChainsForToken,
-    getTokenMap,
-    isLoadingTokens: tokenStore.isLoadingTokens,
-    isLoadingChains: tokenStore.isLoadingChains,
-    tokens: tokenStore.tokens,
-    chains: tokenStore.chains,
+      const response = await $fetch<BaseResponse<TokenResponse>>(
+        `${config.public.apiBase}/tokens/${id}`,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+          },
+        }
+      )
+
+      return response.data || null
+    } catch (error) {
+      console.error(`Failed to fetch token ${id}:`, error)
+      return null
+    }
   }
+
+  return { getAllTokens, getChainsForToken, getTokenById }
 }

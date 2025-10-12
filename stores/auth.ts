@@ -1,10 +1,8 @@
-// stores/auth.ts
+// stores/useAuth.ts
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import { $fetch } from 'ofetch'
-import type { Ref } from 'vue'
-import { useRuntimeConfig } from '#app'
+import { ref, computed, watch, onUnmounted } from 'vue'
 
+/** Types */
 export interface TelegramUser {
   id: number
   first_name?: string
@@ -14,147 +12,150 @@ export interface TelegramUser {
   is_premium?: boolean
 }
 
-interface BaseResponse<T> {
-  status: string
-  message?: string
-  data?: T
-  success?: boolean
-}
-
 interface IssueResponse {
   bearer: string
-  expiresAt: number
+  expiresAt?: number // epoch ms, optional
 }
 
-interface SecureIssueRequest {
-  telegramId: number
-  timestamp: number
-  signature: string
-}
+const SESSION_TOKEN_KEY = 'tg_jwt'
+const SESSION_USER_KEY = 'tg_user'
 
-interface TokenStatusResponse {
-  expired: boolean
-}
-
+/**
+ * Auth store:
+ * - token stored in memory (ref)
+ * - token duplicated to sessionStorage
+ * - no cookies used
+ * - provides simple events for reauth
+ */
 export const useAuthStore = defineStore('auth', () => {
-  const config = useRuntimeConfig()
+  // in-memory reactive state
+  const token = ref<string | null>(null)
+  const expiresAt = ref<number | null>(null)
+  const user = ref<TelegramUser | null>(null)
 
-  // --- state ---
-  const telegramUser: Ref<TelegramUser | null> = ref(null)
-  const isAuthenticated: Ref<boolean> = ref(false)
-
-  // --- getters ---
-  const displayName = computed(() => {
-    if (!telegramUser.value) return 'Guest'
-    return telegramUser.value.first_name ?? telegramUser.value.username ?? 'User'
+  // reactive derived state
+  const isAuthenticated = computed(() => {
+    if (!token.value) return false
+    if (!expiresAt.value) return true
+    return Date.now() < expiresAt.value
   })
 
-  // --- actions ---
+  // helper: persist -> sessionStorage (client only)
+  function persistToSession() {
+    if (typeof window === 'undefined') return
+    if (token.value) {
+      sessionStorage.setItem(SESSION_TOKEN_KEY, token.value)
+      if (expiresAt.value) {
+        sessionStorage.setItem(`${SESSION_TOKEN_KEY}:exp`, String(expiresAt.value))
+      } else {
+        sessionStorage.removeItem(`${SESSION_TOKEN_KEY}:exp`)
+      }
+    } else {
+      sessionStorage.removeItem(SESSION_TOKEN_KEY)
+      sessionStorage.removeItem(`${SESSION_TOKEN_KEY}:exp`)
+    }
 
-  const checkToken = async (): Promise<boolean> => {
-    try {
-      const response = await $fetch<BaseResponse<TokenStatusResponse>>(
-        `${config.public.apiBase}/auth/check-token`,
-        { 
-          method: 'POST',
-          credentials: 'include', // ✅ обязательно для cookie
-        }
-      )
-      isAuthenticated.value = !response.data?.expired
-      return isAuthenticated.value
-    } catch (err) {
-      console.error('Token check failed:', err)
-      isAuthenticated.value = false
-      return false
+    if (user.value) {
+      sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user.value))
+    } else {
+      sessionStorage.removeItem(SESSION_USER_KEY)
     }
   }
 
-  const base64UrlEncode = (bytes: Uint8Array) => {
-    let binary = ''
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  }
-
-  const generateSignature = async (data: string, secret: string): Promise<string> => {
-    const encoder = new TextEncoder()
-    const key = await crypto.subtle.importKey(
-      'raw',
-      encoder.encode(secret),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign']
-    )
-    const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(data))
-    return base64UrlEncode(new Uint8Array(sig))
-  }
-
-  const requestJwt = async (telegramId: number): Promise<IssueResponse> => {
-    const timestamp = Date.now()
-    const data = `${telegramId}:${timestamp}`
-    const signature = await generateSignature(data, config.public.botSecret)
-
-    const body: SecureIssueRequest = { telegramId, timestamp, signature }
-
-    const response = await $fetch<BaseResponse<IssueResponse>>(
-      `${config.public.apiBase}/auth/secure-jwt`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-        credentials: 'include', // ✅ cookie будет сохранён
+  // helper: restore from sessionStorage (client-only)
+  function restoreFromSession() {
+    if (typeof window === 'undefined') return
+    const sTok = sessionStorage.getItem(SESSION_TOKEN_KEY)
+    if (sTok) {
+      token.value = sTok
+      const sExp = sessionStorage.getItem(`${SESSION_TOKEN_KEY}:exp`)
+      if (sExp) expiresAt.value = Number(sExp)
+    }
+    const sUser = sessionStorage.getItem(SESSION_USER_KEY)
+    if (sUser) {
+      try {
+        user.value = JSON.parse(sUser)
+      } catch {
+        user.value = null
       }
-    )
-
-    return response.data as IssueResponse
-  }
-
-  const detectTelegramUser = async (): Promise<TelegramUser | null> => {
-    if (typeof window === 'undefined') return null
-    try {
-      const { useWebApp } = await import('vue-tg')
-      const webApp = useWebApp()
-      const user = webApp?.initDataUnsafe?.user
-      if (!user) return null
-      telegramUser.value = {
-        id: user.id,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        username: user.username,
-        language_code: user.language_code,
-      }
-      return telegramUser.value
-    } catch (err) {
-      console.error('Telegram WebApp init failed:', err)
-      return null
     }
   }
 
-  const issueSecureJwt = async (): Promise<IssueResponse> => {
-    const user = telegramUser.value ?? (await detectTelegramUser())
-    if (!user) throw new Error('No Telegram user detected')
-    const tokenData = await requestJwt(user.id)
-    isAuthenticated.value = true
-    return tokenData
+  // set / clear token API
+  function setToken(newToken: string, expMs?: number | null) {
+    token.value = newToken
+    expiresAt.value = expMs ?? null
+    persistToSession()
   }
 
-  /**
-   * 🔹 Универсальный fetch с JWT/HttpOnly cookie
-   */
-  const fetchWithAuth = async <T>(endpoint: string, options?: RequestInit) => {
-    if (!isAuthenticated.value) throw new Error('User is not authenticated')
-    return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, {
-      credentials: 'include', // ✅ обязательно
-      ...options,
-    })
+  function clearToken() {
+    token.value = null
+    expiresAt.value = null
+    user.value = null
+    persistToSession()
+    // notify app that auth is required
+    emitAuthRequired()
   }
+
+  function setUser(u: TelegramUser | null) {
+    user.value = u
+    persistToSession()
+  }
+
+  // small event system -> app can listen for 'tg:auth-required'
+  function emitAuthRequired() {
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(new CustomEvent('tg:auth-required'))
+  }
+
+  // optionally call restore immediately when store created (client only)
+  if (typeof window !== 'undefined') {
+    restoreFromSession()
+  }
+
+  // auto-clear expired token periodically (lightweight)
+  // Use watch to react to token and expiresAt; do not create heavy timers
+  let expiryTimerId: number | null = null
+  function scheduleExpiryCheck() {
+    if (expiryTimerId !== null) {
+      clearTimeout(expiryTimerId)
+      expiryTimerId = null
+    }
+    if (!expiresAt.value) return
+    const msLeft = expiresAt.value - Date.now()
+    if (msLeft <= 0) {
+      // expired now
+      clearToken()
+      return
+    }
+    // setTimeout uses number; guard it
+    expiryTimerId = window.setTimeout(() => {
+      clearToken()
+    }, Math.min(msLeft, 1000 * 60 * 60 * 24)) // cap to a day to avoid huge timers
+  }
+
+  // react to expiresAt changes
+  const stopWatch = watch([token, expiresAt], () => {
+    scheduleExpiryCheck()
+  }, { immediate: true })
+
+  onUnmounted(() => {
+    stopWatch()
+    if (expiryTimerId !== null) {
+      clearTimeout(expiryTimerId)
+      expiryTimerId = null
+    }
+  })
 
   return {
-    telegramUser,
+    token,
+    expiresAt,
+    user,
     isAuthenticated,
-    displayName,
-    checkToken,
-    detectTelegramUser,
-    issueSecureJwt,
-    fetchWithAuth,
+    setToken,
+    clearToken,
+    setUser,
+    restoreFromSession,
+    emitAuthRequired,
   }
 })

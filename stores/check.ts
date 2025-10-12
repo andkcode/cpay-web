@@ -1,189 +1,142 @@
-// stores/check.ts
+// stores/useCheckStore.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { useRuntimeConfig } from '#app'
-import { useAuthApi } from '~/composables/useAuthApi'
+import { useCheckApi } from '~/composables/useCheckApi'
+import type { CheckResponse, CheckRequest } from '~/types/invoice'
 
 /**
- * Типы ответов и запросов для Check API
- * Эти интерфейсы должны совпадать с DTO на Spring Boot backend
- */
-export interface CheckRequest {
-  amount: string
-  currency: string
-  receiverId?: string
-}
-
-export interface CheckResponse {
-  id: string
-  publicId: string
-  status: 'ACTIVE' | 'CANCELLED' | 'COMPLETED' | 'EXPIRED'
-  amount: string
-  currency: string
-  createdAt: string
-  updatedAt?: string
-  senderId?: string
-  receiverId?: string
-}
-
-/**
- * Store для управления чеками (create, activate, cancel, fetch)
- * ⚠️ Безопасность:
- * - Не хранит приватные данные, seed или токены.
- * - Авторизация через HttpOnly cookie.
- * - Не использовать localStorage/sessionStorage (XSS-уязвимо).
+ * Pinia store для управления чеками:
+ * - реактивное состояние (список, текущий чек, статус)
+ * - взаимодействие с useCheckApi (авторизация через JWT)
+ * - безопасное хранение в памяти (без cookie / localStorage)
  */
 export const useCheckStore = defineStore('check', () => {
-  // --- Runtime config и Auth ---
-  const config = useRuntimeConfig()
-  const { issueSecureJwt, detectTelegramUser, fetchWithJwt } = useAuthApi()
+  const api = useCheckApi()
 
-  // --- State ---
+  /** Состояние */
   const checks = ref<CheckResponse[]>([])
-  const selectedCheck = ref<CheckResponse | null>(null)
+  const currentCheck = ref<CheckResponse | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  // --- Getters (derived state) ---
+  /** Геттеры */
+  const isLoaded = computed(() => checks.value.length > 0)
+  const hasError = computed(() => !!error.value)
   const activeChecks = computed(() =>
     checks.value.filter((c) => c.status === 'ACTIVE')
   )
 
-  const completedChecks = computed(() =>
-    checks.value.filter((c) => c.status === 'COMPLETED')
-  )
+  /** Actions */
 
-  const hasError = computed(() => !!error.value)
-
-  // --- Internal helper: безопасный fetch ---
-  const authedFetch = async <T>(url: string, options?: RequestInit): Promise<T> => {
-    try {
-      await detectTelegramUser() // гарантируем Telegram user
-      await issueSecureJwt() // гарантируем действующий JWT в HttpOnly cookie
-      const response = await fetchWithJwt<T>(url)
-      return response
-    } catch (err: any) {
-      console.error('[CheckStore] Auth or fetch error:', err)
-      throw new Error('Authorization or network issue')
-    }
-  }
-
-  // --- Actions (API + бизнес-логика) ---
-  const createCheck = async (payload: CheckRequest) => {
+  /** Получить все чеки пользователя */
+  async function fetchUserChecks() {
     loading.value = true
     error.value = null
     try {
-      const res = await $fetch<CheckResponse>(`${config.public.apiBase}/checks/create`, {
-        method: 'POST',
-        body: payload,
-      })
-      checks.value.push(res)
-      return res
+      const data = await api.getUserChecks()
+      checks.value = data
     } catch (err: any) {
-      error.value = err.message ?? 'Failed to create check'
+      error.value = err?.message || 'Не удалось загрузить чеки'
+      console.error('[CheckStore] fetchUserChecks error:', err)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** Получить чеки по статусу */
+  async function fetchChecksByStatus(status: string) {
+    loading.value = true
+    error.value = null
+    try {
+      const data = await api.getChecksByStatus(status)
+      checks.value = data
+    } catch (err: any) {
+      error.value = err?.message || 'Ошибка при фильтрации чеков'
+      console.error('[CheckStore] fetchChecksByStatus error:', err)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** Создать новый чек */
+  async function createCheck(payload: CheckRequest) {
+    loading.value = true
+    error.value = null
+    try {
+      const created = await api.createCheck(payload)
+      checks.value.unshift(created)
+      currentCheck.value = created
+      return created
+    } catch (err: any) {
+      error.value = err?.message || 'Ошибка при создании чека'
+      console.error('[CheckStore] createCheck error:', err)
       throw err
     } finally {
       loading.value = false
     }
   }
 
-  const activateCheck = async (publicId: string) => {
+  /** Активировать чек */
+  async function activateCheck(publicId: string) {
     loading.value = true
     error.value = null
     try {
-      const res = await $fetch<CheckResponse>(
-        `${config.public.apiBase}/checks/activate?publicId=${publicId}`,
-        { method: 'POST' }
-      )
-      // обновляем в state
-      const idx = checks.value.findIndex((c) => c.publicId === publicId)
-      if (idx !== -1) checks.value[idx] = res
-      return res
+      const updated = await api.activateCheck(publicId)
+      updateCheck(updated)
+      currentCheck.value = updated
+      return updated
     } catch (err: any) {
-      error.value = err.message ?? 'Failed to activate check'
-      throw err
+      error.value = err?.message || 'Ошибка при активации чека'
+      console.error('[CheckStore] activateCheck error:', err)
     } finally {
       loading.value = false
     }
   }
 
-  const cancelCheck = async (publicId: string) => {
+  /** Отменить чек */
+  async function cancelCheck(publicId: string) {
     loading.value = true
     error.value = null
     try {
-      const res = await $fetch<CheckResponse>(
-        `${config.public.apiBase}/checks/cancel?publicId=${publicId}`,
-        { method: 'POST' }
-      )
-      const idx = checks.value.findIndex((c) => c.publicId === publicId)
-      if (idx !== -1) checks.value[idx] = res
-      return res
+      const canceled = await api.cancelCheck(publicId)
+      updateCheck(canceled)
+      return canceled
     } catch (err: any) {
-      error.value = err.message ?? 'Failed to cancel check'
-      throw err
+      error.value = err?.message || 'Ошибка при отмене чека'
+      console.error('[CheckStore] cancelCheck error:', err)
     } finally {
       loading.value = false
     }
   }
 
-  const getCheckById = async (publicId: string) => {
+  /** Получить чек по ID */
+  async function fetchCheckById(publicId: string) {
     loading.value = true
     error.value = null
     try {
-      const res = await $fetch<CheckResponse>(
-        `${config.public.apiBase}/checks/${publicId}`,
-        { method: 'GET' }
-      )
-      selectedCheck.value = res
-      return res
+      const data = await api.getCheckById(publicId)
+      currentCheck.value = data
+      updateCheck(data)
+      return data
     } catch (err: any) {
-      error.value = err.message ?? 'Failed to load check'
-      throw err
+      error.value = err?.message || 'Ошибка при загрузке чека'
+      console.error('[CheckStore] fetchCheckById error:', err)
     } finally {
       loading.value = false
     }
   }
 
-  const getChecksByStatus = async (status: string) => {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await $fetch<CheckResponse[]>(
-        `${config.public.apiBase}/checks/status?status=${status}`,
-        { method: 'GET' }
-      )
-      checks.value = res
-      return res
-    } catch (err: any) {
-      error.value = err.message ?? 'Failed to load checks'
-      throw err
-    } finally {
-      loading.value = false
-    }
+  /** Вспомогательная функция: обновление состояния списка чеков */
+  function updateCheck(updated: CheckResponse) {
+    const idx = checks.value.findIndex((c) => c.publicId === updated.publicId)
+    if (idx >= 0) checks.value[idx] = updated
+    else checks.value.unshift(updated)
   }
 
-  const getUserChecks = async () => {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await $fetch<CheckResponse[]>(
-        `${config.public.apiBase}/checks/user`,
-        { method: 'GET' }
-      )
-      checks.value = res
-      return res
-    } catch (err: any) {
-      error.value = err.message ?? 'Failed to load user checks'
-      throw err
-    } finally {
-      loading.value = false
-    }
-  }
-
-  // --- SSR-safe reset ---
-  const resetState = () => {
+  /** Очистить состояние (например, при logout) */
+  function reset() {
     checks.value = []
-    selectedCheck.value = null
+    currentCheck.value = null
     loading.value = false
     error.value = null
   }
@@ -191,22 +144,22 @@ export const useCheckStore = defineStore('check', () => {
   return {
     // state
     checks,
-    selectedCheck,
+    currentCheck,
     loading,
     error,
 
     // getters
-    activeChecks,
-    completedChecks,
+    isLoaded,
     hasError,
+    activeChecks,
 
     // actions
+    fetchUserChecks,
+    fetchChecksByStatus,
+    fetchCheckById,
     createCheck,
     activateCheck,
     cancelCheck,
-    getCheckById,
-    getChecksByStatus,
-    getUserChecks,
-    resetState,
+    reset,
   }
 })

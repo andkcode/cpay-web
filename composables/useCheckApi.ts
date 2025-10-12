@@ -1,101 +1,87 @@
-// composables/useCheckApi.ts
-import { storeToRefs } from 'pinia'
-import { useCheckStore } from '~/stores/check'
-import { useAuthApi } from '~/composables/useAuthApi'
-import type { CheckRequest, CheckResponse } from '~/stores/check'
+import { useRuntimeConfig } from '#app'
+import { useAuthApi } from './useAuthApi'
+import type { CheckRequest, CheckResponse } from '~/types/invoice'
 
-/**
- * Composable для работы с Check API.
- * Все операции проходят через Pinia store (useCheckStore)
- * и авторизуются с помощью useAuthApi().
- *
- * ⚠️ Безопасность:
- * - Не хранит токены или приватные ключи.
- * - Авторизация через HttpOnly cookie.
- * - SSR-friendly (не обращается к window напрямую).
- */
 export function useCheckApi() {
-  const checkStore = useCheckStore()
-  const { createCheck, activateCheck, cancelCheck, getCheckById, getChecksByStatus, getUserChecks } =
-    checkStore
+  const config = useRuntimeConfig()
+  const { getToken, issueSecureJwt } = useAuthApi()
 
-  const { checks, selectedCheck, loading, error, activeChecks, completedChecks } =
-    storeToRefs(checkStore)
-
-  const { detectTelegramUser, issueSecureJwt } = useAuthApi()
-
-  /**
-   * Глобальный инициализатор авторизации перед API вызовами.
-   * Использует Telegram WebApp + HttpOnly cookie JWT.
-   */
-  const ensureAuth = async (): Promise<void> => {
-    await detectTelegramUser()
-    await issueSecureJwt()
+  const getAuthHeaders = async () => {
+    let token = getToken()
+    if (!token) {
+      const issued = await issueSecureJwt()
+      token = issued.bearer
+    }
+    return { Authorization: `Bearer ${token}` }
   }
 
-  /**
-   * Создание нового чека.
-   */
-  const create = async (payload: CheckRequest): Promise<CheckResponse> => {
-    await ensureAuth()
-    return await createCheck(payload)
+  const createCheck = async (payload: CheckRequest) => {
+    return await $fetch<CheckResponse>(
+      `${config.public.apiBase}/checks/create`,
+      {
+        method: 'POST',
+        body: payload,
+        headers: await getAuthHeaders(),
+      }
+    )
   }
 
-  /**
-   * Активация существующего чека по publicId.
-   */
-  const activate = async (publicId: string): Promise<CheckResponse> => {
-    await ensureAuth()
-    return await activateCheck(publicId)
+  const activateCheck = async (publicId: string) => {
+    return await $fetch<CheckResponse>(
+      `${config.public.apiBase}/checks/activate?publicId=${publicId}`,
+      {
+        method: 'POST',
+        headers: await getAuthHeaders(),
+      }
+    )
   }
 
-  /**
-   * Отмена чека (пока он активен).
-   */
-  const cancel = async (publicId: string): Promise<CheckResponse> => {
-    await ensureAuth()
-    return await cancelCheck(publicId)
+  const cancelCheck = async (publicId: string) => {
+    return await $fetch<CheckResponse>(
+      `${config.public.apiBase}/checks/cancel?publicId=${publicId}`,
+      {
+        method: 'POST',
+        headers: await getAuthHeaders(),
+      }
+    )
   }
 
-  /**
-   * Получение чека по publicId.
-   */
-  const getById = async (publicId: string): Promise<CheckResponse> => {
-    await ensureAuth()
-    return await getCheckById(publicId)
+  const getCheckById = async (publicId: string) => {
+    return await $fetch<CheckResponse>(
+      `${config.public.apiBase}/checks/${publicId}`,
+      {
+        method: 'GET',
+        headers: await getAuthHeaders(),
+      }
+    )
   }
 
-  /**
-   * Получение всех чеков пользователя.
-   */
-  const getUser = async (): Promise<CheckResponse[]> => {
-    await ensureAuth()
-    return await getUserChecks()
+  const getChecksByStatus = async (status: string) => {
+    return await $fetch<CheckResponse[]>(
+      `${config.public.apiBase}/checks/status?status=${status}`,
+      {
+        method: 'GET',
+        headers: await getAuthHeaders(),
+      }
+    )
   }
 
-  /**
-   * Получение чеков по статусу (ACTIVE, COMPLETED и т.д.)
-   */
-  const getByStatus = async (status: string): Promise<CheckResponse[]> => {
-    await ensureAuth()
-    return await getChecksByStatus(status)
+  const getUserChecks = async () => {
+    return await $fetch<CheckResponse[]>(
+      `${config.public.apiBase}/checks/user`,
+      {
+        method: 'GET',
+        headers: await getAuthHeaders(),
+      }
+    )
   }
 
   return {
-    // state refs (reactive)
-    checks,
-    selectedCheck,
-    loading,
-    error,
-    activeChecks,
-    completedChecks,
-
-    // actions
-    create,
-    activate,
-    cancel,
-    getById,
-    getUser,
-    getByStatus,
+    createCheck,
+    activateCheck,
+    cancelCheck,
+    getCheckById,
+    getChecksByStatus,
+    getUserChecks,
   }
 }
