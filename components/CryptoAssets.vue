@@ -103,9 +103,12 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
+
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
+
 import { useTokenStore, type Token } from '@/stores/useTokenStore'
+import { useTokenApi } from '@/composables/useTokenApi'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 
 // Props
@@ -116,13 +119,14 @@ const props = defineProps<{
 // Router
 const router = useRouter()
 
-// Stores
+// Stores & APIs
 const tokenStore = useTokenStore()
+const tokenApi = useTokenApi()
 const balanceStore = useBalanceStore()
 
 // Reactive store refs
 const { tokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
-const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
+const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 
 // Local state
 const showSmallBalances = ref(false)
@@ -173,7 +177,7 @@ const filteredAssets = computed((): AssetWithBalance[] => {
   )
 })
 
-// Methods
+// Formatting helpers
 function formatAmount(value: number): string {
   return Number(value.toFixed(2)).toLocaleString('en-US')
 }
@@ -197,6 +201,7 @@ function formatBalance(value: number, maxDecimals = 8): string {
   })
 }
 
+// Handlers
 function handleTokenClick(token: Token): void {
   router.push(`/asset/${token.id}`)
 }
@@ -209,8 +214,8 @@ function handleImageError(event: Event, asset: Token): void {
 async function handleRetry(): Promise<void> {
   try {
     await Promise.all([
-      tokenStore.getAllTokens({ force: true }),
-      balanceStore.fetchBalances({ force: true })
+      tokenApi.getAllTokens({ force: true }),
+      balanceStore.fetchBalances({ force: true }),
     ])
   } catch (error) {
     console.error('Retry failed:', error)
@@ -221,8 +226,8 @@ async function handleRetry(): Promise<void> {
 onMounted(async () => {
   try {
     await Promise.all([
-      tokenStore.getAllTokens(),
-      balanceStore.fetchBalances()
+      tokenApi.getAllTokens(),
+      balanceStore.fetchBalances(),
     ])
   } catch (error) {
     console.error('Failed to fetch assets:', error)
