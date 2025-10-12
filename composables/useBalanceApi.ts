@@ -41,6 +41,7 @@ export function useBalanceApi() {
    * Returns normalized balance data with available/locked/total per token
    */
   async function getBalances(): Promise<Record<string, BalanceItem>> {
+
     if (!isAuthenticated) {
       throw new Error('Not authenticated')
     }
@@ -61,22 +62,7 @@ export function useBalanceApi() {
     }
   }
 
-  /**
-   * Get balance for specific token symbol
-   * Convenience method that fetches all balances and returns one
-   */
-  async function getTokenBalance(symbol: string): Promise<BalanceItem | null> {
-    try {
-      const balances = await getBalances()
-      return balances[symbol] || null
-    } catch (err: any) {
-      console.error(`[useBalanceApi] getTokenBalance(${symbol}) error:`, err)
-      throw err
-    }
-  }
-
   return {
     getBalances,
-    getTokenBalance,
   }
 }

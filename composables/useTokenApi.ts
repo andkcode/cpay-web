@@ -1,16 +1,11 @@
 import { useAuthApi } from './useAuthApi'
 import { useTokenStore } from '@/stores/useTokenStore'
 import type { Token, Chain } from '@/stores/useTokenStore'
+import { useRuntimeConfig } from '#app'
 
 /**
  * ====== API Response Types ======
  */
-interface BaseResponse<T = any> {
-  status: string
-  message?: string
-  data?: T
-  success?: boolean
-}
 
 interface TokensResponse {
   data: Token[]
@@ -37,6 +32,7 @@ interface TokenByIdResponse {
  */
 export function useTokenApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
+  const config = useRuntimeConfig()
   const tokenStore = useTokenStore()
 
   /**
@@ -53,7 +49,7 @@ export function useTokenApi() {
     }
 
     // Check auth
-    if (!isAuthenticated()) {
+    if (!isAuthenticated) {
       const error = 'Not authenticated'
       tokenStore.setTokensError(error)
       throw new Error(error)
@@ -102,7 +98,7 @@ export function useTokenApi() {
     }
 
     // Check auth
-    if (!isAuthenticated()) {
+    if (!isAuthenticated) {
       const error = 'Not authenticated'
       tokenStore.setChainsError(symbol, error)
       throw new Error(error)
@@ -112,7 +108,7 @@ export function useTokenApi() {
       tokenStore.setLoadingChains(symbol, true)
       tokenStore.setChainsError(symbol, null)
 
-      const response = await fetchWithJwt<ChainsResponse>(`/tokens/${symbol}/chains`, {
+      const response = await fetchWithJwt<ChainsResponse>(`${config.public.apiBase}/tokens/${symbol}/chains`, {
         method: 'GET',
       })
 
@@ -150,7 +146,7 @@ export function useTokenApi() {
     }
 
     // Check auth
-    if (!isAuthenticated()) {
+    if (!isAuthenticated) {
       const error = 'Not authenticated'
       tokenStore.setTokenByIdError(id, error)
       throw new Error(error)
@@ -160,7 +156,7 @@ export function useTokenApi() {
       tokenStore.setLoadingTokenById(id, true)
       tokenStore.setTokenByIdError(id, null)
 
-      const response = await fetchWithJwt<TokenByIdResponse>(`/tokens/${id}`, {
+      const response = await fetchWithJwt<TokenByIdResponse>(`${config.public.apiBase}/tokens/${id}`, {
         method: 'GET',
       })
 
