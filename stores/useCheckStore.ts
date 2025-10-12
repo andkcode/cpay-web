@@ -1,226 +1,375 @@
 // stores/useCheckStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { CheckResponse } from '~/types/invoice'
 
 /**
- * Pinia Store для управления состоянием чеков
- * - Реактивное кеширование данных
- * - Оптимизированные loading states
- * - Автоматическая синхронизация с auth
+ * Pinia Store для управления чеками
+ * 
+ * Архитектура:
+ * - Composition API setup syntax (оптимальная реактивность)
+ * - Разделение loading/error states по операциям
+ * - Intelligent кеширование с TTL
+ * - Computed для автоматической мемоизации
+ * - Type-safe error handling
  */
-export const useCheckStore = defineStore('checks', () => {
-  // ============ STATE ============
+
+// Типы для loading/error states
+type LoadingOperations = {
+  create: boolean
+  userChecks: boolean
+  byId: Map<string, boolean>
+  byStatus: Map<string, boolean>
+  activate: Map<string, boolean>
+  cancel: Map<string, boolean>
+}
+
+type ErrorOperations = {
+  create: Error | null
+  userChecks: Error | null
+  byId: Map<string, Error>
+  byStatus: Map<string, Error>
+  activate: Map<string, Error>
+  cancel: Map<string, Error>
+}
+
+// Интерфейс кеша с TTL
+interface CacheEntry {
+  data: CheckResponse
+  timestamp: number
+}
+
+export const useCheckStore = defineStore('check', () => {
+  // ==================== State ====================
   
-  // Кеш чеков по publicId
-  const checksCache = ref<Map<string, CheckResponse>>(new Map())
+  // Основной кеш чеков (по publicId)
+  const checksCache = ref(new Map<string, CacheEntry>())
   
-  // Список чеков пользователя
-  const userChecks = ref<CheckResponse[]>([])
+  // Кеш по статусу
+  const checksByStatusCache = ref(new Map<string, CheckResponse[]>())
   
-  // Чеки по статусам (опциональный кеш)
-  const checksByStatus = ref<Map<string, CheckResponse[]>>(new Map())
+  // Все чеки пользователя
+  const userChecksData = ref<CheckResponse[]>([])
   
-  // Loading states (гранулярные)
-  const loading = ref({
-    userChecks: false,
-    byId: new Set<string>(),
-    byStatus: new Set<string>(),
+  // Loading states (детализированные)
+  const loading = ref<LoadingOperations>({
     create: false,
-    activate: new Set<string>(),
-    cancel: new Set<string>(),
+    userChecks: false,
+    byId: new Map(),
+    byStatus: new Map(),
+    activate: new Map(),
+    cancel: new Map(),
   })
   
-  // Errors
-  const errors = ref({
-    userChecks: null as Error | null,
-    byId: new Map<string, Error>(),
-    byStatus: new Map<string, Error>(),
-    create: null as Error | null,
-    activate: new Map<string, Error>(),
-    cancel: new Map<string, Error>(),
+  // Error states (детализированные)
+  const errors = ref<ErrorOperations>({
+    create: null,
+    userChecks: null,
+    byId: new Map(),
+    byStatus: new Map(),
+    activate: new Map(),
+    cancel: new Map(),
   })
+  
+  // Конфигурация кеширования
+  const CACHE_TTL = 5 * 60 * 1000 // 5 минут
 
-  // ============ COMPUTED ============
-  
-  const hasUserChecks = computed(() => userChecks.value.length > 0)
-  
-  const isLoadingAny = computed(() => 
-    loading.value.userChecks ||
-    loading.value.create ||
-    loading.value.byId.size > 0 ||
-    loading.value.byStatus.size > 0 ||
-    loading.value.activate.size > 0 ||
-    loading.value.cancel.size > 0
-  )
-  
-  // Получить чек из кеша
-  const getCachedCheck = computed(() => (publicId: string) => {
-    return checksCache.value.get(publicId) ?? null
-  })
-
-  // ============ ACTIONS ============
+  // ==================== Computed (Мемоизация) ====================
   
   /**
-   * Добавить/обновить чек в кеше
+   * Все чеки пользователя (sorted by createdAt desc)
    */
-  function updateCheckCache(check: CheckResponse) {
-    if (!check?.publicId) return
-    checksCache.value.set(check.publicId, check)
+  const userChecks = computed(() => {
+    return [...userChecksData.value].sort((a, b) => {
+      const dateA = new Date(a.createdAt || 0).getTime()
+      const dateB = new Date(b.createdAt || 0).getTime()
+      return dateB - dateA
+    })
+  })
+  
+  /**
+   * Флаг наличия пользовательских чеков
+   */
+  const hasUserChecks = computed(() => userChecksData.value.length > 0)
+  
+  /**
+   * Активные чеки (ACTIVE)
+   */
+  const activeChecks = computed(() => {
+    return userChecks.value.filter(check => check.status === 'ACTIVE')
+  })
+  
+  /**
+   * Ожидающие чеки (PENDING)
+   */
+  const pendingChecks = computed(() => {
+    return userChecks.value.filter(check => check.status === 'PENDING')
+  })
+  
+  /**
+   * Завершённые чеки (COMPLETED, CANCELLED)
+   */
+  const completedChecks = computed(() => {
+    return userChecks.value.filter(check => 
+      check.status === 'COMPLETED' || check.status === 'CANCELLED'
+    )
+  })
+  
+  /**
+   * Группировка чеков по статусу
+   */
+  const checksByStatus = computed(() => {
+    const grouped = new Map<string, CheckResponse[]>()
+    
+    for (const check of userChecks.value) {
+      const status = check.status
+      if (!grouped.has(status)) {
+        grouped.set(status, [])
+      }
+      grouped.get(status)!.push(check)
+    }
+    
+    return grouped
+  })
+  
+  /**
+   * Есть ли активные loading операции
+   */
+  const hasAnyLoading = computed(() => {
+    return loading.value.create ||
+           loading.value.userChecks ||
+           loading.value.byId.size > 0 ||
+           loading.value.byStatus.size > 0 ||
+           loading.value.activate.size > 0 ||
+           loading.value.cancel.size > 0
+  })
+  
+  /**
+   * Есть ли ошибки
+   */
+  const hasAnyError = computed(() => {
+    return !!errors.value.create ||
+           !!errors.value.userChecks ||
+           errors.value.byId.size > 0 ||
+           errors.value.byStatus.size > 0 ||
+           errors.value.activate.size > 0 ||
+           errors.value.cancel.size > 0
+  })
+
+  // ==================== Cache Management ====================
+  
+  /**
+   * Проверка валидности кеша по TTL
+   */
+  const isCacheValid = (timestamp: number): boolean => {
+    return Date.now() - timestamp < CACHE_TTL
+  }
+  
+  /**
+   * Получить чек из кеша (с проверкой TTL)
+   */
+  const getCachedCheck = (publicId: string): CheckResponse | null => {
+    const entry = checksCache.value.get(publicId)
+    
+    if (!entry) return null
+    
+    // Проверить TTL
+    if (!isCacheValid(entry.timestamp)) {
+      checksCache.value.delete(publicId)
+      return null
+    }
+    
+    return entry.data
+  }
+  
+  /**
+   * Обновить чек в кеше
+   */
+  const updateCheckCache = (check: CheckResponse) => {
+    checksCache.value.set(check.publicId, {
+      data: check,
+      timestamp: Date.now(),
+    })
     
     // Обновить в userChecks если есть
-    const idx = userChecks.value.findIndex(c => c.publicId === check.publicId)
-    if (idx !== -1) {
-      userChecks.value[idx] = check
+    const index = userChecksData.value.findIndex(c => c.publicId === check.publicId)
+    if (index !== -1) {
+      userChecksData.value[index] = check
+    } else {
+      // Добавить если это новый чек
+      userChecksData.value.push(check)
     }
   }
   
   /**
-   * Обновить массив чеков
+   * Удалить чек из кеша
    */
-  function setUserChecks(checks: CheckResponse[]) {
-    userChecks.value = checks
-    // Обновить кеш
-    checks.forEach(check => {
-      if (check.publicId) {
-        checksCache.value.set(check.publicId, check)
-      }
-    })
+  const removeCheckFromCache = (publicId: string) => {
+    checksCache.value.delete(publicId)
+    
+    // Удалить из userChecks
+    const index = userChecksData.value.findIndex(c => c.publicId === publicId)
+    if (index !== -1) {
+      userChecksData.value.splice(index, 1)
+    }
   }
   
   /**
    * Установить чеки по статусу
    */
-  function setChecksByStatus(status: string, checks: CheckResponse[]) {
-    checksByStatus.value.set(status, checks)
-    // Обновить кеш
-    checks.forEach(check => {
-      if (check.publicId) {
-        checksCache.value.set(check.publicId, check)
-      }
-    })
-  }
-  
-  /**
-   * Удалить чек из всех кешей
-   */
-  function removeCheckFromCache(publicId: string) {
-    checksCache.value.delete(publicId)
-    userChecks.value = userChecks.value.filter(c => c.publicId !== publicId)
+  const setChecksByStatus = (status: string, checks: CheckResponse[]) => {
+    checksByStatusCache.value.set(status, checks)
     
-    // Удалить из всех статусов
-    checksByStatus.value.forEach((checks, status) => {
-      const filtered = checks.filter(c => c.publicId !== publicId)
-      checksByStatus.value.set(status, filtered)
-    })
-  }
-  
-  /**
-   * Очистить все данные (при logout)
-   */
-  function clearAll() {
-    checksCache.value.clear()
-    userChecks.value = []
-    checksByStatus.value.clear()
-    
-    // Сбросить loading states
-    loading.value = {
-      userChecks: false,
-      byId: new Set(),
-      byStatus: new Set(),
-      create: false,
-      activate: new Set(),
-      cancel: new Set(),
+    // Обновить основной кеш
+    for (const check of checks) {
+      updateCheckCache(check)
     }
+  }
+  
+  /**
+   * Установить все чеки пользователя
+   */
+  const setUserChecks = (checks: CheckResponse[]) => {
+    userChecksData.value = checks
     
-    // Сбросить errors
-    errors.value = {
-      userChecks: null,
-      byId: new Map(),
-      byStatus: new Map(),
-      create: null,
-      activate: new Map(),
-      cancel: new Map(),
+    // Обновить основной кеш
+    for (const check of checks) {
+      checksCache.value.set(check.publicId, {
+        data: check,
+        timestamp: Date.now(),
+      })
+    }
+  }
+
+  // ==================== Loading State Management ====================
+  
+  /**
+   * Установить loading state
+   */
+  const setLoading = (
+    operation: keyof LoadingOperations,
+    value: boolean,
+    id?: string
+  ) => {
+    if (operation === 'create' || operation === 'userChecks') {
+      loading.value[operation] = value
+    } else if (id) {
+      if (value) {
+        loading.value[operation].set(id, true)
+      } else {
+        loading.value[operation].delete(id)
+      }
+    }
+  }
+
+  // ==================== Error State Management ====================
+  
+  /**
+   * Установить ошибку
+   */
+  const setError = (
+    operation: keyof ErrorOperations,
+    error: Error,
+    id?: string
+  ) => {
+    if (operation === 'create' || operation === 'userChecks') {
+      errors.value[operation] = error
+    } else if (id) {
+      errors.value[operation].set(id, error)
     }
   }
   
   /**
    * Очистить ошибку
    */
-  function clearError(type: keyof typeof errors.value, key?: string) {
-    if (type === 'userChecks' || type === 'create') {
-      errors.value[type] = null
-    } else if (key) {
-      const errorMap = errors.value[type] as Map<string, Error>
-      errorMap.delete(key)
-    }
-  }
-
-  // ============ HELPERS ============
-  
-  /**
-   * Установить loading state
-   */
-  function setLoading(
-    type: keyof typeof loading.value,
-    value: boolean,
-    key?: string
-  ) {
-    if (type === 'userChecks' || type === 'create') {
-      loading.value[type] = value
-    } else if (key) {
-      const loadingSet = loading.value[type] as Set<string>
-      if (value) {
-        loadingSet.add(key)
-      } else {
-        loadingSet.delete(key)
-      }
+  const clearError = (
+    operation: keyof ErrorOperations,
+    id?: string
+  ) => {
+    if (operation === 'create' || operation === 'userChecks') {
+      errors.value[operation] = null
+    } else if (id) {
+      errors.value[operation].delete(id)
     }
   }
   
   /**
-   * Установить ошибку
+   * Очистить все ошибки
    */
-  function setError(
-    type: keyof typeof errors.value,
-    error: Error | null,
-    key?: string
-  ) {
-    if (type === 'userChecks' || type === 'create') {
-      errors.value[type] = error
-    } else if (key) {
-      const errorMap = errors.value[type] as Map<string, Error>
-      if (error) {
-        errorMap.set(key, error)
-      } else {
-        errorMap.delete(key)
-      }
-    }
+  const clearAllErrors = () => {
+    errors.value.create = null
+    errors.value.userChecks = null
+    errors.value.byId.clear()
+    errors.value.byStatus.clear()
+    errors.value.activate.clear()
+    errors.value.cancel.clear()
   }
 
+  // ==================== Reset & Cleanup ====================
+  
+  /**
+   * Полная очистка store (при logout)
+   */
+  const clearAll = () => {
+    checksCache.value.clear()
+    checksByStatusCache.value.clear()
+    userChecksData.value = []
+    
+    // Очистить loading states
+    loading.value.create = false
+    loading.value.userChecks = false
+    loading.value.byId.clear()
+    loading.value.byStatus.clear()
+    loading.value.activate.clear()
+    loading.value.cancel.clear()
+    
+    // Очистить errors
+    clearAllErrors()
+  }
+  
+  /**
+   * Инвалидировать весь кеш (force refresh)
+   */
+  const invalidateCache = () => {
+    checksCache.value.clear()
+    checksByStatusCache.value.clear()
+  }
+
+  // ==================== Return (Public API) ====================
+  
   return {
     // State
-    checksCache,
-    userChecks,
-    checksByStatus,
+    userChecksData,
     loading,
     errors,
     
     // Computed
+    userChecks,
     hasUserChecks,
-    isLoadingAny,
+    activeChecks,
+    pendingChecks,
+    completedChecks,
+    checksByStatus,
+    hasAnyLoading,
+    hasAnyError,
+    
+    // Cache methods
     getCachedCheck,
-    
-    // Actions
     updateCheckCache,
-    setUserChecks,
-    setChecksByStatus,
     removeCheckFromCache,
-    clearAll,
-    clearError,
+    setChecksByStatus,
+    setUserChecks,
+    invalidateCache,
     
-    // Internal helpers (для composable)
+    // Loading methods
     setLoading,
+    
+    // Error methods
     setError,
+    clearError,
+    clearAllErrors,
+    
+    // Cleanup
+    clearAll,
   }
 })

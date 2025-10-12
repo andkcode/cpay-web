@@ -2,7 +2,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
-const SESSION_KEY = 'cpay_jwt_v1'
+const SESSION_KEY = 'some_test_token'
 
 /**
  * Простая promise-based mutex для предотвращения гонок при записи/чтении токена.

@@ -6,19 +6,27 @@ import type { CheckRequest, CheckResponse } from '~/types/invoice'
 /**
  * Composable для работы с Check API
  * 
- * Особенности:
- * - Использует fetchWithJwt из useAuthApi (авто-refresh токена)
- * - Интегрирован с Pinia store для реактивности
- * - Оптимизированное кеширование
- * - Гранулярные loading states
+ * Архитектура:
+ * - Thin слой над API (бизнес-логика в store)
+ * - Использует fetchWithJwt (авто-refresh токена)
+ * - Интегрирован с Pinia для реактивности
+ * - Оптимизированное кеширование с TTL
  * - Production-ready error handling
+ * - Type-safe операции
+ * 
+ * @example
+ * const { createCheck, getUserChecks, isLoading } = useCheckApi()
+ * const checks = await getUserChecks()
  */
 export function useCheckApi() {
   const { fetchWithJwt } = useAuthApi()
   const store = useCheckStore()
 
+  // ==================== API Methods ====================
+  
   /**
    * Создать новый чек
+   * @throws {Error} При ошибке создания
    */
   const createCheck = async (payload: CheckRequest): Promise<CheckResponse> => {
     store.setLoading('create', true)
@@ -34,7 +42,7 @@ export function useCheckApi() {
         throw new Error(response.message || 'Failed to create check')
       }
       
-      // Обновить кеш
+      // Обновить кеш и userChecks
       store.updateCheckCache(response.data)
       
       return response.data
@@ -48,7 +56,8 @@ export function useCheckApi() {
   }
 
   /**
-   * Активировать чек
+   * Активировать чек (перевести в ACTIVE)
+   * @throws {Error} При ошибке активации
    */
   const activateCheck = async (publicId: string): Promise<CheckResponse> => {
     store.setLoading('activate', true, publicId)
@@ -78,7 +87,8 @@ export function useCheckApi() {
   }
 
   /**
-   * Отменить чек
+   * Отменить чек (перевести в CANCELLED)
+   * @throws {Error} При ошибке отмены
    */
   const cancelCheck = async (publicId: string): Promise<CheckResponse> => {
     store.setLoading('cancel', true, publicId)
@@ -109,7 +119,10 @@ export function useCheckApi() {
 
   /**
    * Получить чек по publicId
-   * С оптимизированным кешированием
+   * 
+   * @param publicId - ID чека
+   * @param options.forceRefresh - Игнорировать кеш и загрузить с сервера
+   * @throws {Error} При ошибке загрузки
    */
   const getCheckById = async (
     publicId: string,
@@ -150,7 +163,10 @@ export function useCheckApi() {
 
   /**
    * Получить чеки по статусу
-   * С кешированием
+   * 
+   * @param status - Статус чека (PENDING, ACTIVE, COMPLETED, CANCELLED)
+   * @param options.forceRefresh - Игнорировать кеш
+   * @throws {Error} При ошибке загрузки
    */
   const getChecksByStatus = async (
     status: string,
@@ -191,7 +207,9 @@ export function useCheckApi() {
 
   /**
    * Получить все чеки пользователя
-   * С кешированием
+   * 
+   * @param options.forceRefresh - Игнорировать кеш
+   * @throws {Error} При ошибке загрузки
    */
   const getUserChecks = async (
     options?: { forceRefresh?: boolean }
@@ -224,6 +242,8 @@ export function useCheckApi() {
     }
   }
 
+  // ==================== Cache Management ====================
+  
   /**
    * Удалить чек из локального кеша
    * (не делает API запрос, только локальная операция)
@@ -233,50 +253,110 @@ export function useCheckApi() {
   }
 
   /**
+   * Инвалидировать весь кеш
+   * (следующий запрос будет загружен с сервера)
+   */
+  const invalidateCache = () => {
+    store.invalidateCache()
+  }
+
+  /**
    * Очистить все данные (при logout)
    */
   const clearAllChecks = () => {
     store.clearAll()
   }
 
+  // ==================== Loading State Helpers ====================
+  
   /**
-   * Получить loading state для конкретной операции
+   * Проверить loading для глобальных операций
    */
   const isLoading = (type: 'create' | 'userChecks'): boolean => {
     return store.loading[type]
   }
 
+  /**
+   * Проверить loading для конкретного чека
+   */
   const isLoadingById = (publicId: string): boolean => {
     return store.loading.byId.has(publicId)
   }
 
+  /**
+   * Проверить loading для статуса
+   */
   const isLoadingByStatus = (status: string): boolean => {
     return store.loading.byStatus.has(status)
   }
 
+  /**
+   * Проверить активацию чека
+   */
   const isActivating = (publicId: string): boolean => {
     return store.loading.activate.has(publicId)
   }
 
+  /**
+   * Проверить отмену чека
+   */
   const isCanceling = (publicId: string): boolean => {
     return store.loading.cancel.has(publicId)
   }
 
   /**
-   * Получить ошибку для конкретной операции
+   * Проверить любую loading операцию
+   */
+  const hasAnyLoading = (): boolean => {
+    return store.hasAnyLoading
+  }
+
+  // ==================== Error State Helpers ====================
+  
+  /**
+   * Получить ошибку для глобальных операций
    */
   const getError = (type: 'create' | 'userChecks'): Error | null => {
     return store.errors[type]
   }
 
+  /**
+   * Получить ошибку для конкретного чека
+   */
   const getErrorById = (publicId: string): Error | null => {
     return store.errors.byId.get(publicId) ?? null
   }
 
+  /**
+   * Получить ошибку для статуса
+   */
   const getErrorByStatus = (status: string): Error | null => {
     return store.errors.byStatus.get(status) ?? null
   }
 
+  /**
+   * Получить ошибку активации
+   */
+  const getActivateError = (publicId: string): Error | null => {
+    return store.errors.activate.get(publicId) ?? null
+  }
+
+  /**
+   * Получить ошибку отмены
+   */
+  const getCancelError = (publicId: string): Error | null => {
+    return store.errors.cancel.get(publicId) ?? null
+  }
+
+  /**
+   * Очистить все ошибки
+   */
+  const clearAllErrors = () => {
+    store.clearAllErrors()
+  }
+
+  // ==================== Return (Public API) ====================
+  
   return {
     // API methods
     createCheck,
@@ -288,6 +368,7 @@ export function useCheckApi() {
     
     // Cache management
     removeCheckFromCache,
+    invalidateCache,
     clearAllChecks,
     
     // Loading helpers
@@ -296,11 +377,15 @@ export function useCheckApi() {
     isLoadingByStatus,
     isActivating,
     isCanceling,
+    hasAnyLoading,
     
     // Error helpers
     getError,
     getErrorById,
     getErrorByStatus,
+    getActivateError,
+    getCancelError,
+    clearAllErrors,
     
     // Direct store access (для реактивности в компонентах)
     store,
