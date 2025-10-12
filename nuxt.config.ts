@@ -3,27 +3,29 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   runtimeConfig: {
     public: {
-      apiBase:
-        process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1', // proxy by default
-      tokenImagesBase: '/api/images/tokens/', // frontend proxy
-      botSecret: process.env.BOT_SECRET || 'some_test_token', // must match backend
+      apiBase: process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1',
+      tokenImagesBase: '/api/images/tokens/',
+      botSecret: process.env.BOT_SECRET || 'some_test_token',
     },
   },
+
   vite: {
     server: {
       proxy: {
-        '/api/images/tokens/':
-          'https://cpay-api-4fyr.onrender.com/images/tokens/',
+        '/api/images/tokens/': 'https://cpay-api-4fyr.onrender.com/images/tokens/',
         '/avatars/': 'https://cpay-api-4fyr.onrender.com/avatars/',
       },
     },
   },
+
   pages: true,
+
   app: {
     head: {
       link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
     },
   },
+
   modules: [
     '@nuxt/image',
     '@nuxt/ui',
@@ -39,6 +41,7 @@ export default defineNuxtConfig({
     '@nuxt/test-utils/module',
     'nuxt-cron',
   ],
+
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
@@ -51,89 +54,44 @@ export default defineNuxtConfig({
     },
     baseUrl: 'https://cpay-mini-app.netlify.app',
     locales: [
-      {
-        code: 'en',
-        iso: 'en',
-        name: 'English',
-        language: 'en-US',
-        file: 'en.json',
-      },
-      {
-        code: 'es',
-        iso: 'es',
-        name: 'Español',
-        language: 'es-ES',
-        file: 'es.json',
-      },
-      {
-        code: 'pt',
-        iso: 'pt',
-        name: 'Português',
-        language: 'pt-BR',
-        file: 'pt.json',
-      },
-      {
-        code: 'ru',
-        iso: 'ru',
-        name: 'Русский',
-        language: 'ru-RU',
-        file: 'ru.json',
-      },
-      {
-        code: 'zh',
-        iso: 'zh',
-        name: '中文',
-        language: 'zh-CN',
-        file: 'zh.json',
-      },
-      {
-        code: 'ar',
-        iso: 'ar',
-        name: 'العربية',
-        language: 'ar-AR',
-        file: 'ar.json',
-      },
+      { code: 'en', iso: 'en', name: 'English', language: 'en-US', file: 'en.json' },
+      { code: 'es', iso: 'es', name: 'Español', language: 'es-ES', file: 'es.json' },
+      { code: 'pt', iso: 'pt', name: 'Português', language: 'pt-BR', file: 'pt.json' },
+      { code: 'ru', iso: 'ru', name: 'Русский', language: 'ru-RU', file: 'ru.json' },
+      { code: 'zh', iso: 'zh', name: '中文', language: 'zh-CN', file: 'zh.json' },
+      { code: 'ar', iso: 'ar', name: 'العربية', language: 'ar-AR', file: 'ar.json' },
     ],
   },
+
   css: ['~/assets/css/main.css'],
+
   postcss: {
     plugins: {
       '@tailwindcss/postcss': {},
       autoprefixer: {},
     },
   },
+
   security: {
     headers: {
       contentSecurityPolicy: {
         'default-src': ["'self'"],
-        'connect-src': [
-          "'self'",
-          'https://cpay-api-4fyr.onrender.com',
-          'https:',
-          'https://api.iconify.design',
-          'wss:',
-          'ws:',
-        ],
         'script-src': [
           "'self'",
           "'unsafe-inline'",
           'https://telegram.org',
           "'nonce-telegram-web-app'",
           'https://cpay-api-4fyr.onrender.com',
-          // Include all existing hashes
           "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
           "'sha256-3XXqWxI9OTxtuDlp6lPd/HCl8h/55xBZ5KCDXGLEL1g='",
           "'sha256-PNbOhyo/90mlOdTzddmadkebIRFEXmlBVQ7uPC8R1qk='",
           "'sha256-vfmkgeJHzpIa0hOTii+o2j2q0uR9M3/uSBMEsFp8/e4='",
-          "'sha384-L2dM0xahHzJ5ZavRyNdGzc7lMTocwuY1skU7I4JVP9LW3faqcO8octouWYjrEpyF'",
-          "'sha384-J7z54U7Jw2KEmnZ/Crk2VWlvpXmQWwEOW4tdPAlZXxsFc5CeyYoq+e1trr8fc2B/'",
-          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='",
         ],
         'script-src-elem': [
           "'self'",
           "'unsafe-inline'",
-          'https://cpay-api-4fyr.onrender.com',
           'https://telegram.org',
+          'https://cpay-api-4fyr.onrender.com',
           "'nonce-telegram-web-app'",
         ],
         'img-src': [
@@ -154,13 +112,18 @@ export default defineNuxtConfig({
         ],
         'connect-src': [
           "'self'",
+          'https://cpay-api-4fyr.onrender.com',
           'https://cpay-mini-app.netlify.app',
-          'data:',
           'https:',
+          'wss:',
+          'ws:',
+          'data:',
+          'https://api.iconify.design',
         ],
       },
     },
   },
+
   image: {
     domains: ['www.rapid7.com', 'www.gravatar.com'],
     netlify: {
@@ -175,6 +138,7 @@ export default defineNuxtConfig({
       },
     },
   },
+
   cron: {
     jobs: [
       {
