@@ -48,7 +48,9 @@ export function useTokenApi() {
    * Fetch all available tokens
    */
   async function getAllTokens(): Promise<Token[]> {
-    if (!toValue(isAuthenticated)) throw new Error('Not authenticated')
+    if (!isAuthenticated && !useAuthApi().getToken()) {
+      throw new Error('Not authenticated')
+    }
 
     const response = await fetchWithJwt<Token[]>('/tokens', { method: 'GET' })
     return response.data || []
@@ -69,7 +71,9 @@ export function useTokenApi() {
    * Fetch a single token by ID
    */
   async function getTokenById(id: number): Promise<Token | null> {
-    if (!toValue(isAuthenticated)) throw new Error('Not authenticated')
+    if (!isAuthenticated && !useAuthApi().getToken()) {
+      throw new Error('Not authenticated')
+    }
 
     const response = await fetchWithJwt<TokenResponse>(
       `/tokens/${id}`,

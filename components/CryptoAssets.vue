@@ -107,7 +107,7 @@ import { storeToRefs } from 'pinia'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 
-import { useTokenStore, type Token } from '@/stores/useTokenStore'
+import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 
 // Props
