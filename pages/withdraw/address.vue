@@ -1,44 +1,32 @@
 <template>
-  <div class="flex flex-col items-center justify-center mt-4 w-full pb-20">
+  <div class="flex flex-col items-center justify-center mt-4 w-full">
     <!-- Loading State -->
-    <div v-if="isInitializing" class="flex flex-col items-center justify-center w-full py-12">
+    <div v-if="isLoadingData" class="flex flex-col items-center justify-center w-full">
       <Spinner />
-      <span class="text-[#9b9b9b] mt-2">{{ $t('loading') }}</span>
+      <span class="text-[#9b9b9b]">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="initError" class="text-red-500 text-center py-4 px-4">
-      <p>{{ initError }}</p>
-      <button
-        @click="retryInit"
-        class="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-      >
-        {{ $t('retry') }}
-      </button>
+    <div v-else-if="displayError" class="text-red-500 text-center py-4">
+      {{ $t(displayError || 'somethingWentWrong') }}
     </div>
 
     <!-- Main Content -->
     <section v-else class="w-full rounded-lg flex flex-col space-y-4">
-      <!-- Token Selection -->
+      <!-- Token Header -->
       <UButton
         class="flex bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent px-0 py-0 text-white flex-row items-center justify-between w-full"
-        :to="`/withdraw?back=${encodeURIComponent(route.fullPath)}`"
+        to="/withdraw"
       >
         <div class="flex flex-row items-start justify-center">
           <img
-            v-if="tokenImage"
             :src="tokenImage"
-            :alt="selectedToken?.name"
-            class="w-10 rounded-full h-10 mr-4 object-cover"
+            :alt="selectedToken?.symbol"
+            class="w-10 rounded-full h-10 mr-4"
+            @error="handleTokenImageError"
           />
-          <div
-            v-else
-            class="w-10 h-10 mr-4 rounded-full bg-[#2c2c2c] flex items-center justify-center"
-          >
-            <span class="text-xs text-[#9b9b9b]">{{ tokenSymbol }}</span>
-          </div>
           <div class="flex flex-col space-y-0.5 items-start justify-center">
-            <h3 class="text-white font-semibold">{{ selectedToken?.name || tokenSymbol }}</h3>
+            <h3 class="text-white font-semibold">{{ selectedToken?.name }}</h3>
             <div class="flex justify-center">
               <p class="flex items-center gap-1 text-blue-600 text-sm">
                 {{ $t('changeAsset') }}
@@ -48,35 +36,27 @@
           </div>
         </div>
         <div class="flex flex-col space-y-1 items-end justify-center">
-          <p class="font-semibold text-white">
-            {{ formatBalance(availableBalance) }} {{ tokenSymbol }}
-          </p>
+          <p class="font-semibold text-white">{{ formatBalance(availableBalance) }} {{ selectedToken?.symbol }}</p>
           <p class="text-[#9b9b9b] text-sm">
-            ${{ formatBalance(availableBalance * tokenPrice, 2) }}
+            ${{ formatBalance(availableBalance * tokenPrice) }}
           </p>
         </div>
       </UButton>
 
-      <!-- Chain Selection -->
+      <!-- Chain Header -->
       <UButton
         class="flex px-0 py-0 bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent text-white flex-row items-center justify-between w-full"
-        :to="`/withdraw/chain?token=${tokenSymbol}&back=${encodeURIComponent(route.fullPath)}`"
+        :to="`/withdraw/chain?token=${tokenSymbol}`"
       >
         <div class="flex flex-row items-center justify-center">
           <img
-            v-if="chainImage"
             :src="chainImage"
-            :alt="selectedChain?.fullName"
-            class="w-10 rounded-full h-10 mr-4 object-cover"
+            :alt="selectedChain?.name"
+            class="w-10 rounded-full h-10 mr-4"
+            @error="handleChainImageError"
           />
-          <div
-            v-else
-            class="w-10 h-10 mr-4 rounded-full bg-[#2c2c2c] flex items-center justify-center"
-          >
-            <span class="text-xs text-[#9b9b9b]">{{ chainSymbol }}</span>
-          </div>
           <div class="flex flex-col space-y-0.5 items-start justify-center">
-            <h3 class="text-white font-semibold">{{ selectedChain?.fullName || chainSymbol }}</h3>
+            <h3 class="text-white font-semibold">{{ selectedChain?.fullName }}</h3>
             <div class="flex justify-center">
               <p class="flex items-center gap-1 text-blue-600 text-sm">
                 {{ $t('changeNetwork') }}
@@ -87,14 +67,14 @@
         </div>
         <div class="flex flex-col space-y-0.5 items-end justify-center">
           <p class="font-semibold text-white">
-            {{ withdrawalFee }} {{ tokenSymbol }}
+            {{ formatBalance(withdrawalFee) }} {{ selectedToken?.symbol }}
           </p>
           <p class="text-[#9b9b9b] text-sm">{{ $t('fee') }}</p>
         </div>
       </UButton>
 
-      <!-- Address Input -->
       <div class="space-y-6 mt-2 mb-2">
+        <!-- Address input -->
         <div class="space-y-2">
           <div
             class="relative w-full rounded-[0.8rem] border-2 duration-200 transition-all"
@@ -105,25 +85,17 @@
             "
           >
             <input
-              v-model="withdrawalAddress"
+              v-model="toAddress"
               id="address"
               type="text"
               placeholder=" "
-              class="peer w-full py-2.5 px-4 outline-none bg-transparent text-white"
+              class="peer w-full py-2.5 px-4 outline-none bg-transparent"
               @input="validateAddressInput"
               @blur="validateAddressInput"
-              :disabled="isProcessing"
             />
             <label
               for="address"
-              class="absolute left-4 top-2.5 text-sm transition-all pointer-events-none
-                peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b]
-                peer-focus:top-[-0.55rem] peer-focus:left-3 peer-focus:px-1 peer-focus:bg-[#1d1d1d] 
-                peer-focus:font-semibold peer-focus:text-xs peer-focus:text-blue-600
-                peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:left-3
-                peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d]
-                peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:font-semibold
-                peer-[&:not(:placeholder-shown)]:text-[#9b9b9b]"
+              class="absolute left-4 top-2.5 text-sm transition-all peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b] peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
             >
               {{ $t('address') }}
             </label>
@@ -133,474 +105,343 @@
           </p>
         </div>
 
-        <!-- Amount Input -->
-        <div class="w-full space-y-2">
-          <div
-            class="relative w-full items-center justify-center rounded-[0.8rem] border-2 transition-all duration-200"
-            :class="
-              amountError
-                ? 'border-red-500'
-                : 'border-[#2c2c2c] focus-within:border-blue-600'
-            "
-          >
-            <input
-              v-model="withdrawAmount"
-              type="number"
-              step="any"
-              placeholder=" "
-              id="amount"
-              class="peer w-full py-2.5 px-4 pr-16 outline-none bg-transparent text-white"
-              @input="validateAmount"
-              @blur="validateAmount"
-              :disabled="isProcessing"
-            />
-            <label
-              for="amount"
-              class="absolute left-4 top-2.5 text-sm transition-all pointer-events-none
-                peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b]
-                peer-focus:top-[-0.55rem] peer-focus:left-3 peer-focus:px-1 peer-focus:bg-[#1d1d1d]
-                peer-focus:font-semibold peer-focus:text-xs peer-focus:text-blue-600
-                peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:left-3
-                peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d]
-                peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:font-semibold
-                peer-[&:not(:placeholder-shown)]:text-[#9b9b9b]"
+        <!-- Amount input -->
+        <div class="w-full space-y-6">
+          <div class="space-y-2">
+            <div
+              class="relative w-full items-center justify-center rounded-[0.8rem] border-2 transition-all duration-200"
+              :class="
+                amountError
+                  ? 'border-red-500'
+                  : 'border-[#2c2c2c] focus-within:border-blue-600'
+              "
             >
-              {{ $t('amountLower') }} {{ tokenSymbol }}
-            </label>
+              <input
+                v-model="withdrawAmount"
+                type="number"
+                placeholder=" "
+                id="amount"
+                class="peer w-full py-2.5 px-4 outline-none bg-transparent"
+                @input="validateAmount"
+                @blur="validateAmount"
+              />
+              <label
+                for="amount"
+                class="absolute left-4 top-2.5 text-sm transition-all peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b] peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
+              >
+                {{ $t('amountLower') }} {{ selectedToken?.symbol }}
+              </label>
 
-            <button
-              type="button"
-              @click="setMaxAmount"
-              class="absolute right-4 top-1/2 -translate-y-1/2 px-2 py-1 text-sm font-bold text-blue-600 hover:text-blue-700 active:text-blue-800 transition-colors"
-              :disabled="isProcessing"
-            >
-              {{ $t('max') }}
-            </button>
+              <UButton
+                type="button"
+                @click="setMaxAmount"
+                class="absolute cursor-pointer right-4 top-1/2 -translate-y-1/2 px-0 py-0 text-sm bg-transparent font-bold text-blue-600 hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent"
+              >
+                {{ $t('max') }}
+              </UButton>
+            </div>
+            <p v-if="amountError" class="text-red-500 text-sm px-4">
+              {{ amountError }}
+            </p>
           </div>
-          <p v-if="amountError" class="text-red-500 text-sm px-4">
-            {{ amountError }}
-          </p>
-          <p v-if="withdrawAmount && !amountError" class="text-[#9b9b9b] text-sm px-4">
-            ≈ ${{ formatBalance(Number(withdrawAmount) * tokenPrice, 2) }}
-          </p>
-        </div>
 
-        <!-- Comment Input (TON only) -->
-        <div v-if="showCommentInput" class="space-y-2">
           <input
-            v-model="comment"
+            v-model="commentText"
+            v-if="toggleComment"
             type="text"
-            :placeholder="$t('commentOptional')"
-            class="w-full p-2.5 outline-none rounded-[0.8rem] border-2 border-[#2c2c2c] text-white bg-transparent transition-all duration-200 focus:border-blue-600"
-            :disabled="isProcessing"
+            :placeholder="$t('comment')"
+            class="w-full p-2.5 outline-none rounded-[0.8rem] border-2 border-[#2c2c2c] text-white transition-all duration-200 focus-within:border-blue-600"
           />
         </div>
-
-        <!-- Add Comment Button (TON only) -->
-        <button
-          v-if="!showCommentInput && chainSymbol === 'TON'"
-          @click="showCommentInput = true"
-          class="w-full text-blue-600 hover:text-blue-700 active:text-blue-800 text-sm py-2 transition-colors"
-        >
-          + {{ $t('addComment') }}
-        </button>
       </div>
 
-      <!-- Info Block -->
-      <div class="bg-[#2c2c2c]/30 rounded-lg p-4 space-y-2 text-sm">
-        <div class="flex justify-between text-[#9b9b9b]">
-          <span>{{ $t('minWithdrawal') }}</span>
-          <span class="text-white">{{ minWithdrawal }} {{ tokenSymbol }}</span>
-        </div>
-        <div class="flex justify-between text-[#9b9b9b]">
-          <span>{{ $t('networkFee') }}</span>
-          <span class="text-white">{{ withdrawalFee }} {{ tokenSymbol }}</span>
-        </div>
-        <div v-if="withdrawAmount && !amountError" class="flex justify-between text-[#9b9b9b] pt-2 border-t border-[#2c2c2c]">
-          <span>{{ $t('youWillReceive') }}</span>
-          <span class="text-white font-semibold">
-            {{ formatBalance(Number(withdrawAmount) - withdrawalFee) }} {{ tokenSymbol }}
-          </span>
-        </div>
-      </div>
+      <UButton
+        @click="addComment"
+        v-if="!toggleComment && chainSymbol === 'TON'"
+        class="w-full cursor-pointer text-blue-600 bg-transparent hover:text-blue-800 active:text-blue-800 hover:bg-transparent active:bg-transparent text-sm rounded-sm"
+      >
+        + {{ $t('addComment') }}
+      </UButton>
 
-      <!-- Processing Error -->
-      <p v-if="processingError" class="text-red-500 text-sm text-center">
-        {{ processingError }}
-      </p>
+      <p v-if="validationError" class="text-red-500 text-sm">{{ validationError }}</p>
     </section>
 
-    <!-- Continue Button -->
     <button
       @click="confirmWithdrawal"
-      class="bottom-2 w-[calc(100%-2rem)] fixed rounded-lg justify-center items-center bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3 px-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-      :disabled="!isFormValid || isProcessing"
+      class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+      :disabled="!isFormValid || isSubmitting"
+      :class="{ 'opacity-50 cursor-not-allowed': !isFormValid || isSubmitting }"
     >
-      <span v-if="isProcessing">{{ $t('processing') }}...</span>
-      <span v-else>{{ $t('continue') }}</span>
+      {{ isSubmitting ? $t('validating') : $t('continue') }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useI18n } from 'vue-i18n'
-
-// Components
-import Spinner from '@/components/Spinner.vue'
-
-// Stores
-import { useTokenStore } from '@/stores/useTokenStore'
-import { useBalanceStore } from '@/stores/useBalanceStore'
-import { useAuthStore } from '@/stores/useAuthStore'
-
-// API Composables
 import { useTokenApi } from '@/composables/useTokenApi'
-import { useBalanceApi } from '@/composables/useBalanceApi'
-
-// Utils
+import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
+import { useBalanceStore } from '@/stores/useBalanceStore'
+import { storeToRefs } from 'pinia'
 import { validateAddress } from '@/utils/validators'
-
-// Types
+import Spinner from '@/components/Spinner.vue'
 import type { Token, Chain } from '@/stores/useTokenStore'
 
-// ===== Setup =====
+// ===========================
+// SETUP & INITIALIZATION
+// ===========================
+
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
 
-// Stores
-const tokenStore = useTokenStore()
+// API & Store
+const { getTokenBySymbol } = useTokenApi()
+const { getChainsForToken, store: withdrawalStore } = useWithdrawalApi()
 const balanceStore = useBalanceStore()
-const authStore = useAuthStore()
+const { isLoadingChains } = storeToRefs(withdrawalStore)
 
-// API
-const tokenApi = useTokenApi()
-const balanceApi = useBalanceApi()
+// ===========================
+// LOCAL STATE
+// ===========================
 
-// ===== Local State =====
 const tokenSymbol = ref('')
 const chainSymbol = ref('')
+const selectedToken = ref<Token | null>(null)
+const selectedChain = ref<Chain | null>(null)
+
 const withdrawAmount = ref('')
-const withdrawalAddress = ref('')
-const comment = ref('')
-const showCommentInput = ref(false)
+const toAddress = ref('')
+const commentText = ref('')
+const toggleComment = ref(false)
 
-// Validation errors
-const addressError = ref('')
 const amountError = ref('')
+const addressError = ref('')
+const validationError = ref('')
 
-// UI state
-const isInitializing = ref(false)
-const initError = ref<string | null>(null)
-const isProcessing = ref(false)
-const processingError = ref<string | null>(null)
+const isSubmitting = ref(false)
+const initialLoadComplete = ref(false)
 
-// ===== Computed Properties =====
+// ===========================
+// COMPUTED PROPERTIES
+// ===========================
 
-// Selected token
-const selectedToken = computed<Token | undefined>(() => {
-  return tokenStore.getTokenBySymbol(tokenSymbol.value)
+const isLoadingData = computed(() => 
+  isLoadingChains.value && !initialLoadComplete.value
+)
+
+const displayError = computed(() => {
+  if (!selectedToken.value) return `Token ${tokenSymbol.value} not found`
+  if (!selectedChain.value) return `Network ${chainSymbol.value} not available`
+  return null
 })
 
-// Selected chain
-const selectedChain = computed<Chain | undefined>(() => {
-  const chains = tokenStore.getCachedChains(tokenSymbol.value)
-  return chains?.find(c => c.name === chainSymbol.value)
-})
+const availableBalance = computed(() => 
+  balanceStore.getAvailableBalance(tokenSymbol.value)
+)
 
-// Token data
-const tokenPrice = computed(() => selectedToken.value?.price ?? 0)
-const withdrawalFee = computed(() => selectedToken.value?.withdrawalFee ?? 0)
-const minWithdrawal = computed(() => selectedToken.value?.minWithdrawal ?? 0)
+const tokenPrice = computed(() => selectedToken.value?.price || 0)
+const withdrawalFee = computed(() => selectedToken.value?.withdrawalFee || 0)
+const minWithdrawal = computed(() => selectedToken.value?.minWithdrawal || 0)
 
-// Token image (convert base64 to data URL)
 const tokenImage = computed(() => {
-  if (!selectedToken.value?.imageBase64) return ''
-  const imageType = selectedToken.value.imageType || 'image/png'
-  return `data:${imageType};base64,${selectedToken.value.imageBase64}`
+  if (!selectedToken.value) return ''
+  const token = selectedToken.value
+  if (token.imageBase64 && token.imageType) {
+    return `data:${token.imageType};base64,${token.imageBase64}`
+  }
+  return token.imageDataUrl || token.icon || ''
 })
 
-// Chain image
 const chainImage = computed(() => {
-  if (!selectedChain.value?.imageBase64) return ''
-  const imageType = selectedChain.value.imageType || 'image/png'
-  return `data:${imageType};base64,${selectedChain.value.imageBase64}`
+  if (!selectedChain.value) return ''
+  const chain = selectedChain.value
+  if (chain.imageBase64 && chain.imageType) {
+    return `data:${chain.imageType};base64,${chain.imageBase64}`
+  }
+  return chain.imageDataUrl || ''
 })
 
-// Available balance
-const availableBalance = computed(() => {
-  return balanceStore.getAvailableBalance(tokenSymbol.value)
-})
-
-// Maximum withdrawable amount (balance - fee)
-const maxWithdrawableAmount = computed(() => {
-  const balance = availableBalance.value
-  const fee = withdrawalFee.value
-  return Math.max(0, balance - fee)
-})
-
-// Form validation
 const isFormValid = computed(() => {
   return (
-    !!withdrawAmount.value &&
-    !!withdrawalAddress.value &&
+    withdrawAmount.value &&
+    toAddress.value &&
     !amountError.value &&
     !addressError.value &&
-    Number(withdrawAmount.value) > 0 &&
-    !isProcessing.value
+    Number(withdrawAmount.value) > 0
   )
 })
 
-// ===== Methods =====
+// ===========================
+// METHODS
+// ===========================
 
-/**
- * Format balance with proper decimals
- */
-function formatBalance(value: number, decimals = 8): string {
+const formatBalance = (value: number, maxDecimals = 8): string => {
   if (!value || isNaN(value)) return '0'
-  const [intPart, decPart] = value.toFixed(decimals).split('.')
-  const formattedInt = Number(intPart).toLocaleString('en-US')
-  
-  if (!decPart || Number(decPart) === 0) return formattedInt
-  
-  // Remove trailing zeros
-  const trimmedDec = decPart.replace(/0+$/, '')
-  return trimmedDec ? `${formattedInt}.${trimmedDec}` : formattedInt
+  const [int, dec] = value.toString().split('.')
+  const formatted = Number(int).toLocaleString('en-US')
+  if (!dec || Number(dec) === 0) return formatted
+  const trimmed = dec.slice(0, maxDecimals).replace(/0+$/, '')
+  return trimmed ? formatted + '.' + trimmed : formatted
 }
 
-/**
- * Set max amount
- */
-function setMaxAmount() {
-  if (maxWithdrawableAmount.value > 0) {
-    withdrawAmount.value = maxWithdrawableAmount.value.toString()
-    validateAmount()
+const handleTokenImageError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  target.src = `https://via.placeholder.com/40/333/fff?text=${tokenSymbol.value}`
+}
+
+const handleChainImageError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  target.src = `https://via.placeholder.com/40/333/fff?text=${chainSymbol.value}`
+}
+
+const validateAddressInput = () => {
+  if (!toAddress.value) {
+    addressError.value = 'Address is required'
+    return false
   }
-}
-
-/**
- * Validate address input
- */
-function validateAddressInput() {
+  
+  if (!validateAddress(toAddress.value, chainSymbol.value)) {
+    addressError.value = 'Invalid address format for this network'
+    return false
+  }
+  
   addressError.value = ''
-  
-  if (!withdrawalAddress.value.trim()) {
-    addressError.value = t('addressIsRequired')
-    return
-  }
-
-  if (!validateAddress(withdrawalAddress.value, chainSymbol.value)) {
-    addressError.value = t('wrongAddressFormat')
-    return
-  }
+  return true
 }
 
-/**
- * Validate amount input
- */
-function validateAmount() {
-  amountError.value = ''
-  
+const validateAmount = () => {
   const amount = Number(withdrawAmount.value)
   
   if (!withdrawAmount.value || isNaN(amount)) {
-    amountError.value = t('pleaseEnterValidNumber')
-    return
+    amountError.value = 'Please enter a valid number'
+    return false
   }
-
+  
   if (amount <= 0) {
-    amountError.value = t('amountMustBePositive')
-    return
+    amountError.value = 'Amount must be greater than 0'
+    return false
   }
-
+  
   if (amount < minWithdrawal.value) {
-    amountError.value = `${t('minAmount')} ${minWithdrawal.value} ${tokenSymbol.value}`
-    return
+    amountError.value = `Minimum withdrawal is ${formatBalance(minWithdrawal.value)} ${tokenSymbol.value}`
+    return false
   }
-
-  if (amount > availableBalance.value) {
-    amountError.value = `${t('insufficientBalance')}. ${t('available')}: ${formatBalance(availableBalance.value)} ${tokenSymbol.value}`
-    return
+  
+  const totalAmount = amount + withdrawalFee.value
+  if (totalAmount > availableBalance.value) {
+    amountError.value = `Insufficient balance (including fee: ${formatBalance(withdrawalFee.value)} ${tokenSymbol.value})`
+    return false
   }
-
-  const totalWithFee = amount + withdrawalFee.value
-  if (totalWithFee > availableBalance.value) {
-    amountError.value = `${t('maxAmount')} ${formatBalance(maxWithdrawableAmount.value)} ${tokenSymbol.value} (${t('includingFee')})`
-    return
-  }
+  
+  amountError.value = ''
+  return true
 }
 
-/**
- * Initialize page data
- */
-async function initializePage() {
-  // Check authentication
-  if (!authStore.isAuthenticated) {
-    router.push('/login')
-    return
-  }
-
-  // Get query params
-  tokenSymbol.value = (route.query.token as string) || ''
-  chainSymbol.value = (route.query.chain as string) || ''
-
-  if (!tokenSymbol.value || !chainSymbol.value) {
-    router.push('/withdraw')
-    return
-  }
-
-  isInitializing.value = true
-  initError.value = null
-
-  try {
-    // Fetch data in parallel
-    await Promise.all([
-      // Fetch tokens (if not cached)
-      tokenApi.getAllTokens().catch(err => {
-        console.error('Failed to fetch tokens:', err)
-        throw new Error(t('failedToLoadTokens'))
-      }),
-      // Fetch chains for token
-      tokenApi.getChainsForToken(tokenSymbol.value).catch(err => {
-        console.error('Failed to fetch chains:', err)
-        throw new Error(t('failedToLoadChains'))
-      }),
-      // Fetch balances
-      balanceStore.fetchBalances().catch(err => {
-        console.error('Failed to fetch balances:', err)
-        throw new Error(t('failedToLoadBalances'))
-      }),
-    ])
-
-    // Validate that token and chain exist
-    if (!selectedToken.value) {
-      throw new Error(`${t('tokenNotFound')}: ${tokenSymbol.value}`)
-    }
-
-    if (!selectedChain.value) {
-      throw new Error(`${t('chainNotFound')}: ${chainSymbol.value}`)
-    }
-
-    // Check if chain is active
-    if (selectedChain.value.isTestnet && !import.meta.dev) {
-      throw new Error(t('testnetNotAvailable'))
-    }
-
-  } catch (err: any) {
-    console.error('Initialization error:', err)
-    initError.value = err?.message || t('failedToLoadData')
-  } finally {
-    isInitializing.value = false
-  }
-}
-
-/**
- * Retry initialization
- */
-async function retryInit() {
-  await initializePage()
-}
-
-/**
- * Confirm withdrawal and navigate to confirmation page
- */
-function confirmWithdrawal() {
-  // Final validation
-  validateAddressInput()
+const setMaxAmount = () => {
+  const maxAfterFee = Math.max(0, availableBalance.value - withdrawalFee.value)
+  withdrawAmount.value = maxAfterFee.toString()
   validateAmount()
+}
 
-  if (!isFormValid.value) {
+const addComment = () => {
+  toggleComment.value = !toggleComment.value
+}
+
+const loadData = async () => {
+  try {
+    tokenSymbol.value = route.query.token as string
+    chainSymbol.value = route.query.chain as string
+
+    if (!tokenSymbol.value || !chainSymbol.value) {
+      router.push('/withdraw')
+      return
+    }
+
+    // Find token
+    const token = getTokenBySymbol(tokenSymbol.value)
+    if (!token) {
+      throw new Error(`Token ${tokenSymbol.value} not found`)
+    }
+    selectedToken.value = token
+
+    // Fetch balance
+    await balanceStore.fetchBalances()
+
+    // Get chains
+    const chains = await getChainsForToken(tokenSymbol.value)
+    const chain = chains.find(c => c.name === chainSymbol.value)
+    
+    if (!chain) {
+      throw new Error(`Network ${chainSymbol.value} not available`)
+    }
+    selectedChain.value = chain
+
+  } catch (error: any) {
+    console.error('[WithdrawAddress] Load error:', error)
+    validationError.value = error.message || 'Failed to load withdrawal data'
+  } finally {
+    initialLoadComplete.value = true
+  }
+}
+
+const confirmWithdrawal = () => {
+  // Validate all fields
+  const isAddressValid = validateAddressInput()
+  const isAmountValid = validateAmount()
+
+  if (!isAddressValid || !isAmountValid) {
+    validationError.value = 'Please fix the errors above'
     return
   }
 
-  // Navigate to confirmation page with all data
+  // Navigate to confirmation page
   router.push({
     path: '/withdraw/confirm',
     query: {
       token: tokenSymbol.value,
       chain: chainSymbol.value,
       amount: withdrawAmount.value,
-      address: withdrawalAddress.value,
-      ...(comment.value && { comment: comment.value }),
-    },
+      address: toAddress.value.trim(),
+      ...(commentText.value && { comment: commentText.value })
+    }
   })
 }
 
-// ===== Telegram WebApp Integration =====
-declare global {
-  interface Window {
-    Telegram?: {
-      WebApp: {
-        ready: () => void
-        expand: () => void
-        BackButton: {
-          show: () => void
-          hide: () => void
-          onClick: (callback: () => void) => void
-          offClick: (callback: () => void) => void
-        }
-      }
-    }
-  }
-}
+// ===========================
+// LIFECYCLE HOOKS
+// ===========================
 
-let backButtonHandler: (() => void) | null = null
+onMounted(async () => {
+  await loadData()
 
-function setupTelegramWebApp() {
-  if (window.Telegram?.WebApp) {
+  // Telegram WebApp integration
+  if (process.client && window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
-    
-    backButtonHandler = () => {
-      router.push(`/withdraw/chain?token=${tokenSymbol.value}`)
-    }
-    
     WebApp.BackButton.show()
-    WebApp.BackButton.onClick(backButtonHandler)
+    WebApp.BackButton.onClick(() => {
+      router.push(`/withdraw/chain?token=${tokenSymbol.value}`)
+    })
   }
-}
-
-function cleanupTelegramWebApp() {
-  if (window.Telegram?.WebApp && backButtonHandler) {
-    window.Telegram.WebApp.BackButton.offClick(backButtonHandler)
-    window.Telegram.WebApp.BackButton.hide()
-    backButtonHandler = null
-  }
-}
-
-// ===== Lifecycle =====
-onMounted(async () => {
-  setupTelegramWebApp()
-  await initializePage()
 })
 
-onUnmounted(() => {
-  cleanupTelegramWebApp()
-})
+// Declare global types
+declare global {
+  interface Window {
+    Telegram?: any
+  }
+}
 </script>
 
 <style scoped>
-/* Remove number input spinners */
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-
 input[type='number'] {
   -moz-appearance: textfield;
-}
-
-/* Disabled state */
-input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-button:disabled {
-  cursor: not-allowed;
 }
 </style>
