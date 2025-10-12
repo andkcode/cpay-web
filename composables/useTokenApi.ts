@@ -1,5 +1,5 @@
 // composables/useTokenApi.ts
-import { useRuntimeConfig } from '#app'
+import { useRuntimeConfig, toValue } from '#app'
 import { useAuthApi } from './useAuthApi'
 
 export interface Token {
@@ -47,12 +47,9 @@ export function useTokenApi() {
    * Fetch all available tokens
    */
   async function getAllTokens(): Promise<Token[]> {
-    if (!isAuthenticated) throw new Error('Not authenticated')
+    if (!toValue(isAuthenticated)) throw new Error('Not authenticated')
 
-    const response = await fetchWithJwt<{ data: Token[] }>(
-      `${config.public.apiBase}/tokens`,
-      { method: 'GET' }
-    )
+    const response = await fetchWithJwt<Token[]>('/tokens', { method: 'GET' })
     return response.data || []
   }
 
@@ -61,7 +58,7 @@ export function useTokenApi() {
    */
   async function getChainsForToken(symbol: string): Promise<Chain[]> {
     const response = await fetchWithJwt<ChainResponse>(
-      `${config.public.apiBase}/tokens/${symbol}/chains`,
+      `/tokens/${symbol}/chains`,
       { method: 'GET' }
     )
     return response.data || []
@@ -71,10 +68,10 @@ export function useTokenApi() {
    * Fetch a single token by ID
    */
   async function getTokenById(id: number): Promise<Token | null> {
-    if (!isAuthenticated) throw new Error('Not authenticated')
+    if (!toValue(isAuthenticated)) throw new Error('Not authenticated')
 
     const response = await fetchWithJwt<TokenResponse>(
-      `${config.public.apiBase}/tokens/${id}`,
+      `/tokens/${id}`,
       { method: 'GET' }
     )
     return response.data || null
