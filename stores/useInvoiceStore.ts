@@ -1,285 +1,258 @@
 // stores/useInvoiceStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, reactive, watch } from 'vue'
-import type { Ref } from 'vue'
-import { useAuthStore } from './useAuthStore' // ваш store auth
-import { useAuthApi } from '@/composables/useAuthApi' // предполагается, что у вас есть этот composable
-import type { InvoiceRequest, InvoiceResponse } from '~/types/invoice'
+import { ref, computed, watch } from 'vue'
+import { useAuthStore } from './useAuthStore'
+import type { InvoiceResponse } from '~/types/invoice'
 
 /**
- * Minimal promise mutex to prevent race conditions when mutating store state.
+ * Invoice Store - централизованное управление состоянием инвойсов
+ * - Реактивное кэширование данных
+ * - Автоматическая синхронизация с auth state
+ * - Оптимизированные updates и error handling
  */
-class SimpleMutex {
-  private _locking: Promise<void> = Promise.resolve()
-  lock<T>(fn: () => Promise<T> | T): Promise<T> {
-    const p = this._locking.then(() => Promise.resolve(fn()))
-    this._locking = p.then(() => undefined, () => undefined)
-    return p
-  }
-}
-
-const mutex = new SimpleMutex()
-
-type InvoiceMap = Record<string, InvoiceResponse>
-
 export const useInvoiceStore = defineStore('invoice', () => {
-  // minimal reactive state
-  const byId = ref<Record<string, InvoiceResponse>>({}) // normalized
-  const lists = ref<Record<string, string[]>>({}) // status -> [publicId,...]
-  const loading = ref(false)
-  const error = ref<string | null>(null)
-
-  // meta for caching/memoization
-  const meta = reactive({
-    lastFetchedByStatus: {} as Record<string, number>,
-    lastFetchedByUser: 0,
-    cacheTTL: 60_000, // ms, default 60s (поменяйте при необходимости)
-  })
-
-  // helpers
-  const authApi = useAuthApi()
   const authStore = useAuthStore()
 
-  const isEmpty = computed(() => Object.keys(byId.value).length === 0)
+  // ============ State ============
+  
+  // Single invoice cache (by publicId)
+  const invoiceCache = ref<Map<string, InvoiceResponse>>(new Map())
+  
+  // User invoices list
+  const userInvoices = ref<InvoiceResponse[]>([])
+  
+  // Invoices by status cache
+  const invoicesByStatus = ref<Map<string, InvoiceResponse[]>>(new Map())
+  
+  // Loading states (fine-grained per operation)
+  const loadingStates = ref<Map<string, boolean>>(new Map())
+  
+  // Error states (fine-grained per operation)
+  const errorStates = ref<Map<string, string | null>>(new Map())
+  
+  // Last fetch timestamps (for cache invalidation)
+  const lastFetchTime = ref<Map<string, number>>(new Map())
+  
+  // Cache TTL (5 minutes by default)
+  const CACHE_TTL = 5 * 60 * 1000
 
-  // normalize helpers
-  function upsertInvoices(invoices: InvoiceResponse[]) {
-    return mutex.lock(() => {
-      let changed = false
-      const storeCopy = { ...byId.value }
-      for (const inv of invoices) {
-        const id = inv.publicId || '' + (inv.id ?? '')
-        if (!id) continue
-        const old = storeCopy[id]
-        // shallow compare minimal fields to avoid unnecessary writes
-        if (!old || JSON.stringify(old) !== JSON.stringify(inv)) {
-          storeCopy[id] = inv
-          changed = true
-        }
-      }
-      if (changed) byId.value = storeCopy
-      return changed
-    })
+  // ============ Computed ============
+  
+  const isLoading = computed(() => {
+    return Array.from(loadingStates.value.values()).some(Boolean)
+  })
+  
+  const hasErrors = computed(() => {
+    return Array.from(errorStates.value.values()).some(err => err !== null)
+  })
+  
+  const totalInvoicesCount = computed(() => userInvoices.value.length)
+  
+  // Get unique statuses from user invoices
+  const availableStatuses = computed(() => {
+    const statuses = new Set(userInvoices.value.map(inv => inv.status))
+    return Array.from(statuses)
+  })
+
+  // ============ Helpers ============
+  
+  function setLoading(key: string, value: boolean) {
+    loadingStates.value.set(key, value)
+  }
+  
+  function setError(key: string, error: string | null) {
+    errorStates.value.set(key, error)
+  }
+  
+  function getLoading(key: string): boolean {
+    return loadingStates.value.get(key) ?? false
+  }
+  
+  function getError(key: string): string | null {
+    return errorStates.value.get(key) ?? null
+  }
+  
+  function isCacheValid(key: string): boolean {
+    const timestamp = lastFetchTime.value.get(key)
+    if (!timestamp) return false
+    return Date.now() - timestamp < CACHE_TTL
+  }
+  
+  function updateCacheTimestamp(key: string) {
+    lastFetchTime.value.set(key, Date.now())
+  }
+  
+  function clearCacheTimestamp(key: string) {
+    lastFetchTime.value.delete(key)
   }
 
-  function upsertInvoice(inv: InvoiceResponse) {
-    return mutex.lock(() => {
-      const id = inv.publicId || '' + (inv.id ?? '')
-      if (!id) return false
-      const copy = { ...byId.value }
-      const old = copy[id]
-      if (!old || JSON.stringify(old) !== JSON.stringify(inv)) {
-        copy[id] = inv
-        byId.value = copy
-        return true
-      }
-      return false
-    })
+  // ============ Getters (from cache) ============
+  
+  function getInvoiceFromCache(publicId: string): InvoiceResponse | null {
+    return invoiceCache.value.get(publicId) ?? null
+  }
+  
+  function getInvoicesByStatusFromCache(status: string): InvoiceResponse[] | null {
+    return invoicesByStatus.value.get(status) ?? null
   }
 
-  function setListForStatus(status: string, ids: string[]) {
-    return mutex.lock(() => {
-      const copy = { ...lists.value }
-      copy[status] = ids
-      lists.value = copy
-    })
+  // ============ Cache Management ============
+  
+  function addInvoiceToCache(invoice: InvoiceResponse) {
+    invoiceCache.value.set(invoice.publicId, invoice)
+    updateCacheTimestamp(`invoice:${invoice.publicId}`)
   }
-
-  function clearAll() {
-    return mutex.lock(() => {
-      byId.value = {}
-      lists.value = {}
-      meta.lastFetchedByUser = 0
-      meta.lastFetchedByStatus = {}
-    })
+  
+  function removeInvoiceFromCache(publicId: string) {
+    invoiceCache.value.delete(publicId)
+    clearCacheTimestamp(`invoice:${publicId}`)
   }
-
-  // cache validator
-  function isCacheFresh(ts: number) {
-    return Date.now() - ts < meta.cacheTTL
+  
+  function updateInvoiceInCache(publicId: string, updates: Partial<InvoiceResponse>) {
+    const existing = invoiceCache.value.get(publicId)
+    if (existing) {
+      invoiceCache.value.set(publicId, { ...existing, ...updates })
+    }
   }
-
-  // network helpers — all go through authApi.fetchWithJwt for unified token handling
-  async function fetchUserInvoices(force = false): Promise<InvoiceResponse[]> {
-    loading.value = true
-    error.value = null
-    try {
-      if (!force && meta.lastFetchedByUser && isCacheFresh(meta.lastFetchedByUser)) {
-        // return cached values
-        const ids = Object.keys(byId.value)
-        const cached = ids.map((id) => byId.value[id])
-        loading.value = false
-        return cached
-      }
-
-      const res = await authApi.fetchWithJwt<InvoiceResponse[]>('/invoices/user', { method: 'GET' })
-      if (!res || !res.data) throw new Error(res?.message || 'Empty response')
-      upsertInvoices(res.data)
-      meta.lastFetchedByUser = Date.now()
-      loading.value = false
-      return res.data
-    } catch (e: any) {
-      loading.value = false
-      error.value = e?.message || String(e)
-      throw e
+  
+  function setUserInvoicesList(invoices: InvoiceResponse[]) {
+    userInvoices.value = invoices
+    updateCacheTimestamp('user:invoices')
+    // Also update individual cache
+    invoices.forEach(inv => addInvoiceToCache(inv))
+  }
+  
+  function setInvoicesByStatusList(status: string, invoices: InvoiceResponse[]) {
+    invoicesByStatus.value.set(status, invoices)
+    updateCacheTimestamp(`status:${status}`)
+    // Also update individual cache
+    invoices.forEach(inv => addInvoiceToCache(inv))
+  }
+  
+  function invalidateCache() {
+    invoiceCache.value.clear()
+    userInvoices.value = []
+    invoicesByStatus.value.clear()
+    lastFetchTime.value.clear()
+  }
+  
+  function invalidateUserInvoices() {
+    userInvoices.value = []
+    clearCacheTimestamp('user:invoices')
+  }
+  
+  function invalidateStatusCache(status?: string) {
+    if (status) {
+      invoicesByStatus.value.delete(status)
+      clearCacheTimestamp(`status:${status}`)
+    } else {
+      invoicesByStatus.value.clear()
+      // clear all status: timestamps
+      Array.from(lastFetchTime.value.keys())
+        .filter(k => k.startsWith('status:'))
+        .forEach(k => lastFetchTime.value.delete(k))
     }
   }
 
-  async function fetchInvoicesByStatus(status: string, force = false): Promise<InvoiceResponse[]> {
-    loading.value = true
-    error.value = null
-    try {
-      const last = meta.lastFetchedByStatus[status] || 0
-      if (!force && last && isCacheFresh(last) && Array.isArray(lists.value[status]) && lists.value[status].length > 0) {
-        const ids = lists.value[status]
-        const cached = ids.map((id) => byId.value[id]).filter(Boolean)
-        loading.value = false
-        return cached
+  // ============ State Management Actions ============
+  
+  /**
+   * Updates invoice in all relevant caches (single, list, status list)
+   */
+  function syncInvoiceAcrossCaches(invoice: InvoiceResponse) {
+    // Update single cache
+    addInvoiceToCache(invoice)
+    
+    // Update in user invoices list if exists
+    const userIdx = userInvoices.value.findIndex(inv => inv.publicId === invoice.publicId)
+    if (userIdx !== -1) {
+      userInvoices.value[userIdx] = invoice
+    }
+    
+    // Update in status lists if exists
+    invoicesByStatus.value.forEach((list, status) => {
+      const statusIdx = list.findIndex(inv => inv.publicId === invoice.publicId)
+      if (statusIdx !== -1) {
+        list[statusIdx] = invoice
       }
-
-      const res = await authApi.fetchWithJwt<InvoiceResponse[]>(
-        `/invoices/status?status=${encodeURIComponent(status)}`,
-        { method: 'GET' }
+    })
+  }
+  
+  /**
+   * Removes invoice from all caches
+   */
+  function removeInvoiceFromAllCaches(publicId: string) {
+    removeInvoiceFromCache(publicId)
+    
+    // Remove from user list
+    userInvoices.value = userInvoices.value.filter(inv => inv.publicId !== publicId)
+    
+    // Remove from status lists
+    invoicesByStatus.value.forEach((list, status) => {
+      invoicesByStatus.value.set(
+        status,
+        list.filter(inv => inv.publicId !== publicId)
       )
-      if (!res || !res.data) throw new Error(res?.message || 'Empty response')
-      upsertInvoices(res.data)
-      // store list order
-      const ids = res.data.map((i) => i.publicId || '' + (i.id ?? ''))
-      setListForStatus(status, ids)
-      meta.lastFetchedByStatus[status] = Date.now()
-      loading.value = false
-      return res.data
-    } catch (e: any) {
-      loading.value = false
-      error.value = e?.message || String(e)
-      throw e
-    }
+    })
   }
 
-  async function getInvoiceById(publicId: string, force = false): Promise<InvoiceResponse> {
-    loading.value = true
-    error.value = null
-    try {
-      const existing = byId.value[publicId]
-      if (!force && existing) {
-        loading.value = false
-        return existing
+  // ============ Reset on logout ============
+  
+  function resetStore() {
+    invalidateCache()
+    loadingStates.value.clear()
+    errorStates.value.clear()
+  }
+
+  // Watch auth state and reset store on logout
+  watch(
+    () => authStore.isAuthenticated,
+    (authenticated) => {
+      if (!authenticated) {
+        resetStore()
       }
-
-      const res = await authApi.fetchWithJwt<InvoiceResponse>(`/invoices/${encodeURIComponent(publicId)}`, {
-        method: 'GET',
-      })
-      if (!res || !res.data) throw new Error(res?.message || 'Empty response')
-      upsertInvoice(res.data)
-      loading.value = false
-      return res.data
-    } catch (e: any) {
-      loading.value = false
-      error.value = e?.message || String(e)
-      throw e
     }
-  }
-
-  async function createInvoice(payload: InvoiceRequest): Promise<InvoiceResponse> {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await authApi.fetchWithJwt<InvoiceResponse>('/invoices/create', {
-        method: 'POST',
-        body: payload,
-      })
-      if (!res || !res.data) throw new Error(res?.message || 'Empty response')
-      // optimistic: insert to byId and to user list head
-      upsertInvoice(res.data)
-      // prepend to user list (if exists)
-      const userListIds = Object.keys(byId.value) // keep minimal changes; user can refetch if needed
-      meta.lastFetchedByUser = Date.now() // mark user list as fresh-ish
-      loading.value = false
-      return res.data
-    } catch (e: any) {
-      loading.value = false
-      error.value = e?.message || String(e)
-      throw e
-    }
-  }
-
-  async function activateInvoice(publicId: string): Promise<InvoiceResponse> {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await authApi.fetchWithJwt<InvoiceResponse>(`/invoices/activate?publicId=${encodeURIComponent(publicId)}`, {
-        method: 'POST',
-      })
-      if (!res || !res.data) throw new Error(res?.message || 'Empty response')
-      upsertInvoice(res.data)
-      // the invoice might move between status lists; keep it simple — caller can refetch lists if needed
-      loading.value = false
-      return res.data
-    } catch (e: any) {
-      loading.value = false
-      error.value = e?.message || String(e)
-      throw e
-    }
-  }
-
-  async function cancelInvoice(publicId: string): Promise<InvoiceResponse> {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await authApi.fetchWithJwt<InvoiceResponse>(`/invoices/cancel?publicId=${encodeURIComponent(publicId)}`, {
-        method: 'POST',
-      })
-      if (!res || !res.data) throw new Error(res?.message || 'Empty response')
-      upsertInvoice(res.data)
-      loading.value = false
-      return res.data
-    } catch (e: any) {
-      loading.value = false
-      error.value = e?.message || String(e)
-      throw e
-    }
-  }
-
-  // Hot update on auth token change: clear cache on logout or when token disappears.
-  if (process.client) {
-    // tokenRef is exported in your auth store
-    watch(
-      () => authStore.tokenRef,
-      (newRef) => {
-        const tokenValue = newRef?.value ?? null
-        if (!tokenValue) {
-          // logged out -> clear minimal cached data
-          clearAll()
-        } else {
-          // token changed (relogin / refresh) -> we can optionally mark cache stale
-          meta.lastFetchedByUser = 0
-          meta.lastFetchedByStatus = {}
-        }
-      },
-      { immediate: false, deep: false }
-    )
-  }
+  )
 
   return {
-    // state
-    byId,
-    lists,
-    loading,
-    error,
-    meta,
-
-    // computed
-    isEmpty,
-
-    // actions
-    fetchUserInvoices,
-    fetchInvoicesByStatus,
-    getInvoiceById,
-    createInvoice,
-    activateInvoice,
-    cancelInvoice,
-    clearAll,
-    upsertInvoice,
-    upsertInvoices,
+    // State
+    invoiceCache,
+    userInvoices,
+    invoicesByStatus,
+    loadingStates,
+    errorStates,
+    
+    // Computed
+    isLoading,
+    hasErrors,
+    totalInvoicesCount,
+    availableStatuses,
+    
+    // Getters
+    getInvoiceFromCache,
+    getInvoicesByStatusFromCache,
+    getLoading,
+    getError,
+    isCacheValid,
+    
+    // Cache management
+    addInvoiceToCache,
+    removeInvoiceFromCache,
+    updateInvoiceInCache,
+    setUserInvoicesList,
+    setInvoicesByStatusList,
+    syncInvoiceAcrossCaches,
+    removeInvoiceFromAllCaches,
+    invalidateCache,
+    invalidateUserInvoices,
+    invalidateStatusCache,
+    
+    // Helpers
+    setLoading,
+    setError,
+    updateCacheTimestamp,
+    
+    // Actions
+    resetStore,
   }
 })

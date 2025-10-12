@@ -83,7 +83,7 @@ import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 import { useBalanceApi } from '~/composables/useBalanceApi'
 import { useTokenApi } from '~/composables/useTokenApi'
-import type { Token } from '~/stores/token'
+import type { Token } from '~/stores/useTokenStore'
 
 const props = defineProps<{ showBalance: boolean }>()
 
@@ -119,7 +119,10 @@ const formatChangePrice = (price: number) => {
 }
 
 function formatPrice(value: number) {
-  return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
 }
 
 function formatBalance(value: number, maxDecimals = 8): string {
@@ -133,7 +136,7 @@ function formatBalance(value: number, maxDecimals = 8): string {
 const filteredAssets = computed(() => {
   if (!tokens.value?.length) return []
 
-  const mapped = tokens.value.map(token => ({
+  const mapped = tokens.value.map((token) => ({
     ...token,
     available: balances.value[token.symbol]?.available ?? 0,
     price: token.price || 0,
@@ -145,7 +148,7 @@ const filteredAssets = computed(() => {
 
   let result = mapped
   if (showSmallBalances.value) {
-    result = result.filter(t => t.available * t.price >= 1)
+    result = result.filter((t) => t.available * t.price >= 1)
   }
 
   return result.sort((a, b) => b.available * b.price - a.available * a.price)
