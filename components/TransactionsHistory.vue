@@ -5,15 +5,17 @@
       {{ $t('transactionHistory') }}
     </h3>
 
-    <!-- Loading / Error / Empty states -->
+    <!-- Loading state -->
     <div v-if="loading" class="text-center text-[#9b9b9b]">
       {{ $t('loading') }}...
     </div>
 
+    <!-- Error state -->
     <div v-else-if="error" class="text-center text-red-500">
       {{ error }}
     </div>
 
+    <!-- Empty state -->
     <div
       v-else-if="transactionGroups.length === 0"
       class="text-center text-[#9b9b9b]"
@@ -57,13 +59,13 @@
                 {{ getTransactionLabel(tx.type) }}
               </span>
               <span class="text-sm text-[#9b9b9b]">
-                {{ formatDateTransaction(tx.date) }}
+                {{ formatTransactionDate(tx.date) }}
               </span>
             </div>
 
             <div class="flex flex-col items-end">
-              <span :class="getTransactionColor(tx)" class="font-medium">
-                {{ getTransactionSign(tx) }}{{ tx.amount }} {{ tx.token }}
+              <span :class="getTransactionColor(tx, userId)" class="font-medium">
+                {{ getTransactionSign(tx, userId) }}{{ tx.amount }} {{ tx.token }}
               </span>
               <span class="text-sm text-[#9b9b9b]">
                 ${{ formatAmount(tx.amount * (tx.tokenPrice || 0)) }}
@@ -78,15 +80,23 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useTransactionApi } from '~/composables/useTransactionsApi'
-import { useTransactionsStore } from '~/stores/transactions'
+import { useTransactionsApi } from '~/composables/useTransactionsApi'
+import type { Transaction } from '~/stores/useTransactionsStore'
 
-const { t, locale } = useI18n()
 const router = useRouter()
-const transactionsStore = useTransactionsStore()
-const { groupByDate } = useTransactionApi()
+const {
+  fetchAll,
+  transactionGroups,
+  loading,
+  error,
+  formatTransactionDate,
+  formatAmount,
+  getTransactionLabel,
+  getTransactionIcon,
+  getTransactionSign,
+  getTransactionColor,
+} = useTransactionsApi()
 
 const props = defineProps<{
   showHeader?: boolean
@@ -95,109 +105,32 @@ const props = defineProps<{
 }>()
 
 /* ======================
-   FETCH & REACTIVE DATA
+   LIFECYCLE
    ====================== */
 onMounted(async () => {
-  await transactionsStore.fetchAll()
-})
-
-const loading = computed(() => transactionsStore.loading)
-const error = computed(() => transactionsStore.error)
-
-const transactionGroups = computed(() => {
-  return groupByDate(transactionsStore.transactions)
+  try {
+    await fetchAll()
+  } catch (err) {
+    // Error already handled in store
+    // eslint-disable-next-line no-console
+    console.error('Failed to load transactions:', err)
+  }
 })
 
 /* ======================
-   HELPERS
+   HANDLERS
    ====================== */
-function formatAmount(value: number) {
-  return Number(value.toFixed(2)).toString()
-}
-
-function getTransactionLabel(type: string) {
-  const map: Record<string, string> = {
-    deposit: t('deposit'),
-    withdrawal: t('withdrawal'),
-    invoice: t('invoice'),
-    check: t('check'),
-  }
-  return map[type] || type
-}
-
-function getTransactionIcon(type: string) {
-  const map: Record<string, string> = {
-    deposit: 'radix-icons:arrow-bottom-left',
-    withdrawal: 'radix-icons:arrow-top-right',
-    invoice: 'bitcoin-icons:send-filled',
-    check: 'bitcoin-icons:receive-filled',
-  }
-  return map[type] || ''
-}
-
-function getTransactionSign(tx: any) {
-  switch (tx.type) {
-    case 'deposit':
-      return '+'
-    case 'withdrawal':
-      return '-'
-    case 'check':
-      return Number(tx.creatorTelegramId) === props.userId ? '-' : '+'
-    case 'invoice':
-      return Number(tx.creatorTelegramId) === props.userId ? '+' : '-'
-    default:
-      return ''
-  }
-}
-
-function getTransactionColor(tx: any) {
-  if (tx.type === 'deposit') return 'text-green-500'
-  if (tx.type === 'withdrawal') return 'text-white'
-  if (tx.type === 'check')
-    return Number(tx.creatorTelegramId) === props.userId
-      ? 'text-white'
-      : 'text-green-500'
-  if (tx.type === 'invoice')
-    return Number(tx.creatorTelegramId) === props.userId
-      ? 'text-green-500'
-      : 'text-white'
-  return 'text-white'
-}
-
-function formatDateTransaction(dateString: string) {
-  const date = new Date(dateString)
-  const now = new Date()
-
-  if (date.toDateString() === now.toDateString()) {
-    return `${t('todayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(
-      date.getMinutes()
-    ).padStart(2, '0')}`
-  }
-
-  const yesterday = new Date(now)
-  yesterday.setDate(yesterday.getDate() - 1)
-  if (date.toDateString() === yesterday.toDateString()) {
-    return `${t('yesterdayAt')} ${String(date.getHours()).padStart(2, '0')}:${String(
-      date.getMinutes()
-    ).padStart(2, '0')}`
-  }
-
-  const day = date.getDate()
-  const month = date.toLocaleString(locale.value, { month: 'short' })
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${day} ${month} at ${hours}:${minutes}`
-}
-
-function handleClick(tx: any) {
+function handleClick(tx: Transaction) {
   if (!props.isClickable) return
+  
   const transactionId = ['check', 'invoice'].includes(tx.type)
-    ? tx.publicId
+    ? tx.publicId || tx.id
     : tx.id
+  
   router.push(`/history/${transactionId}?type=${tx.type}`)
 }
 </script>
 
 <style scoped>
-/* Optional minor styling improvements */
+/* Optional styling improvements */
 </style>
