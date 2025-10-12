@@ -108,7 +108,6 @@ import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 
 import { useTokenStore, type Token } from '@/stores/useTokenStore'
-import { useTokenApi } from '@/composables/useTokenApi'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 
 // Props
@@ -119,13 +118,12 @@ const props = defineProps<{
 // Router
 const router = useRouter()
 
-// Stores & APIs
+// Stores
 const tokenStore = useTokenStore()
-const tokenApi = useTokenApi()
 const balanceStore = useBalanceStore()
 
-// Reactive store refs
-const { tokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
+// Store refs
+const { allTokens, isLoading: isLoadingTokens, error: tokensError } = storeToRefs(tokenStore)
 const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 
 // Local state
@@ -153,13 +151,12 @@ interface AssetWithBalance extends Token {
 
 // Filtered and sorted assets
 const filteredAssets = computed((): AssetWithBalance[] => {
-  if (!tokens.value?.length) return []
+  if (!allTokens.value?.length) return []
 
   // Map tokens with their balances
-  const mapped = tokens.value.map((token) => ({
+  const mapped = allTokens.value.map((token) => ({
     ...token,
     available: balanceStore.getAvailableBalance(token.symbol),
-    price: token.price || 0,
     icon: token.imageBase64 && token.imageType
       ? `data:${token.imageType};base64,${token.imageBase64}`
       : '/images/default-token.svg',
@@ -206,7 +203,7 @@ function handleTokenClick(token: Token): void {
   router.push(`/asset/${token.id}`)
 }
 
-function handleImageError(event: Event, asset: Token): void {
+function handleImageError(event: Event): void {
   const img = event.target as HTMLImageElement
   img.src = '/images/default-token.svg'
 }
@@ -214,7 +211,7 @@ function handleImageError(event: Event, asset: Token): void {
 async function handleRetry(): Promise<void> {
   try {
     await Promise.all([
-      tokenApi.getAllTokens({ force: true }),
+      tokenStore.fetchTokens({ force: true }),
       balanceStore.fetchBalances({ force: true }),
     ])
   } catch (error) {
@@ -226,7 +223,7 @@ async function handleRetry(): Promise<void> {
 onMounted(async () => {
   try {
     await Promise.all([
-      tokenApi.getAllTokens(),
+      tokenStore.fetchTokens(),
       balanceStore.fetchBalances(),
     ])
   } catch (error) {
@@ -235,7 +232,7 @@ onMounted(async () => {
 })
 
 // Auto-refresh balances when tokens change
-watch(tokens, async (newTokens) => {
+watch(allTokens, async (newTokens) => {
   if (newTokens?.length && !balanceStore.hasBalances) {
     await balanceStore.fetchBalances()
   }
