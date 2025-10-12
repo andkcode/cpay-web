@@ -44,6 +44,7 @@ export const useWalletStore = defineStore('wallet', () => {
       // Проверяем и обновляем JWT при необходимости
       if (!authStore.isAuthenticated) {
         await authStore.issueSecureJwt()
+        
       }
 
       // Запрос балансов через безопасный fetch

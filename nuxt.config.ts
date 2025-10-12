@@ -1,80 +1,35 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
-
-  nitro: {
-    preset: 'netlify-static',
-    prerender: {
-      failOnError: false,
-      crawlLinks: true,
-      routes: ['/'],
-    },
-  },
-
-  routeRules: {
-    '/**': { prerender: true },
-    '/200.html': { prerender: false },
-    '/404.html': { prerender: false },
-  },
-
   runtimeConfig: {
     public: {
-      // FIXED: Remove /api/v1 from here since it should be added in the actual API calls
       apiBase:
-        process.env.NODE_ENV === 'development' 
-          ? 'http://localhost:3000' // Use proxy in development
-          : process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com',
-      tokenImagesBase: '/api/images/tokens/',
-      botSecret: process.env.BOT_SECRET || 'some_test_token',
+        process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1', // proxy by default
+      tokenImagesBase: '/api/images/tokens/', // frontend proxy
+      botSecret: process.env.BOT_SECRET || 'some_test_token', // must match backend
     },
   },
-
   vite: {
     server: {
       proxy: {
-        '/api/images/tokens/': {
-          target: 'https://cpay-api-4fyr.onrender.com/images/tokens/',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/images\/tokens/, ''),
-        },
-        '/avatars/': {
-          target: 'https://cpay-api-4fyr.onrender.com',
-          changeOrigin: true,
-        },
-        // Proxy for all API calls in development
-        '/api/v1': {
-          target: 'https://cpay-api-4fyr.onrender.com',
-          changeOrigin: true,
-          secure: true,
-          cookieDomainRewrite: 'localhost',
-        },
+        '/api/images/tokens/':
+          'https://cpay-api-4fyr.onrender.com/images/tokens/',
+        '/avatars/': 'https://cpay-api-4fyr.onrender.com/avatars/',
       },
     },
   },
-
   pages: true,
-
   app: {
     head: {
       link: [{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }],
-      meta: [
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'referrer', content: 'strict-origin-when-cross-origin' },
-      ],
-      script: [
-        {
-          src: 'https://telegram.org/js/telegram-web-app.js',
-          defer: true,
-        }
-      ]
     },
   },
-
   modules: [
     '@nuxt/image',
     '@nuxt/ui',
     '@nuxt/icon',
     '@nuxt/fonts',
+    '@pinia/nuxt',
     '@pinia/nuxt',
     '@nuxtjs/i18n',
     '@nuxtjs/color-mode',
@@ -82,9 +37,9 @@ export default defineNuxtConfig({
     'nuxt-security',
     'nuxt-swiper',
     '@nuxtjs/seo',
+    '@nuxt/test-utils/module',
     'nuxt-cron',
   ],
-
   i18n: {
     defaultLocale: 'en',
     strategy: 'no_prefix',
@@ -97,127 +52,139 @@ export default defineNuxtConfig({
     },
     baseUrl: 'https://cpay-mini-app.netlify.app',
     locales: [
-      { code: 'en', iso: 'en', name: 'English', file: 'en.json' },
-      { code: 'es', iso: 'es', name: 'Español', file: 'es.json' },
-      { code: 'pt', iso: 'pt', name: 'Português', file: 'pt.json' },
-      { code: 'ru', iso: 'ru', name: 'Русский', file: 'ru.json' },
-      { code: 'zh', iso: 'zh', name: '中文', file: 'zh.json' },
-      { code: 'ar', iso: 'ar', name: 'العربية', file: 'ar.json' },
-    ],
-  },
-
-  icon: {
-    customCollections: [
       {
-        prefix: 'fa',
-        dir: './node_modules/@iconify-json/fa/icons',
+        code: 'en',
+        iso: 'en',
+        name: 'English',
+        language: 'en-US',
+        file: 'en.json',
+      },
+      {
+        code: 'es',
+        iso: 'es',
+        name: 'Español',
+        language: 'es-ES',
+        file: 'es.json',
+      },
+      {
+        code: 'pt',
+        iso: 'pt',
+        name: 'Português',
+        language: 'pt-BR',
+        file: 'pt.json',
+      },
+      {
+        code: 'ru',
+        iso: 'ru',
+        name: 'Русский',
+        language: 'ru-RU',
+        file: 'ru.json',
+      },
+      {
+        code: 'zh',
+        iso: 'zh',
+        name: '中文',
+        language: 'zh-CN',
+        file: 'zh.json',
+      },
+      {
+        code: 'ar',
+        iso: 'ar',
+        name: 'العربية',
+        language: 'ar-AR',
+        file: 'ar.json',
       },
     ],
   },
-
   css: ['~/assets/css/main.css'],
-
   postcss: {
     plugins: {
       '@tailwindcss/postcss': {},
       autoprefixer: {},
     },
   },
-
   security: {
     headers: {
       contentSecurityPolicy: {
         'default-src': ["'self'"],
+        'connect-src': [
+          "'self'",
+          'https://cpay-api-4fyr.onrender.com',
+          'https:',
+          'https://api.iconify.design',
+          'wss:',
+          'ws:',
+        ],
         'script-src': [
           "'self'",
           "'unsafe-inline'",
-          "'unsafe-eval'",
           'https://telegram.org',
-          'https://*.telegram.org',
-          'https://cdn.jsdelivr.net',
-          'https://api.iconify.design',
-          'blob:',
+          "'nonce-telegram-web-app'",
+          'https://cpay-api-4fyr.onrender.com',
+          // Include all existing hashes
+          "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
+          "'sha256-3XXqWxI9OTxtuDlp6lPd/HCl8h/55xBZ5KCDXGLEL1g='",
+          "'sha256-PNbOhyo/90mlOdTzddmadkebIRFEXmlBVQ7uPC8R1qk='",
+          "'sha256-vfmkgeJHzpIa0hOTii+o2j2q0uR9M3/uSBMEsFp8/e4='",
+          "'sha384-L2dM0xahHzJ5ZavRyNdGzc7lMTocwuY1skU7I4JVP9LW3faqcO8octouWYjrEpyF'",
+          "'sha384-J7z54U7Jw2KEmnZ/Crk2VWlvpXmQWwEOW4tdPAlZXxsFc5CeyYoq+e1trr8fc2B/'",
+          "'sha256-7QIjPOpXT97VD5NmIGqI7WTiAFunWN1i1ifDHVp5i+g='",
         ],
         'script-src-elem': [
           "'self'",
           "'unsafe-inline'",
-          'https://telegram.org',
-          'https://*.telegram.org',
-          'https://cdn.jsdelivr.net',
-          'https://api.iconify.design',
-        ],
-        'connect-src': [
-          "'self'",
-          'https:',
-          'wss:',
-          'ws:',
-          'https://api.iconify.design',
           'https://cpay-api-4fyr.onrender.com',
-          'https://api.telegram.org',
-          'blob:',
-          'data:',
+          'https://telegram.org',
+          "'nonce-telegram-web-app'",
         ],
         'img-src': [
           "'self'",
           'data:',
-          'blob:',
           'https:',
+          'https://api.iconify.design',
+          'https://cpay-api-4fyr.onrender.com',
+          'https://www.gravatar.com',
+          'https://*.netlify.app',
         ],
-        'style-src': ["'self'", "'unsafe-inline'", 'https:'],
-        'font-src': ["'self'", 'https:', 'data:'],
         'frame-ancestors': [
           "'self'",
           'https://web.telegram.org',
           'https://*.telegram.org',
           'https://*.t.me',
-          'https://t.me',
+          'https://cpay-mini-app.netlify.app',
         ],
-        'worker-src': ["'self'", 'blob:'],
-      },
-      crossOriginEmbedderPolicy: false,
-      crossOriginOpenerPolicy: false,
-      crossOriginResourcePolicy: 'cross-origin',
-      referrerPolicy: 'strict-origin-when-cross-origin',
-      xContentTypeOptions: 'nosniff',
-      xXSSProtection: '1; mode=block',
-      permissionsPolicy: {
-        fullscreen: ['*'],
-        microphone: ['*'],
-        camera: ['*'],
-        'display-capture': ['*'],
+        'connect-src': [
+          "'self'",
+          'https://cpay-mini-app.netlify.app',
+          'data:',
+          'https:',
+        ],
       },
     },
-    cors: {
-      origin: '*',
-      methods: ['GET', 'POST', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-      credentials: true,
-    },
-    strict: false,
   },
-
   image: {
-    domains: [
-      'www.rapid7.com',
-      'www.gravatar.com',
-      'api.iconify.design',
-      'cdn.jsdelivr.net',
-    ],
+    domains: ['www.rapid7.com', 'www.gravatar.com'],
+    netlify: {
+      baseURL: process.env.NUXT_PUBLIC_SITE_URL,
+    },
+    providers: {
+      gravatar: {
+        provider: 'netlify',
+        options: {
+          baseURL: 'https://www.gravatar.com',
+        },
+      },
+    },
   },
-
   cron: {
     jobs: [
       {
         name: 'generate-questions-hourly',
         schedule: '0 * * * *',
         command: async () => {
-          await $fetch('/api/cron/generate-questions', { method: 'POST' })
+          await $fetch('server/api/cron/generate-questions', { method: 'POST' })
         },
       },
     ],
-  },
-
-  experimental: {
-    payloadExtraction: false,
   },
 })
