@@ -110,6 +110,7 @@ export const useBalanceStore = defineStore('balance', () => {
 
     // Check auth
     if (!auth.isAuthenticated) {
+      console.log(auth.isAuthenticated)
       const error = 'Not authenticated'
       balancesError.value = error
       throw new Error(error)

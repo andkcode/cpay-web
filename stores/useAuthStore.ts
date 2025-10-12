@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { ComputedRef } from 'vue'
 
-const SESSION_KEY = 'some_test_token'
+const SESSION_KEY = 'cpay_auth_token'
 
 /**
  * Простая promise-based mutex для предотвращения гонок при записи/чтении токена.
@@ -100,7 +100,7 @@ export const useAuthStore = defineStore('auth', () => {
     getToken,
     setToken,
     clearToken,
-    isAuthenticated,
+    isAuthenticated: isAuthenticated as ComputedRef<boolean>,
     hydrateFromSession,
   }
 })
