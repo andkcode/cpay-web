@@ -54,7 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
   const checkToken = async (): Promise<boolean> => {
     try {
       const response = await $fetch<BaseResponse<TokenStatusResponse>>(
-        `${config.public.apiBase}/api/v1/auth/check-token`,
+        `${config.public.apiBase}/auth/check-token`,
         { 
           method: 'POST',
           credentials: 'include', // ✅ обязательно для cookie
@@ -96,7 +96,7 @@ export const useAuthStore = defineStore('auth', () => {
     const body: SecureIssueRequest = { telegramId, timestamp, signature }
 
     const response = await $fetch<BaseResponse<IssueResponse>>(
-      `${config.public.apiBase}/api/v1/auth/secure-jwt`,
+      `${config.public.apiBase}/auth/secure-jwt`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
