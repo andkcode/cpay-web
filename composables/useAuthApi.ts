@@ -103,6 +103,7 @@ export function useAuthApi() {
       username: userFromWebApp.username,
       language_code: userFromWebApp.language_code,
       is_premium: userFromWebApp.is_premium,
+      photo_url: userFromWebApp.photo_url,
     }
     auth.setUser(mapped)
     return mapped
