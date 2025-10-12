@@ -1,6 +1,7 @@
 // stores/useAuthStore.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import type { ComputedRef } from 'vue'
 
 const SESSION_KEY = 'some_test_token'
 
@@ -26,7 +27,9 @@ export const useAuthStore = defineStore('auth', () => {
   const hydrated = ref(false)
 
   // isAuthenticated computed
-  const isAuthenticated = computed(() => !!token.value && token.value.length > 0)
+  const isAuthenticated: ComputedRef<boolean> = computed(
+    () => !!token.value && token.value.length > 0
+  )
 
   // Get token synchronously
   function getToken(): string | null {
