@@ -12,14 +12,12 @@ export interface TelegramUser {
 }
 
 const STORAGE_TOKEN_KEY = 'cpay_jwt' // sessionStorage key (per-tab)
-const STORAGE_USER_KEY = 'cpay_telegram_user'
 const STORAGE_EXPIRES_KEY = 'cpay_jwt_expires'
 
 export const useAuthStore = defineStore('auth', () => {
   // In-memory reactive token + user (primary source)
   const token = ref<string | null>(null)
   const expiresAt = ref<number | null>(null) // ms since epoch, or null
-  const user = ref<TelegramUser | null>(null)
 
   // Load from sessionStorage on client init
   function hydrateFromSession() {
@@ -27,13 +25,10 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const t = sessionStorage.getItem(STORAGE_TOKEN_KEY)
       token.value = t ?? null
-      const u = sessionStorage.getItem(STORAGE_USER_KEY)
-      user.value = u ? JSON.parse(u) : null
       const e = sessionStorage.getItem(STORAGE_EXPIRES_KEY)
       expiresAt.value = e ? Number(e) : null
     } catch {
       token.value = null
-      user.value = null
       expiresAt.value = null
     }
   }
@@ -76,20 +71,8 @@ export const useAuthStore = defineStore('auth', () => {
     return expiresAt.value
   }
 
-  function setUser(u: TelegramUser | null) {
-    user.value = u
-    if (!process.client) return
-    try {
-      if (u) sessionStorage.setItem(STORAGE_USER_KEY, JSON.stringify(u))
-      else sessionStorage.removeItem(STORAGE_USER_KEY)
-    } catch {
-      // ignore
-    }
-  }
-
   function clearAuth() {
     setToken(null, null)
-    setUser(null)
   }
 
   const isAuthenticated = computed(() => !!getToken())
@@ -103,14 +86,12 @@ export const useAuthStore = defineStore('auth', () => {
     // state
     token,
     expiresAt,
-    user,
     // methods
     hydrateFromSession,
     setToken,
     clearToken,
     getToken,
     getExpiresAt,
-    setUser,
     clearAuth,
     // getters
     isAuthenticated,
