@@ -14,7 +14,7 @@
       <span
         class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"
       ></span>
-      <CustomButton
+      <!-- <CustomButton
         :text="$t('privacyPolicy')"
         icon="f7:doc"
         link="/menu/privacy_policy"
@@ -37,7 +37,7 @@
       />
       <span
         class="border-[0.1rem] ml-[7.2rem] border-[#2d2d2d] w-full flex flex-row"
-      ></span>
+      ></span> -->
       <CustomButton
         :text="$t('contactUs')"
         icon="mingcute:chat-1-line"
