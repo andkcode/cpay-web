@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import type { TelegramUser, IssueResponse } from '@/stores/useAuthStore'
+import { useRuntimeConfig } from '#app'
 
 /**
  * useAuthApi
@@ -10,6 +11,7 @@ import type { TelegramUser, IssueResponse } from '@/stores/useAuthStore'
  */
 export function useAuthApi() {
   const auth = useAuthStore()
+  const config = useRuntimeConfig()
   const webApp = ref<any>(null)
 
   /**
@@ -41,7 +43,7 @@ export function useAuthApi() {
       const user: TelegramUser | undefined = webApp.value?.initDataUnsafe?.user
       if (!user) throw new Error('Telegram user not found')
 
-      const res = await $fetch<IssueResponse>('/auth/issue', {
+      const res = await $fetch<IssueResponse>(`${config.public.apiBase}/auth/issue`, {
         method: 'POST',
         body: { telegram_id: user.id, username: user.username },
       })
@@ -69,7 +71,7 @@ export function useAuthApi() {
     }
 
     try {
-      const res = await $fetch<IssueResponse>('/auth/refresh', {
+      const res = await $fetch<IssueResponse>(`${config.public.apiBase}/auth/refresh`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,

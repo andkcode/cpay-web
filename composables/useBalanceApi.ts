@@ -1,5 +1,6 @@
 // composables/useBalanceApi.ts
 import { useAuthApi } from '@/composables/useAuthApi'
+import { useRuntimeConfig } from '#app'
 
 /**
  * ====== API Response Types ======
@@ -32,6 +33,8 @@ interface BalancesResponse {
  */
 export function useBalanceApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
+  const config = useRuntimeConfig()
+  
 
   /**
    * Fetch user balances
@@ -43,7 +46,7 @@ export function useBalanceApi() {
     }
 
     try {
-      const response = await fetchWithJwt<BalancesResponse>('/balance', {
+      const response = await fetchWithJwt<BalancesResponse>(`${config.public.apiBase}/balance`, {
         method: 'GET',
       })
 
