@@ -4,7 +4,7 @@
   >
     <!-- Loading State -->
     <div
-      v-if="loading || isLoadingTokens"
+      v-if="isLoading"
       class="flex flex-col items-center justify-center w-full h-full"
     >
       <Spinner />
@@ -12,14 +12,23 @@
     </div>
 
     <!-- Error State -->
-    <div v-else-if="errorMessage" class="text-red-500 text-center py-4">
-      {{ errorMessage }}
+    <div v-else-if="errorMessage" class="flex flex-col items-center justify-center w-full h-full">
+      <div class="text-red-500 text-center py-4 px-6">
+        <UIcon name="heroicons:exclamation-circle" class="w-16 h-16 mx-auto mb-4" />
+        <p class="text-lg">{{ errorMessage }}</p>
+        <button
+          @click="goToHome"
+          class="mt-6 px-6 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-medium transition-colors"
+        >
+          {{ $t('goHome') }}
+        </button>
+      </div>
     </div>
 
     <!-- Success Content -->
     <div
       v-else
-      class="flex-1 flex flex-col items-center justify-center space-y-6"
+      class="flex-1 flex flex-col items-center justify-center space-y-6 px-4"
     >
       <!-- Success Icon -->
       <div
@@ -30,33 +39,68 @@
       </div>
 
       <!-- Withdrawal Info -->
-      <div class="flex flex-col items-center jsutify-center mt-2">
+      <div class="flex flex-col items-center justify-center mt-2">
         <div class="flex items-center space-x-2 mb-1">
-          <img :src="tokenImage" alt="token" class="w-8 h-8 rounded-full" />
+          <img
+            :src="tokenImage"
+            :alt="withdrawalData?.token"
+            class="w-8 h-8 rounded-full"
+            @error="handleImageError"
+          />
           <span class="text-white text-3xl font-semibold">
-            {{ formatAmount(Number(withdrawal?.amount)) }}
-            {{ withdrawal?.token }}
+            {{ formatAmount(withdrawalAmount) }}
+            {{ withdrawalData?.token }}
           </span>
         </div>
 
         <div class="flex items-center justify-center mb-4">
           <span class="text-[#9b9b9b] text-sm">
-            ${{ formatAmount(Number(withdrawal?.amount) * tokenPrice) }}
+            ${{ formatAmount(withdrawalAmount * tokenPrice) }}
           </span>
         </div>
 
         <p class="text-center text-sm text-white max-w-[18rem]">
-          {{ $t('coinsVia') }} {{ withdrawal?.chain }} {{ $t('willBeSendTo') }}
+          {{ $t('coinsVia') }} {{ withdrawalData?.chain }} {{ $t('willBeSendTo') }}
           <span class="text-blue-500 break-all">
-            {{ formatTxHash(withdrawal?.destinationAddress) }}
+            {{ formatAddress(withdrawalData?.address) }}
           </span>
           {{ $t('shortly') }}
         </p>
+
+        <!-- Transaction Hash (if available) -->
+        <div v-if="withdrawalData?.txHash" class="mt-6 w-full max-w-sm">
+          <div class="bg-gray-900/50 border border-gray-800 rounded-lg p-4">
+            <p class="text-xs text-gray-400 mb-2">{{ $t('transactionHash') }}</p>
+            <div class="flex items-center justify-between space-x-2">
+              <span class="text-sm text-blue-400 font-mono break-all">
+                {{ formatTxHash(withdrawalData.txHash) }}
+              </span>
+              <button
+                @click="copyTxHash"
+                class="flex-shrink-0 p-2 hover:bg-gray-800 rounded transition-colors"
+              >
+                <UIcon
+                  :name="copied ? 'heroicons:check' : 'heroicons:clipboard'"
+                  class="w-4 h-4"
+                  :class="copied ? 'text-green-500' : 'text-gray-400'"
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Withdrawal ID -->
+        <div v-if="withdrawalData?.id" class="mt-4">
+          <p class="text-xs text-gray-500">
+            {{ $t('withdrawalId') }}: <span class="font-mono">{{ withdrawalData.id }}</span>
+          </p>
+        </div>
       </div>
     </div>
 
     <!-- Done Button -->
     <button
+      v-if="!isLoading && !errorMessage"
       @click="goToHome"
       class="w-[calc(100%-2rem)] cursor-pointer mb-2 rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
     >
@@ -66,88 +110,233 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useTokenApi } from '@/composables/useTokenApi'
+import { useBalanceStore } from '@/stores/useBalanceStore'
+import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
+import type { Token } from '@/stores/useTokenStore'
 
-interface Withdrawal {
+// ===========================
+// TYPES
+// ===========================
+
+interface WithdrawalData {
+  id?: string
   token: string
   chain: string
-  amount: number
-  destinationAddress: string
-  txHash: string
-  createdAt: string
+  amount: number | string
+  address: string
+  txHash?: string
+  fee?: number
+  createdAt?: string
 }
+
+// ===========================
+// SETUP & INITIALIZATION
+// ===========================
 
 const route = useRoute()
 const router = useRouter()
-const { getAllTokens, tokens, isLoadingTokens } = useTokenApi()
 
-const withdrawal = ref<Withdrawal | null>(null)
-const tokenImage = ref<string>('')
-const tokenPrice = ref(0)
-const loading = ref(true)
+// API & Store
+const { getTokenBySymbol } = useTokenApi()
+const balanceStore = useBalanceStore()
+const { isLoadingBalances } = storeToRefs(balanceStore)
+
+// ===========================
+// LOCAL STATE
+// ===========================
+
+const withdrawalData = ref<WithdrawalData | null>(null)
+const selectedToken = ref<Token | null>(null)
 const errorMessage = ref('')
-const successSound = new Audio('../sounds/payment.mp3')
+const initialLoadComplete = ref(false)
+const copied = ref(false)
 
-const formatAmount = (value: number) => Number(value.toFixed(2)).toString()
-const formatTxHash = (hash?: string) =>
-  hash ? `${hash.slice(0, 6)}...${hash.slice(-4)}` : ''
+// Audio
+const successSound = ref<HTMLAudioElement | null>(null)
 
-const goToHome = () => router.push('/')
+// ===========================
+// COMPUTED PROPERTIES
+// ===========================
 
+const isLoading = computed(() => 
+  !initialLoadComplete.value
+)
+
+const withdrawalAmount = computed(() => {
+  const amount = withdrawalData.value?.amount
+  return typeof amount === 'string' ? parseFloat(amount) : (amount || 0)
+})
+
+const tokenPrice = computed(() => 
+  selectedToken.value?.price || 0
+)
+
+const tokenImage = computed(() => {
+  if (!selectedToken.value) return ''
+  const token = selectedToken.value
+  
+  if (token.imageBase64 && token.imageType) {
+    return `data:${token.imageType};base64,${token.imageBase64}`
+  }
+  
+  return token.imageDataUrl || token.icon || '/default-token.png'
+})
+
+// ===========================
+// METHODS
+// ===========================
+
+/**
+ * Format amount with 2 decimal places
+ */
+const formatAmount = (value: number): string => {
+  if (!value || isNaN(value)) return '0.00'
+  return value.toFixed(2).replace(/\.?0+$/, '')
+}
+
+/**
+ * Format transaction hash (show first 6 and last 4 characters)
+ */
+const formatTxHash = (hash?: string): string => {
+  if (!hash) return ''
+  if (hash.length <= 10) return hash
+  return `${hash.slice(0, 6)}...${hash.slice(-4)}`
+}
+
+/**
+ * Format address (show first 6 and last 4 characters)
+ */
+const formatAddress = (address?: string): string => {
+  if (!address) return ''
+  if (address.length <= 10) return address
+  return `${address.slice(0, 6)}...${address.slice(-4)}`
+}
+
+/**
+ * Handle image loading errors
+ */
+const handleImageError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  target.src = '/default-token.png'
+}
+
+/**
+ * Copy transaction hash to clipboard
+ */
+const copyTxHash = async () => {
+  if (!withdrawalData.value?.txHash) return
+  
+  try {
+    await navigator.clipboard.writeText(withdrawalData.value.txHash)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
+  } catch (err) {
+    console.error('Failed to copy:', err)
+  }
+}
+
+/**
+ * Navigate to home/wallet page
+ */
+const goToHome = () => {
+  router.push('/')
+}
+
+/**
+ * Play success sound
+ */
 const playSuccessSound = () => {
-  successSound.currentTime = 0
-  successSound.play().catch((err) => {
-    console.warn('Autoplay blocked', err)
-    document.addEventListener('click', () => successSound.play(), { once: true })
+  if (!successSound.value) return
+  
+  successSound.value.currentTime = 0
+  successSound.value.play().catch((err) => {
+    console.warn('Autoplay blocked:', err)
+    // Fallback: play on next user interaction
+    document.addEventListener('click', () => {
+      if (successSound.value) {
+        successSound.value.play()
+      }
+    }, { once: true })
   })
 }
 
-onMounted(async () => {
+/**
+ * Load withdrawal data and token info
+ */
+const loadData = async () => {
   try {
-    loading.value = true
-
+    // Parse withdrawal data from query
     const queryData = route.query.withdrawalData
     if (!queryData) {
-      errorMessage.value = 'Withdrawal data not found'
-      return
-    }
-    withdrawal.value = JSON.parse(queryData as string) as Withdrawal
-
-    // Fetch tokens from Pinia store
-    const allTokens = await getAllTokens()
-    const tokenData = allTokens.find((t) => t.symbol === withdrawal.value?.token)
-
-    if (tokenData) {
-      tokenPrice.value = tokenData.price || 0
-      if (tokenData.imageBase64 && tokenData.imageType) {
-        tokenImage.value = `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
-      } else {
-        tokenImage.value = tokenData.imageDataUrl || '/default-token.png'
-      }
-    } else {
-      tokenImage.value = '/default-token.png'
+      throw new Error('Withdrawal data not found')
     }
 
-    // Play success sound
-    playSuccessSound()
-  } catch (err) {
-    console.error(err)
-    errorMessage.value = 'Failed to load withdrawal data'
+    // Parse JSON data
+    withdrawalData.value = JSON.parse(queryData as string) as WithdrawalData
+
+    if (!withdrawalData.value?.token) {
+      throw new Error('Invalid withdrawal data: missing token')
+    }
+
+    // Find token from store
+    const tokenData = getTokenBySymbol(withdrawalData.value.token)
+    if (!tokenData) {
+      throw new Error(`Token ${withdrawalData.value.token} not found`)
+    }
+    selectedToken.value = tokenData
+
+    // Refresh balance in background (don't await - let it update in background)
+    balanceStore.refreshBalances().catch(err => {
+      console.warn('Failed to refresh balances:', err)
+    })
+
+  } catch (error: any) {
+    console.error('[WithdrawalSuccess] Load error:', error)
+    errorMessage.value = error.message || 'Failed to load withdrawal data'
   } finally {
-    loading.value = false
+    initialLoadComplete.value = true
+  }
+}
+
+// ===========================
+// LIFECYCLE HOOKS
+// ===========================
+
+onMounted(async () => {
+  // Initialize success sound
+  if (process.client) {
+    successSound.value = new Audio('/sounds/payment.mp3')
   }
 
-  // Telegram WebApp setup
-  if (window.Telegram?.WebApp) {
+  await loadData()
+
+  // Telegram WebApp integration
+  if (process.client && window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
-    WebApp.BackButton.hide()
+    WebApp.BackButton.hide() // Hide back button on success page
   }
 })
+
+// Cleanup
+onUnmounted(() => {
+  if (successSound.value) {
+    successSound.value.pause()
+    successSound.value = null
+  }
+})
+
+// Declare global types
+declare global {
+  interface Window {
+    Telegram?: any
+  }
+}
 </script>
 
 <style scoped>
@@ -165,6 +354,7 @@ onMounted(async () => {
     opacity: 1;
   }
 }
+
 .animate-success {
   animation: success 0.6s ease-out forwards;
 }
