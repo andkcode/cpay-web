@@ -1,21 +1,38 @@
+// stores/useBalanceStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useBalanceApi, type BalanceItem } from '@/composables/useBalanceApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 const CACHE_DURATION = 30000 // 30 seconds
 
+/**
+ * useBalanceStore - Pinia store для управления балансами
+ * 
+ * Особенности:
+ * - Реактивное кеширование с TTL
+ * - Автоматическая очистка при logout
+ * - Интеграция с useBalanceApi
+ * - Оптимизированные getters для конкретных токенов
+ * 
+ * @example
+ * ```ts
+ * const balanceStore = useBalanceStore()
+ * await balanceStore.fetchBalances()
+ * const usdtBalance = balanceStore.getAvailableBalance('USDT')
+ * ```
+ */
 export const useBalanceStore = defineStore('balance', () => {
   const auth = useAuthStore()
   const { getBalances } = useBalanceApi()
 
-  /** --- State --- */
+  // ===== State =====
   const balances = ref<Record<string, BalanceItem>>({})
   const isLoadingBalances = ref(false)
   const balancesError = ref<string | null>(null)
   const lastUpdated = ref<number | null>(null)
 
-  /** --- Computed --- */
+  // ===== Computed =====
   const hasBalances = computed(() => Object.keys(balances.value).length > 0)
   
   const isCacheValid = computed(() => {
@@ -24,28 +41,61 @@ export const useBalanceStore = defineStore('balance', () => {
   })
 
   /**
+   * Get list of all token symbols with balances
+   */
+  const tokenSymbols = computed(() => Object.keys(balances.value))
+
+  /**
+   * Get total portfolio value (if prices are available)
+   * Note: Requires prices to be passed or calculated externally
+   */
+  const totalBalance = computed(() => {
+    return Object.values(balances.value).reduce(
+      (sum, item) => sum + (item.total || 0),
+      0
+    )
+  })
+
+  // ===== Getters =====
+
+  /**
    * Get available balance for specific token symbol
    */
-  const getAvailableBalance = (symbol: string): number => {
+  function getAvailableBalance(symbol: string): number {
     return balances.value[symbol]?.available ?? 0
   }
 
   /**
    * Get locked balance for specific token symbol
    */
-  const getLockedBalance = (symbol: string): number => {
+  function getLockedBalance(symbol: string): number {
     return balances.value[symbol]?.locked ?? 0
   }
 
   /**
    * Get total balance for specific token symbol
    */
-  const getTotalBalance = (symbol: string): number => {
+  function getTotalBalance(symbol: string): number {
     return balances.value[symbol]?.total ?? 0
   }
 
-  /** --- Actions --- */
-  
+  /**
+   * Get full balance item for token
+   */
+  function getBalanceItem(symbol: string): BalanceItem | null {
+    return balances.value[symbol] || null
+  }
+
+  /**
+   * Check if token has any balance
+   */
+  function hasBalance(symbol: string): boolean {
+    const item = balances.value[symbol]
+    return !!item && (item.total > 0)
+  }
+
+  // ===== Actions =====
+
   /**
    * Fetch balances from API
    * Uses cache if valid and not forced
@@ -121,28 +171,52 @@ export const useBalanceStore = defineStore('balance', () => {
     balancesError.value = error
   }
 
+  /**
+   * Optimistic balance update (e.g., after withdrawal)
+   * @param symbol - Token symbol
+   * @param amountChange - Amount to add/subtract (negative for withdrawal)
+   */
+  function updateBalance(symbol: string, amountChange: number) {
+    const item = balances.value[symbol]
+    if (!item) return
+
+    const newAvailable = Math.max(0, item.available + amountChange)
+    const newTotal = Math.max(0, item.total + amountChange)
+
+    balances.value[symbol] = {
+      ...item,
+      available: newAvailable,
+      total: newTotal,
+    }
+  }
+
   return {
     // State
     balances,
     isLoadingBalances,
     balancesError,
     lastUpdated,
-    
+
     // Computed
     hasBalances,
     isCacheValid,
-    
-    // Methods
+    tokenSymbols,
+    totalBalance,
+
+    // Getters
+    getAvailableBalance,
+    getLockedBalance,
+    getTotalBalance,
+    getBalanceItem,
+    hasBalance,
+
+    // Actions
     fetchBalances,
     refreshBalances,
     clearBalances,
     invalidateCache,
     setLoadingBalances,
     setBalancesError,
-    
-    // Getters
-    getAvailableBalance,
-    getLockedBalance,
-    getTotalBalance,
+    updateBalance,
   }
 })
