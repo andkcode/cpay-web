@@ -10,6 +10,7 @@ interface BaseResponse<T = any> {
   message?: string
   data?: T
   success?: boolean
+  cached?: boolean
 }
 
 /**
@@ -21,17 +22,6 @@ interface BaseResponse<T = any> {
  * - Автоматически загружает балансы при авторизации
  * - Оптимистичные обновления UI
  * - Race-safe операции
- * 
- * @example
- * ```ts
- * const { fetchAllTokens, withdrawToken } = useWithdrawalApi()
- * 
- * // Fetch tokens
- * await fetchAllTokens()
- * 
- * // Withdraw
- * const result = await withdrawToken('USDT', '100', '0x...')
- * ```
  */
 export function useWithdrawalApi() {
   const { fetchWithJwt } = useAuthApi()
@@ -44,10 +34,8 @@ export function useWithdrawalApi() {
       () => authStore.isAuthenticated,
       async (isAuth, wasAuth) => {
         if (isAuth && !wasAuth) {
-          // User just logged in -> fetch tokens automatically
           await fetchAllTokens({ silent: true })
         } else if (!isAuth && wasAuth) {
-          // User logged out -> reset store
           store.$reset()
         }
       },
@@ -59,13 +47,11 @@ export function useWithdrawalApi() {
 
   /**
    * Fetch all tokens/balances
-   * @param options.force - Force refresh even if cache is valid
-   * @param options.silent - Suppress errors (useful for background refresh)
+   * @returns Токены из store (реактивные данные)
    */
-  async function fetchAllTokens(options: { force?: boolean; silent?: boolean } = {}) {
+  async function fetchAllTokens(options: { force?: boolean; silent?: boolean } = {}): Promise<BaseResponse<Token[]>> {
     const { force = false, silent = false } = options
 
-    // Skip if cache is fresh and not forced
     if (!force && store.isDataFresh) {
       return { status: 'success', data: store.tokens, cached: true }
     }
@@ -77,7 +63,7 @@ export function useWithdrawalApi() {
 
       if (response.status === 'success' && response.data) {
         store.setTokens(response.data)
-        return { status: 'success', data: response.data, cached: false }
+        return { status: 'success', data: store.tokens, cached: false }
       }
 
       throw new Error(response.message || 'Failed to fetch tokens')
@@ -95,21 +81,16 @@ export function useWithdrawalApi() {
 
   /**
    * Get available chains for a specific token
-   * @param symbol - Token symbol (e.g. 'USDT')
-   * @param options.useCache - Use cached chains if available
    */
   async function getChainsForToken(
     symbol: string,
     options: { useCache?: boolean } = {}
-  ): Promise<BaseResponse<Chain[]>> {
+  ): Promise<Chain[]> {
     const { useCache = true } = options
 
-    // Return cached if available and allowed
     if (useCache) {
       const cached = store.getCachedChains(symbol)
-      if (cached) {
-        return { status: 'success', data: cached, cached: true }
-      }
+      if (cached) return cached
     }
 
     store.setChainsLoading(true)
@@ -121,7 +102,7 @@ export function useWithdrawalApi() {
 
       if (response.status === 'success' && Array.isArray(response.data)) {
         store.setChains(symbol, response.data)
-        return { status: 'success', data: response.data, cached: false }
+        return response.data
       }
 
       throw new Error(response.message || 'No chains found')
@@ -129,7 +110,7 @@ export function useWithdrawalApi() {
       const errorMsg = error?.message || 'Failed to fetch chains'
       store.setChainsError(errorMsg)
       console.error('[WithdrawalApi] getChainsForToken error:', error)
-      return { status: 'error', message: errorMsg, data: [] }
+      return []
     } finally {
       store.setChainsLoading(false)
     }
@@ -137,23 +118,23 @@ export function useWithdrawalApi() {
 
   /**
    * Create a withdrawal
-   * @param request - Withdrawal request data
    */
   async function createWithdrawal(
-    request: WithdrawalRequest
+    tokenSymbol: string,
+    chainName: string,
+    amount: string,
+    toAddress: string
   ): Promise<WithdrawalResult> {
-    const { tokenSymbol, chainName, amount, toAddress } = request
-
     store.setWithdrawalProcessing(true)
 
     try {
-      const response = await fetchWithJwt<WithdrawalResult>('/withdrawals/create', {
+      const response = await fetchWithJwt<any>('/withdrawals/create', {
         method: 'POST',
         body: { tokenSymbol, chainName, amount, toAddress },
       })
 
       if (response.status === 'success' && response.data) {
-        // Optimistic update: reduce available balance
+        // Optimistic update
         const amountNum = parseFloat(amount)
         if (!isNaN(amountNum)) {
           store.updateTokenBalance(tokenSymbol, -amountNum)
@@ -182,101 +163,7 @@ export function useWithdrawalApi() {
   }
 
   /**
-   * Full withdrawal flow:
-   * 1. Get chains for token
-   * 2. Use first available chain
-   * 3. Create withdrawal
-   * 
-   * @param tokenSymbol - Token symbol (e.g. 'USDT')
-   * @param amount - Amount to withdraw
-   * @param toAddress - Destination address
-   * @param options.chainName - Specific chain (optional, uses first available if not provided)
-   */
-  async function withdrawToken(
-    tokenSymbol: string,
-    amount: string,
-    toAddress: string,
-    options: { chainName?: string } = {}
-  ): Promise<WithdrawalResult> {
-    const { chainName } = options
-
-    try {
-      // Validate amount
-      const amountNum = parseFloat(amount)
-      if (isNaN(amountNum) || amountNum <= 0) {
-        return {
-          status: 'error',
-          message: 'Invalid withdrawal amount',
-        }
-      }
-
-      // Check token exists and has sufficient balance
-      const token = store.getTokenBySymbol.value(tokenSymbol)
-      if (!token) {
-        return {
-          status: 'error',
-          message: `Token ${tokenSymbol} not found`,
-        }
-      }
-
-      if (token.available < amountNum) {
-        return {
-          status: 'error',
-          message: `Insufficient balance. Available: ${token.available}`,
-        }
-      }
-
-      if (amountNum < token.minWithdrawal) {
-        return {
-          status: 'error',
-          message: `Amount below minimum withdrawal (${token.minWithdrawal})`,
-        }
-      }
-
-      // Get chain (use provided or fetch first available)
-      let targetChain = chainName
-
-      if (!targetChain) {
-        const chainsResponse = await getChainsForToken(tokenSymbol)
-        
-        if (chainsResponse.status !== 'success' || !chainsResponse.data?.length) {
-          return {
-            status: 'error',
-            message: 'No chains available for this token',
-          }
-        }
-
-        // Use first active chain
-        const activeChain = chainsResponse.data.find(c => c.isActive !== false)
-        targetChain = activeChain?.name || chainsResponse.data[0].name
-      }
-
-      if (!targetChain) {
-        return {
-          status: 'error',
-          message: 'Could not determine chain for withdrawal',
-        }
-      }
-
-      // Execute withdrawal
-      return await createWithdrawal({
-        tokenSymbol,
-        chainName: targetChain,
-        amount,
-        toAddress,
-      })
-    } catch (error: any) {
-      console.error('[WithdrawalApi] withdrawToken error:', error)
-      return {
-        status: 'error',
-        message: error?.message || 'Withdrawal flow failed',
-      }
-    }
-  }
-
-  /**
-   * Refresh tokens in background (silent, no loading states)
-   * Useful for periodic updates without disrupting UI
+   * Refresh tokens in background
    */
   async function refreshTokensInBackground() {
     return fetchAllTokens({ force: true, silent: true })
@@ -290,18 +177,29 @@ export function useWithdrawalApi() {
     store.clearErrors()
   }
 
+  /**
+   * Get tokens from store (reactive)
+   */
+  function getAllTokens(): Token[] {
+    return store.tokens
+  }
+
   return {
     // Main API methods
     fetchAllTokens,
     getChainsForToken,
     createWithdrawal,
-    withdrawToken,
+    getAllTokens,
 
     // Utility
     refreshTokensInBackground,
     clearCache,
 
-    // Direct store access (for reactive data)
+    // Direct store access
     store,
+    
+    // Reactive state getters
+    isLoading: computed(() => store.isBusy),
+    errorMessage: computed(() => store.tokensError || store.chainsError || store.withdrawalError),
   }
 }
