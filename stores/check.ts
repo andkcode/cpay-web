@@ -73,7 +73,7 @@ export const useCheckStore = defineStore('check', () => {
     loading.value = true
     error.value = null
     try {
-      const res = await $fetch<CheckResponse>(`${config.public.apiBase}/api/v1/checks/create`, {
+      const res = await $fetch<CheckResponse>(`${config.public.apiBase}/checks/create`, {
         method: 'POST',
         body: payload,
       })
@@ -92,7 +92,7 @@ export const useCheckStore = defineStore('check', () => {
     error.value = null
     try {
       const res = await $fetch<CheckResponse>(
-        `${config.public.apiBase}/api/v1/checks/activate?publicId=${publicId}`,
+        `${config.public.apiBase}/checks/activate?publicId=${publicId}`,
         { method: 'POST' }
       )
       // обновляем в state
@@ -112,7 +112,7 @@ export const useCheckStore = defineStore('check', () => {
     error.value = null
     try {
       const res = await $fetch<CheckResponse>(
-        `${config.public.apiBase}/api/v1/checks/cancel?publicId=${publicId}`,
+        `${config.public.apiBase}/checks/cancel?publicId=${publicId}`,
         { method: 'POST' }
       )
       const idx = checks.value.findIndex((c) => c.publicId === publicId)
@@ -131,7 +131,7 @@ export const useCheckStore = defineStore('check', () => {
     error.value = null
     try {
       const res = await $fetch<CheckResponse>(
-        `${config.public.apiBase}/api/v1/checks/${publicId}`,
+        `${config.public.apiBase}/checks/${publicId}`,
         { method: 'GET' }
       )
       selectedCheck.value = res
@@ -149,7 +149,7 @@ export const useCheckStore = defineStore('check', () => {
     error.value = null
     try {
       const res = await $fetch<CheckResponse[]>(
-        `${config.public.apiBase}/api/v1/checks/status?status=${status}`,
+        `${config.public.apiBase}/checks/status?status=${status}`,
         { method: 'GET' }
       )
       checks.value = res
@@ -167,7 +167,7 @@ export const useCheckStore = defineStore('check', () => {
     error.value = null
     try {
       const res = await $fetch<CheckResponse[]>(
-        `${config.public.apiBase}/api/v1/checks/user`,
+        `${config.public.apiBase}/checks/user`,
         { method: 'GET' }
       )
       checks.value = res

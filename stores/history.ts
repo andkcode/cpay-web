@@ -193,7 +193,7 @@ export const useHistoryStore = defineStore('history', () => {
         sort: merged.sort,
       })
 
-      const endpoint = `${apiBase}/api/v1/deposits/user${qs}`
+      const endpoint = `d${config.public.apiBase}/deposits/user${qs}`
 
       const data = await safeFetch<PaginatedResponse<DepositItem>>(endpoint)
 
@@ -232,7 +232,7 @@ export const useHistoryStore = defineStore('history', () => {
         sort: merged.sort,
       })
 
-      const endpoint = `${apiBase}/api/v1/withdrawals/user${qs}`
+      const endpoint = `d${config.public.apiBase}/withdrawals/user${qs}`
 
       const data = await safeFetch<PaginatedResponse<WithdrawalItem>>(endpoint)
 
@@ -255,7 +255,7 @@ export const useHistoryStore = defineStore('history', () => {
     if (!id || Number.isNaN(Number(id))) {
       throw { message: 'Invalid deposit id' }
     }
-    const endpoint = `${apiBase}/api/v1/deposits/${id}`
+    const endpoint = `d${config.public.apiBase}/deposits/${id}`
     return safeFetch<DepositItem>(endpoint)
   }
 
@@ -266,7 +266,7 @@ export const useHistoryStore = defineStore('history', () => {
     if (!id || Number.isNaN(Number(id))) {
       throw { message: 'Invalid withdrawal id' }
     }
-    const endpoint = `${apiBase}/api/v1/withdrawals/${id}`
+    const endpoint = `d${config.public.apiBase}/withdrawals/${id}`
     return safeFetch<WithdrawalItem>(endpoint)
   }
 

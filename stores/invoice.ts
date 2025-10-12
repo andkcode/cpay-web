@@ -67,7 +67,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
     try {
       await ensureAuth()
       const res = await $fetch<InvoiceResponse>(
-        `${config.public.apiBase}/api/v1/invoices/create`,
+        `${config.public.apiBase}/invoices/create`,
         {
           method: 'POST',
           body: payload,
@@ -89,7 +89,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
     try {
       await ensureAuth()
       const res = await $fetch<InvoiceResponse>(
-        `${config.public.apiBase}/api/v1/invoices/activate?publicId=${publicId}`,
+        `${config.public.apiBase}/invoices/activate?publicId=${publicId}`,
         { method: 'POST' }
       )
       const idx = invoices.value.findIndex((i) => i.publicId === publicId)
@@ -109,7 +109,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
     try {
       await ensureAuth()
       const res = await $fetch<InvoiceResponse>(
-        `${config.public.apiBase}/api/v1/invoices/cancel?publicId=${publicId}`,
+        `${config.public.apiBase}/invoices/cancel?publicId=${publicId}`,
         { method: 'POST' }
       )
       const idx = invoices.value.findIndex((i) => i.publicId === publicId)
@@ -129,7 +129,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
     try {
       await ensureAuth()
       const res = await $fetch<InvoiceResponse>(
-        `${config.public.apiBase}/api/v1/invoices/${publicId}`,
+        `${config.public.apiBase}/invoices/${publicId}`,
         { method: 'GET' }
       )
       selectedInvoice.value = res
@@ -148,7 +148,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
     try {
       await ensureAuth()
       const res = await $fetch<InvoiceResponse[]>(
-        `${config.public.apiBase}/api/v1/invoices/status?status=${status}`,
+        `${config.public.apiBase}/invoices/status?status=${status}`,
         { method: 'GET' }
       )
       invoices.value = res
@@ -167,7 +167,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
     try {
       await ensureAuth()
       const res = await $fetch<InvoiceResponse[]>(
-        `${config.public.apiBase}/api/v1/invoices/user`,
+        `${config.public.apiBase}/invoices/user`,
         { method: 'GET' }
       )
       invoices.value = res

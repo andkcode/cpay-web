@@ -122,7 +122,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
     isLoading.value = true
     errorMessage.value = null
     try {
-      const res = await authFetch<Record<string, Token>>(`${config.public.apiBase}/api/v1/balance`, {
+      const res = await authFetch<Record<string, Token>>(`${config.public.apiBase}/balance`, {
         method: 'GET',
       })
       if (res.status === 'success' && res.data) {
@@ -143,7 +143,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
     isLoading.value = true
     errorMessage.value = null
     try {
-      const res = await authFetch<Chain[]>(`${config.public.apiBase}/api/v1/tokens/${symbol}/chains`, {
+      const res = await authFetch<Chain[]>(`${config.public.apiBase}/tokens/${symbol}/chains`, {
         method: 'GET',
       })
 
@@ -166,7 +166,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
     errorMessage.value = null
     try {
       const res = await authFetch<WithdrawalResponse>(
-        `${config.public.apiBase}/api/v1/withdrawals/create`,
+        `${config.public.apiBase}/withdrawals/create`,
         {
           method: 'POST',
           body: payload,

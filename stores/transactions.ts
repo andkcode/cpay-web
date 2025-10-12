@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useAuthApi } from '~/composables/useAuthApi'
+import { useRuntimeConfig } from '#app'
 
 /**
  * Типы данных, возвращаемых с backend
@@ -39,6 +40,7 @@ interface TransactionsResponse {
  */
 export const useTransactionsStore = defineStore('transactions', () => {
   const { fetchWithJwt } = useAuthApi()
+  const config = useRuntimeConfig()
 
   const transactions = ref<Transaction[]>([])
   const loading = ref(false)
@@ -58,7 +60,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     loading.value = true
     error.value = null
     try {
-      const res = await fetchWithJwt<TransactionsResponse>(`${config.public.apiBase}/api/v1/transactions`)
+      const res = await fetchWithJwt<TransactionsResponse>(`${config.public.apiBase}/transactions`)
       if (res.status === 'success' && res.data) {
         transactions.value = res.data
         lastFetched.value = Date.now()
@@ -81,7 +83,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     error.value = null
     try {
       const res = await fetchWithJwt<{ status: string; data?: Transaction; message?: string }>(
-        `${config.public.apiBase}/api/v1/transactions/${id}`
+        `${config.public.apiBase}/transactions/${id}`
       )
       if (res.status === 'success' && res.data) {
         // обновим кэш

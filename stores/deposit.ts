@@ -82,7 +82,7 @@ export interface ApiError {
  */
 export const useDepositStore = defineStore('deposit', () => {
   // runtime config (API base) — optional; store should not rely on client-only globals
-  const config = useRuntimeConfig?.() // may be undefined during tests; guard usage
+  const config = useRuntimeConfig() // may be undefined during tests; guard usage
 
   // internal API wrapper from provided composable
   const depositApi = useFullDepositApi()
