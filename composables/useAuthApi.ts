@@ -253,24 +253,24 @@ export function useAuthApi() {
    * Returns BaseResponse<T>
    */
   const fetchWithJwt = async <T>(endpoint: string, opts: RequestInit = {}) => {
-    // ensure token present / valid
     const ok = await refreshTokenIfNeeded()
     if (!ok) throw new Error('Token invalid and refresh failed')
 
-    const current = auth.getToken()
-    if (!current) throw new Error('No JWT token available')
+    const token = auth.getToken()
+    if (!token) throw new Error('No JWT token available')
 
-    // perform request with Authorization header
     const mergedOpts: RequestInit = {
       ...opts,
       headers: {
-        Authorization: `Bearer ${current}`,
+        Authorization: `Bearer ${token}`,
         ...(opts.headers || {}),
       },
     }
 
     try {
-      return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, mergedOpts)
+      const base = config.public.apiBase
+      const url = endpoint.startsWith('http') ? endpoint : `${base}${endpoint}`
+      return await $fetch<BaseResponse<T>>(url, mergedOpts)
     } catch (err: any) {
       // if server returned 401 -> try to refresh and retry once
       const status = err?.status || (err?.response?.status)
@@ -291,7 +291,9 @@ export function useAuthApi() {
             ...(opts.headers || {}),
           },
         }
-        return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, retryOpts)
+        const base = config.public.apiBase
+        const url = endpoint.startsWith('http') ? endpoint : `${base}${endpoint}`
+        return await $fetch<BaseResponse<T>>(url, retryOpts)
       }
       // other errors -> rethrow
       throw err

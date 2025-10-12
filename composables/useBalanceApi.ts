@@ -33,28 +33,13 @@ interface BalancesResponse {
  */
 export function useBalanceApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
-  const config = useRuntimeConfig()
-  
 
-  /**
-   * Fetch user balances
-   * Returns normalized balance data with available/locked/total per token
-   */
   async function getBalances(): Promise<Record<string, BalanceItem>> {
-
-    if (!isAuthenticated) {
-      throw new Error('Not authenticated')
-    }
+    if (!isAuthenticated) throw new Error('Not authenticated')
 
     try {
-      const response = await fetchWithJwt<BalancesResponse>(`${config.public.apiBase}/balance`, {
-        method: 'GET',
-      })
-
-      if (!response?.data) {
-        throw new Error(response?.message || 'No balance data received')
-      }
-
+      const response = await fetchWithJwt<BalancesResponse>('/balance', { method: 'GET' })
+      if (!response?.data) throw new Error(response?.message || 'No balance data received')
       return response.data
     } catch (err: any) {
       console.error('[useBalanceApi] getBalances error:', err)
@@ -62,7 +47,5 @@ export function useBalanceApi() {
     }
   }
 
-  return {
-    getBalances,
-  }
+  return { getBalances }
 }
