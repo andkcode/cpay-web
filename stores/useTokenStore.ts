@@ -1,260 +1,129 @@
+// stores/useTokenStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import type { Ref, ComputedRef } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { useTokenApi, type Token, type Chain } from '@/composables/useTokenApi'
 
-/**
- * ====== Types ======
- */
-export interface Token {
-  id: number
-  symbol: string
-  name: string
-  decimals: number
-  minDeposit: number
-  price: number
-  changePrice: number
-  withdrawalFee: number
-  imageBase64?: string
-  imageType?: string
-  minWithdrawal: number
-}
+const CACHE_TTL = 60_000 // 1 минута
 
-export interface Chain {
-  id: number
-  name: string
-  fullName: string
-  symbol: string
-  networkId: string
-  imageBase64?: string
-  imageType?: string
-  isTestnet: boolean
-}
+export const useTokenStore = defineStore('token', () => {
+  const auth = useAuthStore()
+  const { getAllTokens, getChainsForToken, getTokenById } = useTokenApi()
 
-/**
- * ====== Store ======
- */
-export const useTokenStore = defineStore('tokens', () => {
-  // ----- State -----
-  const tokens: Ref<Token[]> = ref([])
-  const tokenCache: Ref<Map<number, Token>> = ref(new Map())
-  const chainCache: Ref<Map<string, Chain[]>> = ref(new Map())
-  
-  // Loading states
-  const isLoadingTokens = ref(false)
-  const isLoadingChains: Ref<Map<string, boolean>> = ref(new Map())
-  const isLoadingTokenById: Ref<Map<number, boolean>> = ref(new Map())
-  
-  // Error states
-  const tokensError = ref<string | null>(null)
-  const chainsError: Ref<Map<string, string>> = ref(new Map())
-  const tokenByIdError: Ref<Map<number, string>> = ref(new Map())
+  // ===== State =====
+  const tokens = ref<Record<string, Token>>({})
+  const tokenChains = ref<Record<string, Chain[]>>({})
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
+  const lastFetched = ref<number | null>(null)
 
-  // Timestamp for cache invalidation (optional)
-  const lastFetchTime = ref<number | null>(null)
-  const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+  // ===== Computed =====
+  const hasTokens = computed(() => Object.keys(tokens.value).length > 0)
+  const isCacheValid = computed(() =>
+    lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
+  )
 
-  // ----- Computed -----
-  const hasTokens: ComputedRef<boolean> = computed(() => tokens.value.length > 0)
-  
-  const isCacheValid: ComputedRef<boolean> = computed(() => {
-    if (!lastFetchTime.value) return false
-    return Date.now() - lastFetchTime.value < CACHE_TTL
-  })
+  const allTokens = computed(() => Object.values(tokens.value))
 
-  // Get token by symbol (memoized from tokens array)
-  const getTokenBySymbol = computed(() => {
-    return (symbol: string): Token | undefined => {
-      return tokens.value.find(t => t.symbol.toLowerCase() === symbol.toLowerCase())
+  // ===== Watchers =====
+  // Автоматическая очистка при logout
+  watch(
+    () => auth.isAuthenticated,
+    (loggedIn) => {
+      if (!loggedIn) clear()
     }
-  })
+  )
 
-  // Get cached token by id
-  const getCachedTokenById = computed(() => {
-    return (id: number): Token | undefined => {
-      return tokenCache.value.get(id)
-    }
-  })
-
-  // Get cached chains for symbol
-  const getCachedChains = computed(() => {
-    return (symbol: string): Chain[] | undefined => {
-      return chainCache.value.get(symbol.toLowerCase())
-    }
-  })
-
-  // ----- Actions -----
-  
-  /**
-   * Set tokens list (called from composable API)
-   */
-  function setTokens(newTokens: Token[]) {
-    tokens.value = newTokens
-    lastFetchTime.value = Date.now()
-    tokensError.value = null
-    
-    // Update token cache with fresh data
-    newTokens.forEach(token => {
-      tokenCache.value.set(token.id, token)
-    })
-  }
+  // ===== Actions =====
 
   /**
-   * Set single token in cache (called when fetching by ID)
+   * Fetch all tokens with caching
    */
-  function setCachedToken(token: Token) {
-    tokenCache.value.set(token.id, token)
-    
-    // Also update in main tokens array if exists
-    const idx = tokens.value.findIndex(t => t.id === token.id)
-    if (idx !== -1) {
-      tokens.value[idx] = token
+  async function fetchTokens(options?: { force?: boolean }) {
+    const force = options?.force ?? false
+
+    if (!force && hasTokens.value && isCacheValid.value) {
+      return allTokens.value
+    }
+
+    if (!auth.isAuthenticated) {
+      error.value = 'Not authenticated'
+      throw new Error('Not authenticated')
+    }
+
+    try {
+      isLoading.value = true
+      error.value = null
+
+      const list = await getAllTokens()
+      tokens.value = Object.fromEntries(list.map((t) => [t.symbol, t]))
+      lastFetched.value = Date.now()
+
+      return list
+    } catch (err: any) {
+      console.error('[TokenStore] fetchTokens failed:', err)
+      error.value = err?.message || 'Failed to fetch tokens'
+      throw err
+    } finally {
+      isLoading.value = false
     }
   }
 
   /**
-   * Set chains for a specific token symbol
+   * Fetch chains for a specific token
    */
-  function setCachedChains(symbol: string, chains: Chain[]) {
-    chainCache.value.set(symbol.toLowerCase(), chains)
-  }
+  async function fetchChains(symbol: string): Promise<Chain[]> {
+    if (tokenChains.value[symbol]) return tokenChains.value[symbol]
 
-  /**
-   * Set loading state for tokens
-   */
-  function setLoadingTokens(loading: boolean) {
-    isLoadingTokens.value = loading
-  }
-
-  /**
-   * Set loading state for specific chain fetch
-   */
-  function setLoadingChains(symbol: string, loading: boolean) {
-    if (loading) {
-      isLoadingChains.value.set(symbol.toLowerCase(), true)
-    } else {
-      isLoadingChains.value.delete(symbol.toLowerCase())
+    try {
+      const chains = await getChainsForToken(symbol)
+      tokenChains.value[symbol] = chains
+      return chains
+    } catch (err: any) {
+      console.error('[TokenStore] fetchChains failed:', err)
+      throw err
     }
   }
 
   /**
-   * Set loading state for token by ID
+   * Fetch a single token by ID
    */
-  function setLoadingTokenById(id: number, loading: boolean) {
-    if (loading) {
-      isLoadingTokenById.value.set(id, true)
-    } else {
-      isLoadingTokenById.value.delete(id)
-    }
+  async function fetchTokenById(id: number): Promise<Token | null> {
+    const existing = Object.values(tokens.value).find((t) => t.id === id)
+    if (existing) return existing
+
+    const token = await getTokenById(id)
+    if (token) tokens.value[token.symbol] = token
+    return token
   }
 
   /**
-   * Set error for tokens fetch
+   * Clear store (used on logout)
    */
-  function setTokensError(error: string | null) {
-    tokensError.value = error
-  }
-
-  /**
-   * Set error for chains fetch
-   */
-  function setChainsError(symbol: string, error: string | null) {
-    if (error) {
-      chainsError.value.set(symbol.toLowerCase(), error)
-    } else {
-      chainsError.value.delete(symbol.toLowerCase())
-    }
-  }
-
-  /**
-   * Set error for token by ID fetch
-   */
-  function setTokenByIdError(id: number, error: string | null) {
-    if (error) {
-      tokenByIdError.value.set(id, error)
-    } else {
-      tokenByIdError.value.delete(id)
-    }
-  }
-
-  /**
-   * Clear all tokens and cache
-   */
-  function clearTokens() {
-    tokens.value = []
-    tokenCache.value.clear()
-    chainCache.value.clear()
-    lastFetchTime.value = null
-    tokensError.value = null
-    chainsError.value.clear()
-    tokenByIdError.value.clear()
-  }
-
-  /**
-   * Invalidate cache (force refetch on next call)
-   */
-  function invalidateCache() {
-    lastFetchTime.value = null
-  }
-
-  /**
-   * Check if chains are loading for a symbol
-   */
-  function isChainLoading(symbol: string): boolean {
-    return isLoadingChains.value.get(symbol.toLowerCase()) ?? false
-  }
-
-  /**
-   * Check if token by ID is loading
-   */
-  function isTokenByIdLoading(id: number): boolean {
-    return isLoadingTokenById.value.get(id) ?? false
-  }
-
-  /**
-   * Get chains error for symbol
-   */
-  function getChainsErrorForSymbol(symbol: string): string | null {
-    return chainsError.value.get(symbol.toLowerCase()) ?? null
-  }
-
-  /**
-   * Get token by ID error
-   */
-  function getTokenByIdErrorForId(id: number): string | null {
-    return tokenByIdError.value.get(id) ?? null
+  function clear() {
+    tokens.value = {}
+    tokenChains.value = {}
+    error.value = null
+    lastFetched.value = null
   }
 
   return {
-    // State
+    // state
     tokens,
-    isLoadingTokens,
-    tokensError,
-    lastFetchTime,
-    
-    // Computed
+    tokenChains,
+    isLoading,
+    error,
+    lastFetched,
+
+    // computed
+    allTokens,
     hasTokens,
     isCacheValid,
-    getTokenBySymbol,
-    getCachedTokenById,
-    getCachedChains,
-    
-    // Actions
-    setTokens,
-    setCachedToken,
-    setCachedChains,
-    setLoadingTokens,
-    setLoadingChains,
-    setLoadingTokenById,
-    setTokensError,
-    setChainsError,
-    setTokenByIdError,
-    clearTokens,
-    invalidateCache,
-    
-    // Helper getters
-    isChainLoading,
-    isTokenByIdLoading,
-    getChainsErrorForSymbol,
-    getTokenByIdErrorForId,
+
+    // actions
+    fetchTokens,
+    fetchChains,
+    fetchTokenById,
+    clear,
   }
 })
