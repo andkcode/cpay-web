@@ -1,81 +1,47 @@
 // composables/useInvoiceApi.ts
+/**
+ * Thin wrapper composable around useAuthApi.fetchWithJwt.
+ * Предназначен для тех мест, где нужен только "чистый" API (без state).
+ *
+ * Этот файл — опционален: основная логика уже находится в store.
+ * Но он удобно инкапсулирует сетевые вызовы и может быть переиспользован
+ * в server-side tasks или standalone scripts.
+ */
+
 import { useRuntimeConfig } from '#app'
-import { useAuthApi } from './useAuthApi'
+import { useAuthApi } from '@/composables/useAuthApi'
 import type { InvoiceRequest, InvoiceResponse } from '~/types/invoice'
 
 export function useInvoiceApi() {
   const config = useRuntimeConfig()
-  const { getToken, issueSecureJwt } = useAuthApi()
+  const authApi = useAuthApi()
 
-  const getAuthHeaders = async () => {
-    let token = getToken()
-    if (!token) {
-      const issued = await issueSecureJwt()
-      token = issued.bearer
-    }
-    return { Authorization: `Bearer ${token}` }
-  }
+  const base = config.public.apiBase
 
-  const createInvoice = async (payload: InvoiceRequest) => {
-    return await $fetch<InvoiceResponse>(
-      `${config.public.apiBase}/invoices/create`,
-      {
-        method: 'POST',
-        body: payload,
-        headers: await getAuthHeaders(),
-      }
-    )
-  }
+  const createInvoice = (payload: InvoiceRequest) =>
+    authApi.fetchWithJwt<InvoiceResponse>('/invoices/create', {
+      method: 'POST',
+      body: payload,
+    })
 
-  const activateInvoice = async (publicId: string) => {
-    return await $fetch<InvoiceResponse>(
-      `${config.public.apiBase}/invoices/activate?publicId=${publicId}`,
-      {
-        method: 'POST',
-        headers: await getAuthHeaders(),
-      }
-    )
-  }
+  const activateInvoice = (publicId: string) =>
+    authApi.fetchWithJwt<InvoiceResponse>(`/invoices/activate?publicId=${encodeURIComponent(publicId)}`, {
+      method: 'POST',
+    })
 
-  const cancelInvoice = async (publicId: string) => {
-    return await $fetch<InvoiceResponse>(
-      `${config.public.apiBase}/invoices/cancel?publicId=${publicId}`,
-      {
-        method: 'POST',
-        headers: await getAuthHeaders(),
-      }
-    )
-  }
+  const cancelInvoice = (publicId: string) =>
+    authApi.fetchWithJwt<InvoiceResponse>(`/invoices/cancel?publicId=${encodeURIComponent(publicId)}`, {
+      method: 'POST',
+    })
 
-  const getInvoiceById = async (publicId: string) => {
-    return await $fetch<InvoiceResponse>(
-      `${config.public.apiBase}/invoices/${publicId}`,
-      {
-        method: 'GET',
-        headers: await getAuthHeaders(),
-      }
-    )
-  }
+  const getInvoiceById = (publicId: string) =>
+    authApi.fetchWithJwt<InvoiceResponse>(`/invoices/${encodeURIComponent(publicId)}`, { method: 'GET' })
 
-  const getInvoicesByStatus = async (status: string) => {
-    return await $fetch<InvoiceResponse[]>(
-      `${config.public.apiBase}/invoices/status?status=${status}`,
-      {
-        method: 'GET',
-        headers: await getAuthHeaders(),
-      }
-    )
-  }
+  const getInvoicesByStatus = (status: string) =>
+    authApi.fetchWithJwt<InvoiceResponse[]>(`/invoices/status?status=${encodeURIComponent(status)}`, { method: 'GET' })
 
-  const getUserInvoices = async () => {
-    return await $fetch<InvoiceResponse[]>(
-      `${config.public.apiBase}/invoices/user`,
-      {
-        method: 'GET',
-        headers: await getAuthHeaders(),
-      }
-    )
-  }
+  const getUserInvoices = () =>
+    authApi.fetchWithJwt<InvoiceResponse[]>('/invoices/user', { method: 'GET' })
 
   return {
     createInvoice,
