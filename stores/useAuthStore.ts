@@ -100,7 +100,7 @@ export const useAuthStore = defineStore('auth', () => {
     getToken,
     setToken,
     clearToken,
-    isAuthenticated: isAuthenticated as ComputedRef<boolean>,
+    isAuthenticated,
     hydrateFromSession,
   }
 })
