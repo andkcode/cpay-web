@@ -63,7 +63,7 @@
 
         <section class="flex flex-col items-center justify-center w-full space-y-4">
           <!-- Transaction ID Row -->
-          <InfoRow
+          <TransactionsHistory
             v-if="isBlockchainTx"
             icon="heroicons:hashtag-16-solid"
             :label="$t('statusAndId')"
@@ -83,17 +83,17 @@
                 />
               </Transition>
             </template>
-          </InfoRow>
+          </TransactionsHistory>
 
           <!-- Date Row -->
-          <InfoRow icon="lets-icons:date-today" :label="$t('date')">
+          <TransactionsHistory icon="lets-icons:date-today" :label="$t('date')">
             <template #value>
               {{ formatDate(transaction.date) }}
             </template>
-          </InfoRow>
+          </TransactionsHistory>
 
           <!-- Address Row -->
-          <InfoRow
+          <TransactionsHistory
             v-if="isBlockchainTx && transaction.address"
             icon="ic:round-call-made"
             :label="$t('to')"
@@ -114,10 +114,10 @@
                 />
               </Transition>
             </template>
-          </InfoRow>
+          </TransactionsHistory>
 
           <!-- Chain Row -->
-          <InfoRow v-if="isBlockchainTx && chainData" :label="$t('chain')">
+          <TransactionsHistory v-if="isBlockchainTx && chainData" :label="$t('chain')">
             <template #icon>
               <img
                 :src="chainImage"
@@ -129,7 +129,7 @@
             <template #value>
               {{ chainData.fullName }}
             </template>
-          </InfoRow>
+          </TransactionsHistory>
 
           <!-- Amount Breakdown (for withdrawals) -->
           <div
@@ -211,7 +211,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import Spinner from '@/components/Spinner.vue'
-import InfoRow from '@/components/InfoRow.vue'
+import TransactionsHistory from '@/components/TransactionsHistory.vue'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useAuthStore } from '@/stores/useAuthStore'
