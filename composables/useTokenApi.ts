@@ -48,7 +48,7 @@ export function useTokenApi() {
    * Fetch all available tokens
    */
   async function getAllTokens(): Promise<Token[]> {
-    if (!isAuthenticated && !useAuthApi().getToken()) {
+    if (!isAuthenticated || !useAuthApi().getToken()) {
       throw new Error('Not authenticated')
     }
 
@@ -71,7 +71,7 @@ export function useTokenApi() {
    * Fetch a single token by ID
    */
   async function getTokenById(id: number): Promise<Token | null> {
-    if (!isAuthenticated && !useAuthApi().getToken()) {
+    if (!isAuthenticated || !useAuthApi().getToken()) {
       throw new Error('Not authenticated')
     }
 
