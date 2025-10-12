@@ -1,6 +1,7 @@
 // composables/useTokenApi.ts
-import { useRuntimeConfig, toValue } from '#app'
+import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
+import { toValue } from 'vue'
 
 export interface Token {
   id: number
