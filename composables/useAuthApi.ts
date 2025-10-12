@@ -7,7 +7,7 @@ import { useAuthStore, type TelegramUser } from '@/stores/useAuthStore'
 /* ---------- Types (match original) ---------- */
 interface IssueResponse {
   bearer: string
-  expiresAt: number
+  expiresAt: number // assumed ms since epoch. If seconds -> multiply by 1000
 }
 
 interface BaseResponse<T> {
@@ -60,10 +60,14 @@ export function useAuthApi() {
   // When a refresh (re-issue) is running, other callers await this promise.
   let inFlightRefresh: Promise<boolean> | null = null
 
+  // constants
+  const REFRESH_THRESHOLD_MS = 30_000 // если до истечения <= 30s -> рефрешим заранее
+  const REFRESH_RETRY_COUNT = 2
+  const REFRESH_RETRY_DELAY_MS = 700 // экспоненциальный бэк-офф можно добавить по необходимости
+
   /* ---------- Telegram WebApp init/detect ---------- */
   const initWebApp = async (): Promise<boolean> => {
     if (!process.client) return false
-    // try to use vue-tg (preferred) otherwise fallback to global Telegram.WebApp
     try {
       const mod = await import('vue-tg').catch(() => null)
       if (mod && (mod as any).useWebApp) {
@@ -133,47 +137,26 @@ export function useAuthApi() {
    * - detect Telegram user (WebApp)
    * - request JWT from backend using HMAC signature
    * - store token in Pinia (memory + sessionStorage via store)
+   *
+   * Note: we assume IssueResponse.expiresAt is ms since epoch. If backend returns seconds -> multiply by 1000.
    */
   const issueSecureJwt = async (): Promise<IssueResponse> => {
     const u = await detectTelegramUser()
     if (!u) throw new Error('No Telegram user detected')
     const tokenData = await requestJwt(u.id)
-    auth.setToken(tokenData.bearer)
+
+    // If your backend returns seconds, uncomment:
+    // const serverExpiresMs = tokenData.expiresAt * 1000
+    const serverExpiresMs = tokenData.expiresAt // assume ms
+
+    auth.setToken(tokenData.bearer, serverExpiresMs)
     return tokenData
-  }
-
-  /**
-   * fetchWithJwt:
-   * - ensure token exists
-   * - attempt refresh if token expired (uses checkToken endpoint)
-   * - perform request with Authorization header
-   *
-   * Returns BaseResponse<T> (same contract you used)
-   */
-  const fetchWithJwt = async <T>(endpoint: string, opts: RequestInit = {}) => {
-    let current = auth.getToken()
-    if (!current) throw new Error('No JWT token available')
-
-    // Try to refresh if expired — this function ensures single concurrent refresh via inFlightRefresh
-    const refreshed = await refreshTokenIfNeeded()
-    if (!refreshed) throw new Error('Token invalid and refresh failed')
-    current = auth.getToken()
-    if (!current) throw new Error('No JWT token available after refresh')
-
-    return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, {
-      ...opts,
-      headers: {
-        Authorization: `Bearer ${current}`,
-        ...(opts.headers || {}),
-      },
-    })
   }
 
   /**
    * checkToken:
    * - Calls /auth/check-token
-   * - **Important:** returns the raw contract `expired: boolean` (true = expired)
-   *   This matches your existing API contract so the rest of the logic can treat true as 'expired'.
+   * - returns true if token expired (matches your earlier contract)
    */
   const checkToken = async (tokenToCheck: string): Promise<boolean> => {
     try {
@@ -185,11 +168,10 @@ export function useAuthApi() {
           body: { token: tokenToCheck },
         }
       )
-      // If API returns no data, assume expired (safer)
       return resp.data?.expired ?? true
     } catch (err) {
       console.error('[useAuthApi] checkToken error:', err)
-      // on network/error assume token expired
+      // on network/error assume token expired so we attempt re-issue for safety
       return true
     }
   }
@@ -197,22 +179,56 @@ export function useAuthApi() {
   /**
    * refreshTokenIfNeeded:
    * - Avoids simultaneous refresh attempts by reusing `inFlightRefresh` promise
-   * - If token expired -> calls issueSecureJwt() to obtain a new token
+   * - If token expired or near-expiry -> calls issueSecureJwt() to obtain a new token
    * - Returns true when token is valid (either already valid or successfully refreshed)
    */
   const refreshTokenIfNeeded = async (): Promise<boolean> => {
-    // If a refresh already in flight — wait for it
     if (inFlightRefresh) return inFlightRefresh
 
     const doRefresh = async (): Promise<boolean> => {
       try {
+        // get current token
         const t = auth.getToken()
-        if (!t) return false
-        const expired = await checkToken(t)
-        if (!expired) return true // token valid
-        // expired === true -> reissue
-        await issueSecureJwt()
-        return true
+        if (!t) {
+          // no token -> need to issue
+          await issueSecureJwt()
+          return !!auth.getToken()
+        }
+
+        // If we have server-provided expiresAt, use it to decide preemptive refresh
+        const eAt = auth.getExpiresAt()
+        const now = Date.now()
+        if (eAt) {
+          const msLeft = eAt - now
+          if (msLeft > 0 && msLeft > REFRESH_THRESHOLD_MS) {
+            // token still fresh (enough)
+            return true
+          }
+          // else token is near expiry -> re-issue
+        } else {
+          // fallback to check-token endpoint
+          const expired = await checkToken(t)
+          if (!expired) return true
+        }
+
+        // try to re-issue with retries
+        let attempts = 0
+        while (attempts <= REFRESH_RETRY_COUNT) {
+          try {
+            await issueSecureJwt()
+            // success if token present
+            if (auth.getToken()) return true
+          } catch (e) {
+            console.warn('[useAuthApi] issueSecureJwt attempt failed', e)
+            // wait before retry
+            await new Promise((res) => setTimeout(res, REFRESH_RETRY_DELAY_MS * (attempts + 1)))
+          }
+          attempts++
+        }
+
+        // on failure: clear client state
+        auth.clearToken()
+        return false
       } catch (err) {
         console.error('[useAuthApi] refreshTokenIfNeeded failed:', err)
         auth.clearToken()
@@ -226,10 +242,65 @@ export function useAuthApi() {
     return inFlightRefresh
   }
 
+  /**
+   * fetchWithJwt:
+   * - ensure token exists
+   * - attempt refresh if token expired (uses checkToken endpoint or expiresAt)
+   * - perform request with Authorization header
+   * - on 401 -> try to refresh once and retry the request
+   *
+   * Returns BaseResponse<T>
+   */
+  const fetchWithJwt = async <T>(endpoint: string, opts: RequestInit = {}) => {
+    // ensure token present / valid
+    const ok = await refreshTokenIfNeeded()
+    if (!ok) throw new Error('Token invalid and refresh failed')
+
+    const current = auth.getToken()
+    if (!current) throw new Error('No JWT token available')
+
+    // perform request with Authorization header
+    const mergedOpts: RequestInit = {
+      ...opts,
+      headers: {
+        Authorization: `Bearer ${current}`,
+        ...(opts.headers || {}),
+      },
+    }
+
+    try {
+      return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, mergedOpts)
+    } catch (err: any) {
+      // if server returned 401 -> try to refresh and retry once
+      const status = err?.status || (err?.response?.status)
+      if (status === 401) {
+        const refreshed = await refreshTokenIfNeeded()
+        if (!refreshed) {
+          auth.clearToken()
+          throw new Error('Unauthorized and refresh failed')
+        }
+        const retriedToken = auth.getToken()
+        if (!retriedToken) throw new Error('No token after refresh')
+
+        // retry with new token
+        const retryOpts: RequestInit = {
+          ...opts,
+          headers: {
+            Authorization: `Bearer ${retriedToken}`,
+            ...(opts.headers || {}),
+          },
+        }
+        return await $fetch<BaseResponse<T>>(`${config.public.apiBase}${endpoint}`, retryOpts)
+      }
+      // other errors -> rethrow
+      throw err
+    }
+  }
+
   /* ---------- Logout / clear ---------- */
   const logout = async () => {
-    // No server-side logout endpoint in allowed endpoints.
     // Clear only client state (token + user).
+    // If you have server-side logout, call it here. We keep endpoints unchanged.
     auth.clearAuth()
   }
 
