@@ -2,7 +2,7 @@
   <div class="flex flex-col justify-center items-center">
     <!-- Loading State -->
     <div
-      v-if="loading"
+      v-if="isLoading"
       class="flex flex-col items-center justify-center w-full my-6"
     >
       <Spinner />
@@ -87,40 +87,92 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import Spinner from '@/components/Spinner.vue'
 import { useRoute } from 'vue-router'
-import { useBalanceApi } from '@/composables/useBalanceApi'
 import { useTokenApi } from '@/composables/useTokenApi'
+import { useBalanceStore } from '@/stores/useBalanceStore'
+import { storeToRefs } from 'pinia'
+import Spinner from '@/components/Spinner.vue'
 
-declare global {
-  interface Window {
-    Telegram: any
-  }
-}
+// ===========================
+// SETUP & INITIALIZATION
+// ===========================
+
+const route = useRoute()
+
+// API & Store
+const { getAllTokens } = useTokenApi()
+const balanceStore = useBalanceStore()
+
+// Reactive store values
+const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
+
+// Token store for prices
+const tokenStore = useTokenStore()
+const { tokens } = storeToRefs(tokenStore)
+
+// ===========================
+// LOCAL STATE
+// ===========================
 
 const showBalance = ref(true)
 const hidedBalance = '•••'
-const route = useRoute()
 
-// Подключаем новые composables (через Pinia)
-const {
-  getBalances,
-  balances,
-  isLoading,
-  getError,
-  getTotalBalance,
-} = useBalanceApi()
+// ===========================
+// COMPUTED PROPERTIES
+// ===========================
 
-const { getAllTokens, tokens } = useTokenApi()
+/**
+ * Combined loading state
+ */
+const isLoading = computed(() => 
+  isLoadingBalances.value || tokenStore.isLoadingTokens
+)
 
-// Привязываем состояния к стору
-const loading = computed(() => isLoading.value)
-const error = computed(() => getError.value)
+/**
+ * Calculate total balance in USD
+ */
+const totalBalanceUsd = computed(() => {
+  if (!balances.value || !tokens.value?.length) return 0
 
-// Telegram back button handler
+  // Create unique tokens map to avoid duplicates
+  const uniqueTokens = Array.from(
+    new Map(tokens.value.map(t => [t.symbol, t])).values()
+  )
+
+  // Calculate total USD value
+  return uniqueTokens.reduce((total, token) => {
+    const balance = balanceStore.getAvailableBalance(token.symbol)
+    const price = token.price || 0
+    return total + (balance * price)
+  }, 0)
+})
+
+// ===========================
+// METHODS
+// ===========================
+
+/**
+ * Format balance with 2 decimal places
+ */
+function formatBalance(value: number): string {
+  if (!value || isNaN(value)) return '0.00'
+  return value.toFixed(2).replace(/\.00$/, '')
+}
+
+/**
+ * Toggle balance visibility
+ */
+function toggleShowBalance() {
+  showBalance.value = !showBalance.value
+}
+
+/**
+ * Update Telegram WebApp back button
+ */
 const updateBackButton = () => {
-  const WebApp = window.Telegram?.WebApp
-  if (!WebApp) return
+  if (!process.client || !window.Telegram?.WebApp) return
+  
+  const WebApp = window.Telegram.WebApp
 
   if (route.path === '/') {
     WebApp.BackButton.hide()
@@ -132,6 +184,40 @@ const updateBackButton = () => {
   }
 }
 
+/**
+ * Load all data
+ */
+const loadData = async () => {
+  try {
+    // Fetch tokens and balances in parallel
+    await Promise.all([
+      getAllTokens(),
+      balanceStore.fetchBalances()
+    ])
+  } catch (error) {
+    console.error('[WalletHome] Failed to load data:', error)
+    // Errors are already set in stores
+  }
+}
+
+// ===========================
+// LIFECYCLE HOOKS
+// ===========================
+
+onMounted(async () => {
+  // Load data
+  await loadData()
+
+  // Telegram WebApp integration
+  if (process.client && window.Telegram?.WebApp) {
+    const WebApp = window.Telegram.WebApp
+    WebApp.ready()
+    WebApp.expand()
+    updateBackButton()
+  }
+})
+
+// Watch route changes for back button
 watch(
   () => route.path,
   () => {
@@ -139,40 +225,29 @@ watch(
   }
 )
 
-onMounted(async () => {
-  const WebApp = window.Telegram?.WebApp
-  if (!WebApp) return
+// Auto-refresh balances every 30 seconds
+let refreshInterval: NodeJS.Timeout | null = null
 
-  WebApp.ready()
-  WebApp.expand()
-  updateBackButton()
+onMounted(() => {
+  refreshInterval = setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      balanceStore.fetchBalances({ force: true }).catch(err => {
+        console.warn('Background refresh failed:', err)
+      })
+    }
+  }, 30000)
+})
 
-  try {
-    await getBalances()
-    await getAllTokens()
-  } catch (err) {
-    console.error('Failed to fetch data:', err)
+onUnmounted(() => {
+  if (refreshInterval) {
+    clearInterval(refreshInterval)
   }
 })
 
-// Форматирование и расчет баланса
-function formatBalance(value: number) {
-  return Number(value.toFixed(2)).toString()
-}
-
-const totalBalanceUsd = computed(() => {
-  if (!balances.value || !tokens.value) return 0
-  const uniqueTokens = Array.from(
-    new Map(tokens.value.map((t) => [t.symbol, t])).values()
-  )
-  return uniqueTokens.reduce((acc, token) => {
-    const available = Number(balances.value.available[token.symbol] || 0)
-    const price = Number(token.price || 0)
-    return acc + available * price
-  }, 0)
-})
-
-function toggleShowBalance() {
-  showBalance.value = !showBalance.value
+// Declare global types
+declare global {
+  interface Window {
+    Telegram?: any
+  }
 }
 </script>
