@@ -4,6 +4,28 @@ import { useAuthApi } from './useAuthApi'
 import { useTransactionsStore } from '@/stores/useTransactionsStore'
 import type { Transaction } from '@/stores/useTransactionsStore'
 
+/**
+ * ====== API Response Types ======
+ */
+interface BaseResponse<T = any> {
+  status: string
+  message?: string
+  data?: T
+  success?: boolean
+}
+
+interface TransactionsResponse {
+  data: Transaction[]
+  status: string
+  message?: string
+}
+
+interface TransactionResponse {
+  data: Transaction
+  status: string
+  message?: string
+}
+
 /** Transaction group for display */
 export interface TransactionGroup {
   date: string
@@ -18,7 +40,7 @@ export interface TransactionGroup {
  * - Содержит хелперы для группировки и форматирования
  */
 export function useTransactionsApi() {
-  const { fetchWithJwt } = useAuthApi()
+  const { fetchWithJwt, isAuthenticated } = useAuthApi()
   const store = useTransactionsStore()
   const { locale, t } = useI18n()
 
@@ -28,17 +50,24 @@ export function useTransactionsApi() {
    * Fetch all transactions from API
    * @param force - force refetch even if cache is valid
    */
-  async function fetchAll(force = false): Promise<Transaction[]> {
+  async function fetchAll(options?: { force?: boolean }): Promise<Transaction[]> {
+    const force = options?.force ?? false
+
+    // Check auth
+    if (!isAuthenticated()) {
+      const error = 'Not authenticated'
+      store.setError(error)
+      throw new Error(error)
+    }
+
     // Prevent parallel requests
     if (store.isFetching) {
-      // eslint-disable-next-line no-console
       console.warn('Transaction fetch already in progress, skipping...')
       return store.transactions
     }
 
     // Check cache validity (optional optimization)
-    if (!force && store.isCacheValid(30000)) {
-      // eslint-disable-next-line no-console
+    if (!force && store.isCacheValid(30000) && store.hasTransactions) {
       console.log('Using cached transactions')
       return store.transactions
     }
@@ -48,21 +77,18 @@ export function useTransactionsApi() {
     store.setError(null)
 
     try {
-      const response = await fetchWithJwt<Transaction[]>('/transactions', {
+      const response = await fetchWithJwt<TransactionsResponse>('/transactions', {
         method: 'GET',
       })
 
-      if (!response?.data) {
-        throw new Error(response?.message || 'Failed to fetch transactions')
-      }
-
-      store.setTransactions(response.data)
-      return response.data
+      const transactions = response?.data ?? []
+      store.setTransactions(transactions)
+      
+      return transactions
     } catch (err: any) {
-      const errorMsg = err?.message || 'Unknown error occurred'
+      const errorMsg = err?.message || 'Failed to fetch transactions'
       store.setError(errorMsg)
-      // eslint-disable-next-line no-console
-      console.error('Failed to fetch transactions:', err)
+      console.error('fetchAll error:', err)
       throw err
     } finally {
       store.setLoading(false)
@@ -74,44 +100,58 @@ export function useTransactionsApi() {
    * Fetch single transaction by ID
    */
   async function fetchById(id: string | number): Promise<Transaction | null> {
+    if (!isAuthenticated()) {
+      throw new Error('Not authenticated')
+    }
+
     try {
-      const response = await fetchWithJwt<Transaction>(`/transactions/${id}`, {
+      const response = await fetchWithJwt<TransactionResponse>(`/transactions/${id}`, {
         method: 'GET',
       })
 
-      if (!response?.data) {
-        throw new Error(response?.message || 'Transaction not found')
+      const transaction = response?.data ?? null
+      
+      // Update in store if exists
+      if (transaction) {
+        store.updateTransaction(id, transaction)
       }
 
-      // Optionally update in store
-      store.updateTransaction(id, response.data)
-      return response.data
+      return transaction
     } catch (err: any) {
-      // eslint-disable-next-line no-console
-      console.error(`Failed to fetch transaction ${id}:`, err)
-      return null
+      console.error(`fetchById(${id}) error:`, err)
+      
+      // Return null for 404s instead of throwing
+      if (err?.response?.status === 404 || err?.status === 404) {
+        return null
+      }
+      throw err
     }
   }
 
   /**
-   * Create new transaction (example)
+   * Create new transaction
    */
   async function createTransaction(data: Partial<Transaction>): Promise<Transaction> {
+    if (!isAuthenticated()) {
+      throw new Error('Not authenticated')
+    }
+
     store.setLoading(true)
     store.setError(null)
 
     try {
-      const response = await fetchWithJwt<Transaction>('/transactions', {
+      const response = await fetchWithJwt<TransactionResponse>('/transactions', {
         method: 'POST',
         body: data,
       })
 
-      if (!response?.data) {
+      const transaction = response?.data
+      if (!transaction) {
         throw new Error(response?.message || 'Failed to create transaction')
       }
 
-      store.addTransaction(response.data)
-      return response.data
+      store.addTransaction(transaction)
+      return transaction
     } catch (err: any) {
       const errorMsg = err?.message || 'Failed to create transaction'
       store.setError(errorMsg)
@@ -119,6 +159,20 @@ export function useTransactionsApi() {
     } finally {
       store.setLoading(false)
     }
+  }
+
+  /**
+   * Refresh transactions (force fetch)
+   */
+  async function refreshTransactions(): Promise<Transaction[]> {
+    return fetchAll({ force: true })
+  }
+
+  /**
+   * Clear transaction data (useful on logout)
+   */
+  function clearTransactionData() {
+    store.clearTransactions()
   }
 
   // ===== GROUPING & FORMATTING HELPERS =====
@@ -205,7 +259,10 @@ export function useTransactionsApi() {
    * Format amount (currency)
    */
   function formatAmount(value: number, decimals = 2): string {
-    return Number(value.toFixed(decimals)).toString()
+    return Number(value.toFixed(decimals)).toLocaleString('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })
   }
 
   // ===== COMPUTED HELPERS FOR UI =====
@@ -240,7 +297,7 @@ export function useTransactionsApi() {
       invoice: 'bitcoin-icons:send-filled',
       check: 'bitcoin-icons:receive-filled',
     }
-    return map[type] || ''
+    return map[type] || 'radix-icons:question-mark'
   }
 
   /**
@@ -280,11 +337,39 @@ export function useTransactionsApi() {
     return 'text-white'
   }
 
+  /**
+   * Get status label
+   */
+  function getStatusLabel(status: string): string {
+    const map: Record<string, string> = {
+      pending: t('pending'),
+      completed: t('completed'),
+      failed: t('failed'),
+      cancelled: t('cancelled'),
+    }
+    return map[status] || status
+  }
+
+  /**
+   * Get status color
+   */
+  function getStatusColor(status: string): string {
+    const map: Record<string, string> = {
+      pending: 'text-yellow-500',
+      completed: 'text-green-500',
+      failed: 'text-red-500',
+      cancelled: 'text-gray-500',
+    }
+    return map[status] || 'text-gray-400'
+  }
+
   return {
     // API methods
     fetchAll,
     fetchById,
     createTransaction,
+    refreshTransactions,
+    clearTransactionData,
 
     // Grouping & formatting
     groupByDate,
@@ -298,10 +383,14 @@ export function useTransactionsApi() {
     getTransactionIcon,
     getTransactionSign,
     getTransactionColor,
+    getStatusLabel,
+    getStatusColor,
 
-    // Store access (for convenience)
+    // Store access (reactive)
     loading: computed(() => store.loading),
     error: computed(() => store.error),
     transactions: computed(() => store.transactions),
+    hasTransactions: computed(() => store.hasTransactions),
+    isFetching: computed(() => store.isFetching),
   }
 }
