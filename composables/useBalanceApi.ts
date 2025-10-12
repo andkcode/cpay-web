@@ -1,36 +1,33 @@
-import { useAuthApi } from './useAuthApi'
-import { $fetch } from 'ofetch'
-import { useRuntimeConfig } from '#app'
+// composables/useBalanceApi.ts
+import { useAuthApi } from '@/composables/useAuthApi'
 
+/**
+ * useBalanceApi
+ * - Обеспечивает безопасный доступ к API /balance через JWT
+ * - Автоматически обновляет токен при необходимости
+ * - Изолирован от UI и store
+ */
 export function useBalanceApi() {
-  const config = useRuntimeConfig()
-  const { getToken, refreshTokenIfNeeded, issueSecureJwt } = useAuthApi()
+  const { fetchWithJwt, refreshTokenIfNeeded, issueSecureJwt } = useAuthApi()
 
-  const getBalances = async () => {
+  /**
+   * Fetch user balances
+   * Automatically handles token refresh and retry logic
+   */
+  async function fetchBalances() {
     try {
-      // 1️⃣ Get JWT from storage
       await refreshTokenIfNeeded()
 
-      let token = getToken()
-      // 2️⃣ If no token, issue a new one
-      if (!token) {
-        const issued = await issueSecureJwt()
-        token = issued.bearer
-      }
-
-      // 3️⃣ Call the protected endpoint
-      const balances = await $fetch(`${config.public.apiBase}/balance`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const result = await fetchWithJwt<Record<string, number>>('/balance', {
+        method: 'GET',
       })
 
-      return balances
+      return result
     } catch (err: any) {
-      console.error('API fetch error:', err.message || err)
-      return { success: false, message: 'Failed to fetch balances' }
+      console.error('[useBalanceApi] fetchBalances error:', err)
+      return { success: false, message: err?.message || 'Fetch balances failed' }
     }
   }
 
-  return { getBalances }
+  return { fetchBalances }
 }
