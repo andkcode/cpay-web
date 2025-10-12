@@ -41,7 +41,7 @@ export function useBalanceApi() {
    * Returns normalized balance data with available/locked/total per token
    */
   async function getBalances(): Promise<Record<string, BalanceItem>> {
-    if (!isAuthenticated()) {
+    if (!isAuthenticated) {
       throw new Error('Not authenticated')
     }
 
