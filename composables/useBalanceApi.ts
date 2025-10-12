@@ -35,7 +35,7 @@ export function useBalanceApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
   async function getBalances(): Promise<Record<string, BalanceItem>> {
-    if (!isAuthenticated || !useAuthApi().getToken()) {
+    if (!useAuthApi().getToken()) {
       throw new Error('Not authenticated')
     }
 
