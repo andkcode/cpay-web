@@ -90,7 +90,7 @@ export const useTokenStore = defineStore('token', () => {
     try {
       // authApi.fetchWithJwt автоматически использует ваш composable
       const res = await authApi.fetchWithJwt<{ data: Token[] }>(
-        `/api/v1/tokens`
+        `${config.public.apiBase}/tokens`
       )
       tokens.value = res.data || []
       return tokens.value
@@ -110,7 +110,7 @@ export const useTokenStore = defineStore('token', () => {
     isLoadingChains.value[symbol] = true
     try {
       const res = await authApi.fetchWithJwt<ChainResponse>(
-        `/api/v1/tokens/${symbol}/chains`
+        `${config.public.apiBase}/tokens/${symbol}/chains`
       )
       chains.value[symbol] = res.data || []
       return chains.value[symbol]
@@ -128,7 +128,7 @@ export const useTokenStore = defineStore('token', () => {
   const fetchTokenById = async (id: number): Promise<Token | null> => {
     try {
       const res = await authApi.fetchWithJwt<{ data: TokenResponse }>(
-        `/api/v1/tokens/${id}`
+        `${config.public.apiBase}/tokens/${id}`
       )
       return res.data || null
     } catch (err) {

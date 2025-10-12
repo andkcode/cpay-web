@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Ref } from 'vue'
 import { useAuthStore } from './auth'
+import { useRuntimeConfig } from '#app'
 
 /**
  * --- Типы ---
@@ -26,6 +27,7 @@ export interface BalanceResponse {
  */
 export const useWalletStore = defineStore('wallet', () => {
   const authStore = useAuthStore()
+  const config = useRuntimeConfig()
 
   /** State: массив балансов */
   const balances: Ref<Balance[]> = ref([])
@@ -48,7 +50,7 @@ export const useWalletStore = defineStore('wallet', () => {
       }
 
       // Запрос балансов через безопасный fetch
-      const response = await authStore.fetchWithAuth<BalanceResponse>('/api/v1/balance')
+      const response = await authStore.fetchWithAuth<BalanceResponse>(`${config.public.apiBase}/balance`)
 
       if (response?.success && response.data) {
         balances.value = response.data
