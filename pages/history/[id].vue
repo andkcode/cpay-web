@@ -1,220 +1,153 @@
 <template>
   <div class="flex flex-col w-full mt-4">
     <!-- Loading -->
-    <div v-if="loading" class="flex flex-col items-center justify-center">
+    <div v-if="isLoading" class="flex flex-col items-center justify-center py-8">
       <Spinner />
-      <span class="text-gray-400">{{ $t('loading') }}</span>
+      <span class="text-gray-400 mt-2">{{ $t('loading') }}</span>
     </div>
+
     <!-- Error -->
-    <div v-else-if="error" class="text-center text-red-500">
-      {{ $t(error) }}
+    <div v-else-if="error" class="flex flex-col items-center text-center py-4">
+      <p class="text-red-500 mb-3">{{ $t(error) }}</p>
+      <button
+        @click="retryLoad"
+        class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+      >
+        {{ $t('retry') }}
+      </button>
     </div>
 
     <!-- Transaction Details -->
     <div v-else-if="transaction" class="flex flex-col w-full">
       <!-- Icon / Type / Summary -->
-      <section
-        class="flex flex-col space-y-4 items-center justify-center w-full"
-      >
-        <!-- Icon -->
-        <div
-          v-if="tokenData?.imageBase64 && tokenData?.imageType"
-          class="w-20 h-20 flex items-center justify-center rounded-full overflow-hidden shadow-lg"
-        >
+      <section class="flex flex-col space-y-4 items-center justify-center w-full">
+        <!-- Token Icon -->
+        <div class="w-20 h-20 flex items-center justify-center rounded-full overflow-hidden shadow-lg">
           <img
-            :src="`data:${tokenData.imageType};base64,${tokenData.imageBase64}`"
-            :alt="transaction?.token"
-            class="w-20 object-cover rounded-full"
+            v-if="tokenImage"
+            :src="tokenImage"
+            :alt="transaction.token"
+            class="w-20 h-20 object-cover rounded-full"
+            @error="handleTokenImageError"
           />
+          <span
+            v-else
+            class="text-xl font-bold w-20 h-20 flex items-center justify-center text-white rounded-full bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
+          >
+            {{ transaction.token || '?' }}
+          </span>
         </div>
-        <span
-          v-else
-          class="text-xl font-bold w-20 h-20 flex items-center justify-center text-white rounded-full bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
-        >
-          {{ transaction?.token || '?' }}
-        </span>
 
         <!-- Transaction Info -->
         <div class="flex flex-col items-center space-y-1">
           <!-- Type -->
           <h1 class="text-base font-normal text-white">
-            {{ getTransactionTypeText }}
+            {{ transactionTypeText }}
           </h1>
 
           <!-- Amount -->
           <div
-            :class="
-              getTransactionSign(transaction) === '-'
-                ? 'text-white'
-                : 'text-green-500'
-            "
+            :class="transactionSign === '-' ? 'text-white' : 'text-green-500'"
             class="flex flex-col items-center space-y-1"
           >
             <h2 class="text-2xl font-semibold tracking-wide">
-              <span class="font-semibold">{{
-                getTransactionSign(transaction)
-              }}</span
-              >{{ transaction.amount }}
-              <span class="">{{ transaction.token }}</span>
+              <span class="font-semibold">{{ transactionSign }}</span
+              >{{ formatBalance(transaction.amount, 8) }}
+              <span>{{ transaction.token }}</span>
             </h2>
             <h3 class="text-sm text-[#9b9b9b]">
-              ${{ formatBalance(transaction.amount * tokenPrice) }}
+              ${{ formatBalance(usdValue, 2) }}
             </h3>
           </div>
         </div>
 
-        <section
-          class="flex flex-col items-center justify-center w-full space-y-4"
-        >
+        <section class="flex flex-col items-center justify-center w-full space-y-4">
           <!-- Transaction ID Row -->
-          <div
-            v-if="
-              transaction.type === 'deposit' ||
-              transaction.type === 'withdrawal'
-            "
-            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200 group"
-            @click="copyToClipboard"
+          <InfoRow
+            v-if="isBlockchainTx"
+            icon="heroicons:hashtag-16-solid"
+            :label="$t('statusAndId')"
+            clickable
+            @click="copyToClipboard(transaction.id.toString())"
           >
-            <div class="flex flex-row space-x-3 items-center">
-              <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
-              >
-                <UIcon name="heroicons:hashtag-16-solid" class="w-6 h-6" />
-              </UButton>
-              <div class="flex flex-col items-start justify-center">
-                <span class="text-xs text-[#9b9b9b]">{{
-                  $t('statusAndId')
-                }}</span>
-                <h3 class="text-sm text-white font-bold space-y-0.5">
-                  {{ $t('status.' + transaction.status) }}
-                  ⚬
-                  <span class="text-blue-600 font-bold"
-                    >#{{ transaction.id }}</span
-                  >
-                </h3>
-              </div>
-            </div>
-            <Transition name="fade-scale" mode="out-in">
-              <UIcon
-                :key="copyId"
-                :name="copyId ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 duration-200 text-blue-700 transition-text group-hover:text-white group-active:text-white"
-              />
-            </Transition>
-          </div>
+            <template #value>
+              {{ $t('status.' + transaction.status) }} ⚬
+              <span class="text-blue-600 font-bold">#{{ transaction.id }}</span>
+            </template>
+            <template #action>
+              <Transition name="fade-scale" mode="out-in">
+                <UIcon
+                  :key="copiedStates.id"
+                  :name="copiedStates.id ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
+                  class="w-5 h-5 duration-200 text-blue-700 transition-text"
+                />
+              </Transition>
+            </template>
+          </InfoRow>
 
           <!-- Date Row -->
-          <div
-            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
-          >
-            <div class="flex flex-row space-x-3 items-center">
-              <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
-              >
-                <UIcon name="lets-icons:date-today" class="w-6 h-6" />
-              </UButton>
-              <div class="flex flex-col items-start space-y-0.5 justify-center">
-                <span class="text-xs text-[#9b9b9b]">{{ $t('date') }}</span>
-                <h3 class="text-sm text-white font-semibold">
-                  {{ formatDate(transaction.date) }}
-                </h3>
-              </div>
-            </div>
-          </div>
+          <InfoRow icon="lets-icons:date-today" :label="$t('date')">
+            <template #value>
+              {{ formatDate(transaction.date) }}
+            </template>
+          </InfoRow>
 
           <!-- Address Row -->
-          <div
-            v-if="
-              transaction.type === 'deposit' ||
-              transaction.type === 'withdrawal'
-            "
-            class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200"
-            @click="copyToClipboardAddress"
+          <InfoRow
+            v-if="isBlockchainTx && transaction.address"
+            icon="ic:round-call-made"
+            :label="$t('to')"
+            clickable
+            @click="copyToClipboard(transaction.address)"
           >
-            <div class="flex flex-row space-x-3 items-center">
-              <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
-              >
-                <UIcon name="ic:round-call-made" class="w-6 h-6" />
-              </UButton>
-              <div class="flex flex-col items-start justify-center space-y-0.5">
-                <span class="text-xs text-[#9b9b9b]">{{ $t('to') }}</span>
-                <h3 class="text-sm text-white">
-                  <span class="text-blue-600 font-semibold">{{
-                    formatTxHash(transaction.address)
-                  }}</span>
-                </h3>
-              </div>
-            </div>
-            <Transition name="fade-scale" mode="out-in">
-              <UIcon
-                :key="copyAddress"
-                :name="copyAddress ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 duration-200 text-blue-600 transition-text group-hover:text-white group-active:text-white"
-              />
-            </Transition>
-          </div>
+            <template #value>
+              <span class="text-blue-600 font-semibold">
+                {{ formatTxHash(transaction.address) }}
+              </span>
+            </template>
+            <template #action>
+              <Transition name="fade-scale" mode="out-in">
+                <UIcon
+                  :key="copiedStates.address"
+                  :name="copiedStates.address ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
+                  class="w-5 h-5 duration-200 text-blue-600 transition-text"
+                />
+              </Transition>
+            </template>
+          </InfoRow>
 
-          <div
-            v-if="
-              transaction.type === 'deposit' ||
-              transaction.type === 'withdrawal'
-            "
-            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
-          >
-            <div class="flex flex-row space-x-3 items-center">
+          <!-- Chain Row -->
+          <InfoRow v-if="isBlockchainTx && chainData" :label="$t('chain')">
+            <template #icon>
               <img
-                :src="
-                  chainData?.imageBase64 && chainData?.imageType
-                    ? `data:${chainData.imageType};base64,${chainData.imageBase64}`
-                    : chainImage
-                "
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+                :src="chainImage"
+                :alt="chainData.fullName"
+                class="w-10 h-10 rounded-full object-cover"
+                @error="handleChainImageError"
               />
-              <div class="flex flex-col space-y-0.5 items-start justify-center">
-                <span class="text-xs text-[#9b9b9b]">{{ $t('chain') }}</span>
-                <h3 class="text-sm text-white font-semibold">
-                  {{ chainFullName }}
-                </h3>
-              </div>
-            </div>
-          </div>
+            </template>
+            <template #value>
+              {{ chainData.fullName }}
+            </template>
+          </InfoRow>
 
+          <!-- Amount Breakdown (for withdrawals) -->
           <div
-            v-if="
-              transaction.type === 'deposit' ||
-              transaction.type === 'withdrawal'
-            "
-            class="flex flex-col items-start w-full justify-between overflow-hidden cursor-default transition-colors duration-200"
+            v-if="transaction.type === 'withdrawal'"
+            class="flex flex-col items-start w-full space-y-4"
           >
-            <div
-              class="flex items-center flex-row space-y-4 space-x-3 relative"
-            >
-              <img
-                :src="
-                  tokenData?.imageBase64 && tokenData?.imageType
-                    ? `data:${tokenData.imageType};base64,${tokenData.imageBase64}`
-                    : tokenImage
-                "
-                alt="token"
-                class="w-10 h-10 rounded-full"
-              />
+            <!-- Amount -->
+            <div class="flex items-center space-x-3 relative">
+              <img :src="tokenImage" :alt="transaction.token" class="w-10 h-10 rounded-full" />
               <div class="flex flex-col space-y-0.5">
                 <p class="text-xs text-[#9b9b9b]">{{ $t('amount') }}</p>
                 <p class="font-semibold text-sm">
-                  {{ formatBalance(transaction.amount) }}
-                  {{ transaction.token }} (${{
-                    formatBalance(transaction.amount * tokenPrice)
-                  }})
+                  {{ formatBalance(transaction.amount, 8) }} {{ transaction.token }}
+                  (${{ formatBalance(usdValue, 2) }})
                 </p>
               </div>
-              <!-- connecting lines -->
-              <div
-                class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"
-              ></div>
-              <div
-                class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"
-              ></div>
+              <div class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"></div>
+              <div class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"></div>
             </div>
 
             <!-- Fee -->
@@ -222,40 +155,29 @@
               <div class="flex flex-col">
                 <p class="text-xs text-[#9b9b9b]">{{ $t('fee') }}</p>
                 <p class="font-semibold text-sm">
-                  {{ withdrawalFee }} {{ transaction.token }} (${{
-                    formatBalance(tokenPrice)
-                  }})
+                  {{ formatBalance(withdrawalFee, 8) }} {{ transaction.token }}
+                  (${{ formatBalance(withdrawalFee * tokenPrice, 2) }})
                 </p>
               </div>
-              <div
-                class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"
-              ></div>
-              <div
-                class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"
-              ></div>
+              <div class="absolute left-[1.2rem] top-[3rem] bg-[#363636] w-[2px] h-8 rounded-full"></div>
+              <div class="absolute left-[1.8rem] top-[4.3rem] rotate-90 bg-[#363636] w-[2px] h-5 rounded-full"></div>
             </div>
 
-            <!-- Sending Amount -->
+            <!-- You Send -->
             <div class="flex items-center px-13">
               <div class="flex flex-col">
                 <p class="text-xs text-[#9b9b9b]">{{ $t('youSend') }}</p>
                 <p class="font-semibold text-sm">
-                  {{ formatBalance(transaction.amount - withdrawalFee) }}
-                  {{ transaction.token }} (${{
-                    formatBalance(
-                      transaction.amount - withdrawalFee * tokenPrice
-                    )
-                  }})
+                  {{ formatBalance(transaction.amount - withdrawalFee, 8) }} {{ transaction.token }}
+                  (${{ formatBalance((transaction.amount - withdrawalFee) * tokenPrice, 2) }})
                 </p>
               </div>
             </div>
           </div>
 
+          <!-- Explorer Link -->
           <a
-            v-if="
-              transaction.type === 'deposit' ||
-              transaction.type === 'withdrawal'
-            "
+            v-if="isBlockchainTx && transaction.txHash"
             target="_blank"
             :href="explorerUrl"
             class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200"
@@ -267,16 +189,12 @@
                 <UIcon name="mynaui:bitcoin" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start justify-center space-y-0.5">
-                <span class="text-xs text-[#9b9b9b]">{{
-                  $t('transaction')
-                }}</span>
+                <span class="text-xs text-[#9b9b9b]">{{ $t('transaction') }}</span>
                 <h3 class="text-sm text-white">
-                  <span class="text-blue-600 font-semibold flex flex-row"
-                    >{{ formatTxHash(transaction.txHash) }}
-                    <UIcon
-                      name="mi:arrow-right-up"
-                      class="w-4 h-4 flex self-center justify-self-center"
-                  /></span>
+                  <span class="text-blue-600 font-semibold flex flex-row items-center">
+                    {{ formatTxHash(transaction.txHash) }}
+                    <UIcon name="mi:arrow-right-up" class="w-4 h-4 ml-1" />
+                  </span>
                 </h3>
               </div>
             </div>
@@ -288,188 +206,203 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useDepositHistoryApi } from '~/composables/useHistoryApi'
-import { useInvoiceApi } from '@/composables/useInvoiceApi'
-import { useCheckApi } from '@/composables/useCheckApi'
-import { useTokenApi } from '@/composables/useTokenApi'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
+import Spinner from '@/components/Spinner.vue'
+import InfoRow from '@/components/InfoRow.vue'
+import { useHistoryStore } from '@/stores/useHistoryStore'
+import { useTokenStore } from '@/stores/useTokenStore'
+import { useAuthStore } from '@/stores/useAuthStore'
+import type { Transaction } from '@/stores/useHistoryStore'
+import type { Token, Chain } from '@/stores/useTokenStore'
 
-interface TransactionUI {
-  id: number | string
-  amount: number
-  token: string
-  chain: string
-  publicId?: string
-  usdAmount?: number
-  date: string
-  status: string
-  address: string
-  type: 'deposit' | 'withdrawal' | 'invoice' | 'check'
-  creatorTelegramId?: number
-  activatedByTelegramId?: number
-  activatedByUsername?: string
-  txHash?: string
-}
-
-const chainExplorers: Record<string, string> = {
-  // 🔹 Mainnets
-  ETH: 'https://etherscan.io/tx/',
-  ETHEREUM: 'https://etherscan.io/tx/',
-
-  BEP20: 'https://bscscan.com/tx/',
-  BNB_SMART_CHAIN: 'https://bscscan.com/tx/',
-  BINANCE_SMART_CHAIN: 'https://bscscan.com/tx/',
-
-  TRON: 'https://tronscan.io/#/tx/',
-  TRX: 'https://tronscan.io/#/tx/',
-
-  TON: 'https://tonviewer.com/',
-
-  MATIC: 'https://polygonscan.com/tx/',
-  POLYGON: 'https://polygonscan.com/tx/',
-
-  ARB: 'https://arbiscan.io/tx/',
-  ARBITRUM: 'https://arbiscan.io/tx/',
-
-  OP: 'https://optimistic.etherscan.io/tx/',
-  OPTIMISM: 'https://optimistic.etherscan.io/tx/',
-
-  AVAX: 'https://snowtrace.io/tx/',
-  AVALANCHE: 'https://snowtrace.io/tx/',
-
-  BASE: 'https://basescan.org/tx/',
-
-  FTM: 'https://ftmscan.com/tx/',
-  FANTOM: 'https://ftmscan.com/tx/',
-
-  CELO: 'https://celoscan.io/tx/',
-  GNOSIS: 'https://gnosisscan.io/tx/',
-  NEAR: 'https://nearblocks.io/tx/',
-
-  SOL: 'https://solscan.io/account/',
-  SOLANA: 'https://solscan.io/account/',
-
-  ZKSYNC: 'https://explorer.zksync.io/tx/',
-  SCROLL: 'https://scrollscan.com/tx/',
-  LINEA: 'https://lineascan.build/tx/',
-  MANTLE: 'https://mantlescan.xyz/tx/',
-  BLAST: 'https://blastscan.io/tx/',
-  METIS: 'https://andromeda-explorer.metis.io/tx/',
-  AURORA: 'https://explorer.aurora.dev/tx/',
-
-  GOERLI: 'https://goerli.etherscan.io/tx/',
-  SEPOLIA: 'https://sepolia.etherscan.io/tx/',
-  MUMBAI: 'https://mumbai.polygonscan.com/tx/',
-  BSCTEST: 'https://testnet.bscscan.com/tx/',
-  ARBSEPOLIA: 'https://sepolia.arbiscan.io/tx/',
-  OPSEPOLIA: 'https://sepolia-optimism.etherscan.io/tx/',
-}
-
+// Router & i18n
 const route = useRoute()
 const router = useRouter()
-const transaction = ref<TransactionUI | null>(null)
-const loading = ref(true)
-const withdrawalFee = ref(0)
-const tokenPrice = ref(0)
-const chainFullName = ref('')
-const copyId = ref(false)
-const copyAddress = ref(false)
-const error = ref<string | null>(null)
-const telegramUser = ref<any>(
-  JSON.parse(localStorage.getItem('telegramUser') || 'null')
-) // Replace 'any' with your Telegram user type
-
-// --- new composables (Pinia-backed) ---
-const { getDepositById, getWithdrawalById } = useDepositHistoryApi()
-
-// useInvoiceApi and useCheckApi now expose getById — чтобы не менять остальной код,
-// мы делаем маппинг на старые имена:
-const { getById: getInvoiceById } = useInvoiceApi()
-const { getById: getCheckById } = useCheckApi()
-
-const { getAllTokens, getTokenById, getChainsForToken } = useTokenApi()
-
-const tokenData = ref<any | null>(null)
-const tokens = ref<any[]>([])
-const chainData = ref<any>(null)
-const chains = ref<any[]>([])
-
 const { locale, t } = useI18n()
 
-const formatBalance = (value: number, maxDecimals = 8): string => {
-  if (!value) return '0'
+// Stores
+const historyStore = useHistoryStore()
+const tokenStore = useTokenStore()
+const authStore = useAuthStore()
 
-  // Round to maxDecimals without trailing zeros
-  const rounded = value.toFixed(maxDecimals).replace(/\.?0+$/, '')
+// Reactive refs
+const { user } = storeToRefs(authStore)
 
-  // Add thousand separators
-  const [integer, decimal] = rounded.split('.')
-  const formattedInteger = Number(integer).toLocaleString('en-US')
-  return decimal ? `${formattedInteger}.${decimal}` : formattedInteger
-}
-
-const copyToClipboard = async () => {
-  if (!transaction.value?.id) return
-  try {
-    await navigator.clipboard.writeText(transaction.value.id.toString())
-    copyId.value = true
-    setTimeout(() => (copyId.value = false), 2000)
-  } catch (err: any) {
-    console.error('Clipboard error:', err)
-    alert('Failed to copy transaction ID')
-  }
-}
-
-const copyToClipboardAddress = async () => {
-  if (!transaction.value?.address) return
-  try {
-    await navigator.clipboard.writeText(transaction.value.address)
-    copyAddress.value = true
-    setTimeout(() => (copyAddress.value = false), 2000)
-  } catch (err: any) {
-    console.error('Clipboard error:', err)
-    alert('Failed to copy address')
-  }
-}
-const formatTxHash = (hash?: string) =>
-  hash ? `${hash.slice(0, 6)}...${hash.slice(-4)}` : ''
-
-onMounted(async () => {
-  if (window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-
-    WebApp.ready() // mark WebApp as ready
-    WebApp.expand() // optional: expand to full height
-
-    // Show the back button in the Telegram header
-    WebApp.BackButton.show()
-
-    // Handle the back button click
-    WebApp.BackButton.onClick(() => {
-      // or whatever token you want to use
-      router.push('/history')
-    })
-  }
+// Local state
+const transaction = ref<Transaction | null>(null)
+const tokenData = ref<Token | null>(null)
+const chainData = ref<Chain | null>(null)
+const isLoading = ref(true)
+const error = ref<string | null>(null)
+const copiedStates = ref({
+  id: false,
+  address: false,
 })
 
-function getTransactionSign(tx: any) {
+// Telegram cleanup
+let telegramCleanup: (() => void) | null = null
+
+/**
+ * Computed: Is blockchain transaction (deposit/withdrawal)
+ */
+const isBlockchainTx = computed(() => {
+  return transaction.value?.type === 'deposit' || transaction.value?.type === 'withdrawal'
+})
+
+/**
+ * Computed: Transaction sign (+ or -)
+ */
+const transactionSign = computed(() => {
+  if (!transaction.value) return ''
+  
+  const tx = transaction.value
   switch (tx.type) {
     case 'deposit':
       return '+'
     case 'withdrawal':
       return '-'
     case 'check':
-      return Number(tx.creatorTelegramId) === telegramUser.value.id ? '-' : '+'
+      return tx.creatorTelegramId === user.value?.id ? '-' : '+'
     case 'invoice':
-      return Number(tx.creatorTelegramId) === telegramUser.value.id ? '+' : '-'
+      return tx.creatorTelegramId === user.value?.id ? '+' : '-'
     default:
       return ''
   }
+})
+
+/**
+ * Computed: Is current user the creator
+ */
+const isCreator = computed(() => {
+  if (!transaction.value || !user.value) return false
+  return (
+    ['invoice', 'check'].includes(transaction.value.type) &&
+    transaction.value.creatorTelegramId === user.value.id
+  )
+})
+
+/**
+ * Computed: Transaction type text
+ */
+const transactionTypeText = computed(() => {
+  if (!transaction.value) return ''
+
+  const typeMap: Record<string, string> = {
+    deposit: t('depositedFunds'),
+    withdrawal: t('madeAWithdrawal'),
+    invoice: isCreator.value ? t('requestedAnInvoice') : t('paidAnInvoice'),
+    check: isCreator.value ? t('createdACheck') : t('activatedACheck'),
+  }
+
+  return typeMap[transaction.value.type] || 'Unknown'
+})
+
+/**
+ * Computed: Token price
+ */
+const tokenPrice = computed(() => tokenData.value?.price || 0)
+
+/**
+ * Computed: Withdrawal fee
+ */
+const withdrawalFee = computed(() => tokenData.value?.withdrawalFee || 0)
+
+/**
+ * Computed: USD value
+ */
+const usdValue = computed(() => {
+  if (!transaction.value) return 0
+  return transaction.value.amount * tokenPrice.value
+})
+
+/**
+ * Computed: Token image
+ */
+const tokenImage = computed(() => {
+  if (!tokenData.value) return null
+  if (tokenData.value.imageBase64 && tokenData.value.imageType) {
+    return `data:${tokenData.value.imageType};base64,${tokenData.value.imageBase64}`
+  }
+  return null
+})
+
+/**
+ * Computed: Chain image
+ */
+const chainImage = computed(() => {
+  if (!chainData.value) return '/images/default-chain.png'
+  if (chainData.value.imageBase64 && chainData.value.imageType) {
+    return `data:${chainData.value.imageType};base64,${chainData.value.imageBase64}`
+  }
+  return '/images/default-chain.png'
+})
+
+/**
+ * Computed: Explorer URL
+ */
+const explorerUrl = computed(() => {
+  if (!transaction.value || !transaction.value.txHash) return '#'
+  
+  const chainExplorers: Record<string, string> = {
+    ETH: 'https://etherscan.io/tx/',
+    ETHEREUM: 'https://etherscan.io/tx/',
+    BEP20: 'https://bscscan.com/tx/',
+    BSC: 'https://bscscan.com/tx/',
+    TRON: 'https://tronscan.io/#/tx/',
+    TRX: 'https://tronscan.io/#/tx/',
+    TON: 'https://tonviewer.com/',
+    POLYGON: 'https://polygonscan.com/tx/',
+    MATIC: 'https://polygonscan.com/tx/',
+    ARBITRUM: 'https://arbiscan.io/tx/',
+    ARB: 'https://arbiscan.io/tx/',
+    OPTIMISM: 'https://optimistic.etherscan.io/tx/',
+    OP: 'https://optimistic.etherscan.io/tx/',
+    AVALANCHE: 'https://snowtrace.io/tx/',
+    AVAX: 'https://snowtrace.io/tx/',
+    BASE: 'https://basescan.org/tx/',
+    SOLANA: 'https://solscan.io/account/',
+    SOL: 'https://solscan.io/account/',
+  }
+
+  const key = transaction.value.chain.toUpperCase().trim().replace(/\s+/g, '_')
+  const base = chainExplorers[key]
+
+  if (base) {
+    return `${base}${transaction.value.txHash}`
+  }
+
+  return `https://www.google.com/search?q=${encodeURIComponent(
+    `${transaction.value.chain} explorer ${transaction.value.txHash}`
+  )}`
+})
+
+/**
+ * Format balance
+ */
+const formatBalance = (value: number, maxDecimals = 8): string => {
+  if (!value || value === 0) return '0'
+
+  const rounded = value.toFixed(maxDecimals).replace(/\.?0+$/, '')
+  const [integer, decimal] = rounded.split('.')
+  const formattedInteger = Number(integer).toLocaleString('en-US')
+  return decimal ? `${formattedInteger}.${decimal}` : formattedInteger
 }
 
-function formatDate(dateStr: string) {
+/**
+ * Format transaction hash
+ */
+const formatTxHash = (hash?: string) => {
+  if (!hash) return ''
+  return `${hash.slice(0, 6)}...${hash.slice(-4)}`
+}
+
+/**
+ * Format date
+ */
+const formatDate = (dateStr: string) => {
   const d = new Date(dateStr)
   const now = new Date()
 
@@ -492,7 +425,7 @@ function formatDate(dateStr: string) {
     return `${t('yesterdayAt')} ${formatTime(d)}`
   }
 
-  // Otherwise — use formatToParts to capitalize month only
+  // Format date
   const options: Intl.DateTimeFormatOptions = {
     month: 'short',
     day: 'numeric',
@@ -502,58 +435,54 @@ function formatDate(dateStr: string) {
   }
 
   const parts = new Intl.DateTimeFormat(locale.value, options).formatToParts(d)
-
-  const formatted = parts
+  return parts
     .map((part) => {
       if (part.type === 'month') {
-        // Capitalize month only
         return part.value.charAt(0).toUpperCase() + part.value.slice(1)
       }
       return part.value
     })
     .join('')
-
-  return formatted
 }
 
-const isCreator = computed(() => {
-  if (!transaction.value || !telegramUser.value) return false
-
-  return (
-    ['invoice', 'check'].includes(transaction.value.type) &&
-    transaction.value.creatorTelegramId === telegramUser.value.id
-  )
-})
-
-const getTransactionTypeText = computed(() => {
-  if (!transaction.value) return ''
-
-  const typeMap: Record<string, string> = {
-    deposit: t('depositedFunds') as string,
-    withdrawal: t('madeAWithdrawal') as string,
-    invoice: isCreator.value ? (t('requestedAnInvoice') as string) : (t('paidAnInvoice') as string),
-    check: isCreator.value ? (t('createdACheck') as string) : (t('activatedACheck') as string),
+/**
+ * Copy to clipboard
+ */
+const copyToClipboard = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    
+    // Determine which state to update
+    if (text === transaction.value?.id.toString()) {
+      copiedStates.value.id = true
+      setTimeout(() => (copiedStates.value.id = false), 2000)
+    } else if (text === transaction.value?.address) {
+      copiedStates.value.address = true
+      setTimeout(() => (copiedStates.value.address = false), 2000)
+    }
+  } catch (err) {
+    console.error('Clipboard error:', err)
   }
+}
 
-  return typeMap[transaction.value.type] || 'Unknown'
-})
+/**
+ * Handle image errors
+ */
+const handleTokenImageError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  target.style.display = 'none'
+}
 
-const explorerUrl = computed(() => {
-  if (!transaction.value) return '#'
-  const key = transaction.value.chain.toUpperCase().trim().replace(/\s+/g, '')
-  const base = chainExplorers[key]
+const handleChainImageError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  target.src = '/images/default-chain.png'
+}
 
-  if (base && transaction.value.txHash) {
-    return `${base}${transaction.value.txHash}`
-  }
-
-  return `https://www.google.com/search?q=${encodeURIComponent(
-    `${transaction.value.chain} explorer ${transaction.value.txHash}`
-  )}`
-})
-
-async function fetchTransaction() {
-  loading.value = true
+/**
+ * Fetch transaction data
+ */
+const fetchTransaction = async () => {
+  isLoading.value = true
   error.value = null
 
   try {
@@ -564,164 +493,133 @@ async function fetchTransaction() {
       throw new Error('Transaction ID or type not found')
     }
 
-    switch (type) {
-      case 'deposit': {
-        const res = await getDepositById(Number(idParam))
-        if (res.status === 'success' && res.data) {
-          transaction.value = {
-            id: res.data.id,
-            amount: res.data.amount || 0,
-            token: res.data.token || '',
-            chain: res.data.chain,
-            usdAmount: res.data.usdValue ?? 0,
-            date: res.data.createdAt || new Date().toISOString(),
-            status: (res.data.status || 'unknown').toLowerCase(),
-            address: res.data.depositAddress || '',
-            type: 'deposit',
-            txHash: res.data.txHash,
-          }
-        }
-        break
-      }
-      case 'withdrawal': {
-        const res = await getWithdrawalById(Number(idParam))
-        if (res.status === 'success' && res.data) {
-          transaction.value = {
-            id: res.data.id,
-            amount: res.data.amount || 0,
-            chain: res.data.chain,
-            token: res.data.token || '',
-            usdAmount: res.data.usdValue ?? 0,
-            date: res.data.createdAt || new Date().toISOString(),
-            status: (res.data.status || 'unknown').toLowerCase(),
-            address: res.data.destinationAddress || '',
-            type: 'withdrawal',
-            txHash: res.data.txHash,
-          }
-        }
-        break
-      }
-      case 'invoice': {
-        const res = await getInvoiceById(idParam.toString())
-        if (res.status === 'success' && res.data) {
-          transaction.value = {
-            id: res.data.publicId,
-            amount: res.data.amount || 0,
-            token: res.data.token || '',
-            chain: res.data.chain,
-            usdAmount: res.data.usdAmount ?? 0,
-            date: res.data.createdAt || new Date().toISOString(),
-            status: (res.data.status || 'unknown').toLowerCase(),
-            address: res.data.publicId || '',
-            creatorTelegramId: res.data.creatorTelegramId,
-            activatedByTelegramId: res.data.activatedByTelegramId,
-            activatedByUsername: res.data.activatedByUsername,
-            type: 'invoice',
-          }
-        }
-        break
-      }
-      case 'check': {
-        const res = await getCheckById(idParam.toString())
-        if (res.status === 'success' && res.data) {
-          transaction.value = {
-            id: res.data.publicId,
-            amount: res.data.amount || 0,
-            chain: res.data.chain,
-            token: res.data.token || '',
-            usdAmount: res.data.usdAmount ?? 0,
-            date: res.data.createdAt || new Date().toISOString(),
-            status: (res.data.status || 'unknown').toLowerCase(),
-            address: res.data.publicId || '',
-            creatorTelegramId: res.data.creatorTelegramId,
-            activatedByTelegramId: res.data.activatedByTelegramId,
-            activatedByUsername: res.data.activatedByUsername,
-            type: 'check',
-          }
-        }
-        break
-      }
-      default:
-        throw new Error('Invalid transaction type')
+    // Fetch transaction from store
+    let tx: Transaction | null = null
+
+    if (type === 'deposit' || type === 'withdrawal') {
+      tx = await historyStore.fetchTransactionById(Number(idParam), type)
+    } else if (type === 'invoice' || type === 'check') {
+      tx = await historyStore.fetchTransactionById(idParam.toString(), type)
     }
 
-    if (transaction.value) {
-      await fetchTokenData()
+    if (!tx) {
+      throw new Error('Transaction not found')
+    }
+
+    transaction.value = tx
+
+    // Fetch token data
+    await fetchTokenData()
+
+    // Fetch chain data if blockchain tx
+    if (isBlockchainTx.value) {
       await fetchChainData()
     }
   } catch (err: any) {
     console.error('Error fetching transaction:', err)
     error.value = err.message || 'Failed to fetch transaction'
   } finally {
-    loading.value = false
+    isLoading.value = false
   }
 }
 
+/**
+ * Fetch token metadata
+ */
 const fetchTokenData = async () => {
   if (!transaction.value?.token) return
 
   try {
-    // Fetch all tokens if not already fetched
-    if (tokens.value.length === 0) {
-      tokens.value = await getAllTokens()
-    }
-
-    // Find matching token by symbol
-    const matchingToken = tokens.value.find(
-      (t) => t.symbol?.toLowerCase() === transaction.value?.token.toLowerCase()
-    )
-
-    if (matchingToken) {
-      tokenData.value = matchingToken
-      tokenPrice.value = matchingToken.price || 0
-      withdrawalFee.value = matchingToken.withdrawalFee || 0
+    const token = tokenStore.getTokenBySymbol(transaction.value.token)
+    if (token) {
+      tokenData.value = token
     } else {
-      console.warn('Token not found:', transaction.value.token)
+      // Fetch from API if not in cache
+      await tokenStore.fetchTokens()
+      tokenData.value = tokenStore.getTokenBySymbol(transaction.value.token) || null
     }
   } catch (err) {
     console.error('Failed to fetch token data:', err)
   }
 }
 
+/**
+ * Fetch chain metadata
+ */
 const fetchChainData = async () => {
-  if (!transaction.value?.chain) return
+  if (!transaction.value?.chain || !transaction.value?.token) return
 
   try {
-    // Fetch all chains if not already fetched
-    if (chains.value.length === 0) {
-      chains.value = await getChainsForToken(transaction.value.token)
-    }
-
-    const matchingChain = chains.value.find(
+    const chains = await tokenStore.fetchChainsForToken(transaction.value.token)
+    const chain = chains.find(
       (c) =>
-        c.name?.toLowerCase() === transaction.value?.chain.toLowerCase() ||
-        c.symbol?.toLowerCase() === transaction.value?.chain.toLowerCase()
+        c.name.toLowerCase() === transaction.value?.chain.toLowerCase() ||
+        c.symbol.toLowerCase() === transaction.value?.chain.toLowerCase()
     )
-
-    if (matchingChain) {
-      chainData.value = matchingChain
-      chainFullName.value = matchingChain.fullName
-    } else {
-      console.warn('Chain not found:', transaction.value.chain)
-      chainData.value = null
-    }
+    chainData.value = chain || null
   } catch (err) {
     console.error('Failed to fetch chain data:', err)
-    chainData.value = null
   }
 }
 
-onMounted(fetchTransaction)
+/**
+ * Retry loading
+ */
+const retryLoad = async () => {
+  await fetchTransaction()
+}
+
+/**
+ * Setup Telegram WebApp
+ */
+const setupTelegramWebApp = () => {
+  if (typeof window === 'undefined' || !window.Telegram?.WebApp) return
+
+  const WebApp = window.Telegram.WebApp
+  WebApp.ready()
+  WebApp.expand()
+  WebApp.BackButton.show()
+
+  const handleBack = () => {
+    router.push('/history')
+  }
+
+  WebApp.BackButton.onClick(handleBack)
+
+  telegramCleanup = () => {
+    WebApp.BackButton.offClick(handleBack)
+    WebApp.BackButton.hide()
+  }
+}
+
+/**
+ * Component Mount
+ */
+onMounted(async () => {
+  setupTelegramWebApp()
+  await fetchTransaction()
+})
+
+/**
+ * Component Unmount
+ */
+onUnmounted(() => {
+  if (telegramCleanup) {
+    telegramCleanup()
+  }
+})
 </script>
 
 <style scoped>
 ::-webkit-scrollbar {
   width: 6px;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #444;
   border-radius: 4px;
 }
+
 .fade-scale-enter-active,
 .fade-scale-leave-active {
   transition: all 0.3s ease;
@@ -731,6 +629,7 @@ onMounted(fetchTransaction)
   opacity: 0;
   transform: scale(0.8);
 }
+
 .fade-scale-enter-to {
   opacity: 1;
   transform: scale(1);
@@ -740,6 +639,7 @@ onMounted(fetchTransaction)
   opacity: 1;
   transform: scale(1);
 }
+
 .fade-scale-leave-to {
   opacity: 0;
   transform: scale(1.2);
