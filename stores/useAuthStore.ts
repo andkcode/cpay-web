@@ -9,6 +9,7 @@ export interface TelegramUser {
   username?: string
   language_code?: string
   is_premium?: boolean
+  photo_url?: string
 }
 
 const STORAGE_TOKEN_KEY = 'cpay_jwt' // sessionStorage key (per-tab)
