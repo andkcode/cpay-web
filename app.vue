@@ -5,17 +5,14 @@
     </NuxtLayout>
   </UApp>
 </template>
-<!-- <script lang="ts">
-// app.vue or plugin
+<script lang="ts">
+import { onMounted } from 'vue'
 import { useAuthApi } from '@/composables/useAuthApi'
-import { defineNuxtPlugin } from '#app'
-import { onMounted } from 'vue';
+// app.vue or plugin
+const { initWebApp, issueSecureJwt } = useAuthApi()
 
-export default defineNuxtPlugin(() => {
-  const { hydrateAuthFromSession, initWebApp } = useAuthApi()
-  onMounted(async () => {
-    hydrateAuthFromSession()
-    await initWebApp()
-  })
+onMounted(async () => {
+  const ok = await initWebApp()
+  if (ok) await issueSecureJwt()
 })
-</script> -->
+</script>
