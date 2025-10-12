@@ -10,13 +10,35 @@
       />
     </div>
 
+    <!-- Error State -->
+    <div
+      v-if="hasError"
+      class="flex flex-col items-center justify-center w-full my-6 p-4 bg-red-500/10 rounded-lg"
+    >
+      <p class="text-red-500 text-sm mb-2">{{ errorMessage }}</p>
+      <button
+        @click="handleRetry"
+        class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white text-sm rounded transition-colors"
+      >
+        {{ $t('retry') }}
+      </button>
+    </div>
+
     <!-- Loading State -->
     <div
-      v-if="loading"
+      v-else-if="isLoading"
       class="flex flex-col items-center justify-center w-full my-6"
     >
       <Spinner />
-      <span class="text-gray-400">{{ $t('loading') }}</span>
+      <span class="text-gray-400 mt-2">{{ $t('loading') }}</span>
+    </div>
+
+    <!-- Empty State -->
+    <div
+      v-else-if="filteredAssets.length === 0"
+      class="flex flex-col items-center justify-center w-full my-8 text-gray-400"
+    >
+      <p>{{ $t('no_assets') }}</p>
     </div>
 
     <!-- Assets List -->
@@ -32,6 +54,7 @@
           :src="asset.icon"
           :alt="asset.symbol"
           class="w-10 h-10 mr-3 rounded-full"
+          @error="(e) => handleImageError(e, asset)"
         />
 
         <!-- Info -->
@@ -77,48 +100,90 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
-import { useBalanceApi } from '~/composables/useBalanceApi'
-import { useTokenApi } from '~/composables/useTokenApi'
-import type { Token } from '~/stores/useTokenStore'
+import { useTokenStore, type Token } from '@/stores/useTokenStore'
+import { useBalanceStore } from '@/stores/useBalanceStore'
 
-const props = defineProps<{ showBalance: boolean }>()
+// Props
+const props = defineProps<{ 
+  showBalance: boolean 
+}>()
 
-// composables (работают через Pinia store)
-const { getAllTokens, tokens } = useTokenApi()
-const { getBalances, balances } = useBalanceApi()
-
-const showSmallBalances = ref(false)
-const hidedBalance = '•••'
-const loading = ref(true)
+// Router
 const router = useRouter()
 
-// загрузка данных при монтировании
-onMounted(async () => {
-  loading.value = true
-  try {
-    await Promise.all([getAllTokens(), getBalances()])
-  } catch (error) {
-    console.error('Failed to fetch assets:', error)
-  } finally {
-    loading.value = false
+// Stores
+const tokenStore = useTokenStore()
+const balanceStore = useBalanceStore()
+
+// Reactive store refs
+const { tokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
+const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
+
+// Local state
+const showSmallBalances = ref(false)
+const hidedBalance = '•••'
+
+// Computed
+const isLoading = computed(() => 
+  isLoadingTokens.value || isLoadingBalances.value
+)
+
+const hasError = computed(() => 
+  !!tokensError.value || !!balancesError.value
+)
+
+const errorMessage = computed(() => 
+  tokensError.value || balancesError.value || 'Unknown error'
+)
+
+// Asset interface with balance
+interface AssetWithBalance extends Token {
+  available: number
+  icon: string
+}
+
+// Filtered and sorted assets
+const filteredAssets = computed((): AssetWithBalance[] => {
+  if (!tokens.value?.length) return []
+
+  // Map tokens with their balances
+  const mapped = tokens.value.map((token) => ({
+    ...token,
+    available: balanceStore.getAvailableBalance(token.symbol),
+    price: token.price || 0,
+    icon: token.imageBase64 && token.imageType
+      ? `data:${token.imageType};base64,${token.imageBase64}`
+      : '/images/default-token.svg',
+  }))
+
+  // Filter by balance threshold
+  let result = mapped
+  if (showSmallBalances.value) {
+    result = result.filter((t) => t.available * t.price >= 1)
   }
+
+  // Sort by total value (descending)
+  return result.sort((a, b) => 
+    (b.available * b.price) - (a.available * a.price)
+  )
 })
 
-// utils
-function formatAmount(value: number) {
+// Methods
+function formatAmount(value: number): string {
   return Number(value.toFixed(2)).toLocaleString('en-US')
 }
 
-const formatChangePrice = (price: number) => {
+function formatChangePrice(price: number): string {
   const rounded = Number(price.toFixed(2))
   return rounded > 0 ? `+${rounded}` : rounded.toString()
 }
 
-function formatPrice(value: number) {
+function formatPrice(value: number): string {
   return value.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -132,29 +197,42 @@ function formatBalance(value: number, maxDecimals = 8): string {
   })
 }
 
-// filtered assets
-const filteredAssets = computed(() => {
-  if (!tokens.value?.length) return []
-
-  const mapped = tokens.value.map((token) => ({
-    ...token,
-    available: balances.value[token.symbol]?.available ?? 0,
-    price: token.price || 0,
-    icon:
-      token.imageBase64 && token.imageType
-        ? `data:${token.imageType};base64,${token.imageBase64}`
-        : '/images/default-token.svg',
-  }))
-
-  let result = mapped
-  if (showSmallBalances.value) {
-    result = result.filter((t) => t.available * t.price >= 1)
-  }
-
-  return result.sort((a, b) => b.available * b.price - a.available * a.price)
-})
-
-function handleTokenClick(token: Token) {
+function handleTokenClick(token: Token): void {
   router.push(`/asset/${token.id}`)
 }
+
+function handleImageError(event: Event, asset: Token): void {
+  const img = event.target as HTMLImageElement
+  img.src = '/images/default-token.svg'
+}
+
+async function handleRetry(): Promise<void> {
+  try {
+    await Promise.all([
+      tokenStore.getAllTokens({ force: true }),
+      balanceStore.fetchBalances({ force: true })
+    ])
+  } catch (error) {
+    console.error('Retry failed:', error)
+  }
+}
+
+// Load data on mount
+onMounted(async () => {
+  try {
+    await Promise.all([
+      tokenStore.getAllTokens(),
+      balanceStore.fetchBalances()
+    ])
+  } catch (error) {
+    console.error('Failed to fetch assets:', error)
+  }
+})
+
+// Auto-refresh balances when tokens change
+watch(tokens, async (newTokens) => {
+  if (newTokens?.length && !balanceStore.hasBalances) {
+    await balanceStore.fetchBalances()
+  }
+}, { deep: true })
 </script>

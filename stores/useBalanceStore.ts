@@ -1,89 +1,148 @@
-// stores/useBalanceStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
-import { useBalanceApi } from '@/composables/useBalanceApi'
+import { ref, computed } from 'vue'
+import { useBalanceApi, type BalanceItem } from '@/composables/useBalanceApi'
 import { useAuthStore } from '@/stores/useAuthStore'
+
+const CACHE_DURATION = 30000 // 30 seconds
 
 export const useBalanceStore = defineStore('balance', () => {
   const auth = useAuthStore()
-  const { fetchBalances } = useBalanceApi()
+  const { getBalances } = useBalanceApi()
 
   /** --- State --- */
-  const balance = ref<Record<string, number> | null>(null)
-  const loading = ref(false)
-  const error = ref<string | null>(null)
+  const balances = ref<Record<string, BalanceItem>>({})
+  const isLoadingBalances = ref(false)
+  const balancesError = ref<string | null>(null)
   const lastUpdated = ref<number | null>(null)
 
   /** --- Computed --- */
-  const isLoaded = computed(() => !!balance.value && !loading.value && !error.value)
-  const isEmpty = computed(() => !balance.value || Object.keys(balance.value).length === 0)
+  const hasBalances = computed(() => Object.keys(balances.value).length > 0)
+  
+  const isCacheValid = computed(() => {
+    if (!lastUpdated.value) return false
+    return Date.now() - lastUpdated.value < CACHE_DURATION
+  })
+
+  /**
+   * Get available balance for specific token symbol
+   */
+  const getAvailableBalance = (symbol: string): number => {
+    return balances.value[symbol]?.available ?? 0
+  }
+
+  /**
+   * Get locked balance for specific token symbol
+   */
+  const getLockedBalance = (symbol: string): number => {
+    return balances.value[symbol]?.locked ?? 0
+  }
+
+  /**
+   * Get total balance for specific token symbol
+   */
+  const getTotalBalance = (symbol: string): number => {
+    return balances.value[symbol]?.total ?? 0
+  }
 
   /** --- Actions --- */
-  async function loadBalances(force = false) {
-    // skip if already loaded and not forced
-    if (balance.value && !force) return balance.value
+  
+  /**
+   * Fetch balances from API
+   * Uses cache if valid and not forced
+   */
+  async function fetchBalances(options?: { force?: boolean }): Promise<Record<string, BalanceItem>> {
+    const force = options?.force ?? false
 
-    if (!auth.isAuthenticated) {
-      balance.value = null
-      error.value = 'Not authenticated'
-      return null
+    // Return cached if valid and not forcing refresh
+    if (!force && isCacheValid.value && hasBalances.value) {
+      return balances.value
     }
 
-    loading.value = true
-    error.value = null
+    // Check auth
+    if (!auth.isAuthenticated) {
+      const error = 'Not authenticated'
+      balancesError.value = error
+      throw new Error(error)
+    }
 
     try {
-      const data = await fetchBalances()
-      if (data?.success === false) {
-        throw new Error(data?.message || 'Failed to load balance')
-      }
+      isLoadingBalances.value = true
+      balancesError.value = null
 
-      // only update if changed
-      if (JSON.stringify(balance.value) !== JSON.stringify(data?.data)) {
-        balance.value = data?.data || {}
-        lastUpdated.value = Date.now()
-      }
-      return balance.value
+      const data = await getBalances()
+      balances.value = data
+      lastUpdated.value = Date.now()
+
+      return data
     } catch (err: any) {
-      console.warn('[BalanceStore] loadBalances error:', err)
-      error.value = err?.message || 'Error loading balances'
-      balance.value = null
-      return null
+      const errorMsg = err?.message || 'Failed to fetch balances'
+      balancesError.value = errorMsg
+      console.error('[BalanceStore] fetchBalances error:', err)
+      throw err
     } finally {
-      loading.value = false
+      isLoadingBalances.value = false
     }
   }
 
-  async function refresh() {
-    return loadBalances(true)
+  /**
+   * Refresh balances (force fetch)
+   */
+  async function refreshBalances(): Promise<Record<string, BalanceItem>> {
+    return fetchBalances({ force: true })
   }
 
-  function clear() {
-    balance.value = null
-    error.value = null
+  /**
+   * Clear balance data (useful on logout)
+   */
+  function clearBalances() {
+    balances.value = {}
+    balancesError.value = null
     lastUpdated.value = null
   }
 
-  /** --- Reactions --- */
-  // Автоматически очищаем баланс при логауте
-  watch(
-    () => auth.isAuthenticated,
-    (isAuth) => {
-      if (!isAuth) clear()
-      else void loadBalances(true)
-    },
-    { immediate: true }
-  )
+  /**
+   * Invalidate cache (force refetch on next call)
+   */
+  function invalidateCache() {
+    lastUpdated.value = null
+  }
+
+  /**
+   * Set loading state
+   */
+  function setLoadingBalances(loading: boolean) {
+    isLoadingBalances.value = loading
+  }
+
+  /**
+   * Set error state
+   */
+  function setBalancesError(error: string | null) {
+    balancesError.value = error
+  }
 
   return {
-    balance,
-    loading,
-    error,
+    // State
+    balances,
+    isLoadingBalances,
+    balancesError,
     lastUpdated,
-    isLoaded,
-    isEmpty,
-    loadBalances,
-    refresh,
-    clear,
+    
+    // Computed
+    hasBalances,
+    isCacheValid,
+    
+    // Methods
+    fetchBalances,
+    refreshBalances,
+    clearBalances,
+    invalidateCache,
+    setLoadingBalances,
+    setBalancesError,
+    
+    // Getters
+    getAvailableBalance,
+    getLockedBalance,
+    getTotalBalance,
   }
 })
