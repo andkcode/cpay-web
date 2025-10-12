@@ -21,42 +21,70 @@
           @focus="isFocused = true"
           @blur="isFocused = false"
           :placeholder="isFocused ? '' : `${$t('searchCoin')}`"
-          class="w-full text-white py-3 outline-none"
+          class="w-full text-white py-3 outline-none bg-transparent"
         />
       </div>
     </section>
 
     <!-- Loading State -->
     <div
-      v-if="isLoadingTokens || isLoadingBalances"
-      class="flex flex-col items-center justify-center w-full"
+      v-if="isLoading"
+      class="flex flex-col items-center justify-center w-full py-8"
     >
       <Spinner />
-      <span class="text-gray-400">{{ $t('loading') }}</span>
+      <span class="text-gray-400 mt-2">{{ $t('loading') }}</span>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="tokenError || balanceError" class="text-red-500 text-center py-4">
-      {{ tokenError || balanceError }}
+    <div v-else-if="error" class="flex flex-col items-center text-center py-4">
+      <p class="text-red-500 mb-3">{{ $t('errorLoadingData') }}</p>
+      <button
+        @click="retryLoad"
+        class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+      >
+        {{ $t('retry') }}
+      </button>
     </div>
 
-    <!-- Coin List -->
-    <section v-else class="flex flex-col w-full">
+    <!-- Empty State -->
+    <div v-else-if="!filteredTokens.length && !search" class="text-gray-400 text-center py-8">
+      {{ $t('noTokensAvailable') }}
+    </div>
+
+    <!-- No Search Results -->
+    <div v-else-if="!filteredTokens.length && search" class="text-gray-400 text-center py-8">
+      {{ $t('noMatchingTokens') }}
+    </div>
+
+    <!-- Token List -->
+    <section v-else class="flex flex-col w-full overflow-y-auto">
       <div
         v-for="token in filteredTokens"
-        :key="token.symbol"
+        :key="token.id"
         class="flex items-center gap-3 rounded-lg cursor-pointer transition-colors"
         @click="handleTokenSelect(token)"
       >
-        <img :src="token.imageDataUrl" alt="" class="w-10 h-10 rounded-full" />
+        <img
+          :src="getTokenImage(token)"
+          :alt="token.name"
+          class="w-10 h-10 rounded-full object-cover"
+          @error="handleImageError"
+        />
 
         <div
           class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group"
         >
-          <div>
+          <div class="flex-1">
             <p class="font-semibold">{{ token.symbol }}</p>
             <p class="text-[#9b9b9b] text-sm">{{ token.name }}</p>
           </div>
+
+          <!-- Balance Display (optional) -->
+          <div v-if="showBalances && tokenBalance(token.symbol) > 0" class="mr-3 text-right">
+            <p class="text-sm font-medium">{{ formatBalance(tokenBalance(token.symbol)) }}</p>
+            <p class="text-xs text-gray-400">{{ $t('available') }}</p>
+          </div>
+
           <div
             class="flex flex-col items-end group-hover:bg-blue-700 rounded-full duration-200 transition-colors group-active:bg-blue-800"
           >
@@ -72,89 +100,218 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
-import { useBalanceApi } from '@/composables/useBalanceApi'
-import { useTokenApi } from '@/composables/useTokenApi'
+import { useTokenStore } from '@/stores/useTokenStore'
+import { useBalanceStore } from '@/stores/useBalanceStore'
+import type { Token } from '@/stores/useTokenStore'
 
-const router = useRouter()
-const search = ref('')
-const isFocused = ref(false)
-const selectedToken = ref(null)
+// Props (optional)
+interface Props {
+  showBalances?: boolean
+}
 
-// ✅ Подключаем API через composables
-const {
-  getBalances,
-  balances,
-  getError: getBalanceError,
-  isLoading: isLoadingBalances,
-} = useBalanceApi()
-
-const {
-  getAllTokens,
-  tokens,
-  isLoadingTokens,
-  isLoadingChains,
-  getTokenMap,
-  getTokenById,
-} = useTokenApi()
-
-// Локальные ошибки
-const tokenError = ref('')
-const balanceError = ref('')
-
-// Загружаем данные при монтировании
-onMounted(async () => {
-  try {
-    await Promise.all([getBalances(), getAllTokens()])
-  } catch (err: any) {
-    console.error('Failed to load data:', err)
-    tokenError.value = err?.message || 'Failed to load tokens'
-  }
-
-  if (window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-    WebApp.ready()
-    WebApp.expand()
-    WebApp.BackButton.show()
-    WebApp.BackButton.onClick(() => router.push('/'))
-  }
+const props = withDefaults(defineProps<Props>(), {
+  showBalances: false,
 })
 
-// Ошибки и загрузка из composables
-const isLoadingBalancesComputed = computed(() => isLoadingBalances())
-const tokenErrorComputed = computed(() => tokenError.value)
-const balanceErrorComputed = computed(() => getBalanceError())
+// Router
+const router = useRouter()
 
-// ✅ Фильтрация токенов
-const filteredTokens = computed(() => {
-  if (!tokens.value) return []
-  if (!search.value) return tokens.value
+// Stores
+const tokenStore = useTokenStore()
+const balanceStore = useBalanceStore()
 
+// Reactive store refs
+const { tokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
+const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
+
+// Local state
+const search = ref<string>('')
+const isFocused = ref<boolean>(false)
+
+// Telegram WebApp cleanup
+let telegramCleanup: (() => void) | null = null
+
+/**
+ * Computed: Combined loading state
+ */
+const isLoading = computed<boolean>(() => {
+  return isLoadingTokens.value || (props.showBalances && isLoadingBalances.value)
+})
+
+/**
+ * Computed: Combined error state
+ */
+const error = computed<string | null>(() => {
+  return tokensError.value || (props.showBalances ? balancesError.value : null)
+})
+
+/**
+ * Computed: Filter tokens by search query
+ */
+const filteredTokens = computed<Token[]>(() => {
+  if (!tokens.value || tokens.value.length === 0) return []
+  if (!search.value.trim()) return tokens.value
+
+  const searchLower = search.value.toLowerCase().trim()
   return tokens.value.filter(
-    (t) =>
-      t.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
-      t.name.toLowerCase().includes(search.value.toLowerCase())
+    (token) =>
+      token.symbol.toLowerCase().includes(searchLower) ||
+      token.name.toLowerCase().includes(searchLower)
   )
 })
 
-// ✅ Переход к выбору сети
-const handleTokenSelect = (token) => {
-  selectedToken.value = token
+/**
+ * Get token image with fallback
+ */
+const getTokenImage = (token: Token): string => {
+  if (token.imageBase64 && token.imageType) {
+    return `data:${token.imageType};base64,${token.imageBase64}`
+  }
+  return '/images/default-token.png'
+}
+
+/**
+ * Handle image load error
+ */
+const handleImageError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  target.src = '/images/default-token.png'
+}
+
+/**
+ * Get available balance for token symbol
+ */
+const tokenBalance = (symbol: string): number => {
+  if (!props.showBalances) return 0
+  return balanceStore.getAvailableBalance(symbol)
+}
+
+/**
+ * Format balance for display
+ */
+const formatBalance = (balance: number): string => {
+  if (balance === 0) return '0'
+  if (balance < 0.01) return balance.toFixed(6)
+  if (balance < 1) return balance.toFixed(4)
+  return balance.toFixed(2)
+}
+
+/**
+ * Retry loading data
+ */
+const retryLoad = async () => {
+  try {
+    await loadData(true)
+  } catch (err) {
+    console.error('Retry failed:', err)
+  }
+}
+
+/**
+ * Navigate to chain selection page
+ */
+const handleTokenSelect = (token: Token) => {
   router.push({
     path: '/deposit/chain',
     query: { token: token.symbol },
   })
 }
+
+/**
+ * Load all required data
+ */
+const loadData = async (force = false) => {
+  try {
+    const promises: Promise<any>[] = [
+      tokenStore.fetchTokens({ force }),
+    ]
+
+    // Load balances only if showBalances prop is true
+    if (props.showBalances) {
+      promises.push(balanceStore.fetchBalances({ force }))
+    }
+
+    await Promise.all(promises)
+  } catch (err) {
+    console.error('Failed to load data:', err)
+    throw err
+  }
+}
+
+/**
+ * Setup Telegram WebApp
+ */
+const setupTelegramWebApp = () => {
+  if (typeof window === 'undefined' || !window.Telegram?.WebApp) return
+
+  const WebApp = window.Telegram.WebApp
+  WebApp.ready()
+  WebApp.expand()
+  WebApp.BackButton.show()
+
+  const handleBack = () => {
+    router.push('/')
+  }
+
+  WebApp.BackButton.onClick(handleBack)
+
+  // Return cleanup function
+  telegramCleanup = () => {
+    WebApp.BackButton.offClick(handleBack)
+    WebApp.BackButton.hide()
+  }
+}
+
+/**
+ * Component Mount
+ */
+onMounted(async () => {
+  // Setup Telegram WebApp
+  setupTelegramWebApp()
+
+  // Load data
+  try {
+    await loadData()
+  } catch (err) {
+    console.error('Failed to load initial data:', err)
+  }
+})
+
+/**
+ * Component Unmount
+ */
+onUnmounted(() => {
+  // Cleanup Telegram WebApp handlers
+  if (telegramCleanup) {
+    telegramCleanup()
+  }
+})
 </script>
 
 <style scoped>
 ::-webkit-scrollbar {
   width: 6px;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #444;
   border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Fix input autofill background */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: white;
+  -webkit-box-shadow: 0 0 0px 1000px transparent inset;
+  transition: background-color 5000s ease-in-out 0s;
 }
 </style>
