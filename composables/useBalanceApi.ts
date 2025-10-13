@@ -15,10 +15,10 @@ interface BalancesResponse {
 }
 
 export function useBalanceApi() {
-  const { fetchWithJwt, isAuthenticated, getToken } = useAuthApi()
+  const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
   async function ensureAuth() {
-    if (!isAuthenticated.value || !getToken()) {
+    if (!isAuthenticated.value) {
       throw new Error('Not authenticated')
     }
   }

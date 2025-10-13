@@ -10,42 +10,72 @@ export const useTokenStore = defineStore('token', () => {
   const auth = useAuthStore()
   const { getAllTokens, getChainsForToken, getTokenById } = useTokenApi()
 
-  // State
+  // ─── State ──────────────────────────────────────────────
   const tokens = ref<Record<string, Token>>({})
   const tokenChains = ref<Record<string, Chain[]>>({})
-  const isLoading = ref(false)
-  const error = ref<string | null>(null)
+  const isLoadingTokens = ref(false)
+  const tokensError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
-  // Computed
+  // ─── Computed ────────────────────────────────────────────
   const hasTokens = computed(() => Object.keys(tokens.value).length > 0)
   const isCacheValid = computed(() =>
     lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
   )
-
   const allTokens = computed(() => Object.values(tokens.value))
+  const tokenSymbols = computed(() => Object.keys(tokens.value))
 
-  // Watch for logout and clear
+  // ─── Watchers ────────────────────────────────────────────
   watch(
     () => auth.isAuthenticated,
     (loggedIn) => {
-      if (!loggedIn) clear()
+      if (!loggedIn) clearTokens()
     }
   )
 
-  // Actions
+  // ─── Helpers ─────────────────────────────────────────────
+  function getToken(symbol: string): Token | null {
+    return tokens.value[symbol] || null
+  }
+
+  function getTokenBySymbol(symbol: string): Token | null {
+    return getToken(symbol)
+  }
+
+  function hasToken(symbol: string): boolean {
+    return !!tokens.value[symbol]
+  }
+
+  function getTokenChains(symbol: string): Chain[] | null {
+    return tokenChains.value[symbol] || null
+  }
+
+  function invalidateCache() {
+    lastFetched.value = null
+  }
+
+  function setLoadingTokens(loading: boolean) {
+    isLoadingTokens.value = loading
+  }
+
+  function setTokensError(error: string | null) {
+    tokensError.value = error
+  }
+
+  // ─── Actions ─────────────────────────────────────────────
   async function fetchTokens(options?: { force?: boolean }) {
     const force = options?.force ?? false
     if (!force && hasTokens.value && isCacheValid.value) return allTokens.value
 
     if (!auth.isAuthenticated) {
-      error.value = 'Not authenticated'
-      throw new Error('Not authenticated')
+      const err = 'Not authenticated'
+      tokensError.value = err
+      throw new Error(err)
     }
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingTokens.value = true
+      tokensError.value = null
 
       const list = await getAllTokens()
       tokens.value = Object.fromEntries(list.map((t) => [t.symbol, t]))
@@ -53,15 +83,21 @@ export const useTokenStore = defineStore('token', () => {
       return list
     } catch (err: any) {
       console.error('[TokenStore] fetchTokens failed:', err)
-      error.value = err?.message || 'Failed to fetch tokens'
+      const message = err?.message || 'Failed to fetch tokens'
+      tokensError.value = message
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingTokens.value = false
     }
+  }
+
+  async function refreshTokens(): Promise<Token[]> {
+    return fetchTokens({ force: true })
   }
 
   async function fetchChains(symbol: string): Promise<Chain[]> {
     if (tokenChains.value[symbol]) return tokenChains.value[symbol]
+
     try {
       const chains = await getChainsForToken(symbol)
       tokenChains.value[symbol] = chains
@@ -76,30 +112,59 @@ export const useTokenStore = defineStore('token', () => {
     const existing = Object.values(tokens.value).find((t) => t.id === id)
     if (existing) return existing
 
-    const token = await getTokenById(id)
-    if (token) tokens.value[token.symbol] = token
-    return token
+    try {
+      const token = await getTokenById(id)
+      if (token) tokens.value[token.symbol] = token
+      return token
+    } catch (err: any) {
+      console.error('[TokenStore] fetchTokenById failed:', err)
+      throw err
+    }
   }
 
-  function clear() {
+  function updateToken(symbol: string, updated: Partial<Token>) {
+    const existing = tokens.value[symbol]
+    if (!existing) return
+    tokens.value[symbol] = { ...existing, ...updated }
+  }
+
+  function clearTokens() {
     tokens.value = {}
     tokenChains.value = {}
-    error.value = null
+    tokensError.value = null
     lastFetched.value = null
   }
 
+  // ─── Return ──────────────────────────────────────────────
   return {
+    // state
     tokens,
     tokenChains,
-    isLoading,
-    error,
+    isLoadingTokens,
+    tokensError,
     lastFetched,
+
+    // computed
     allTokens,
+    tokenSymbols,
     hasTokens,
     isCacheValid,
+
+    // helpers
+    getToken,
+    getTokenBySymbol,
+    hasToken,
+    getTokenChains,
+    invalidateCache,
+    setLoadingTokens,
+    setTokensError,
+    updateToken,
+
+    // actions
     fetchTokens,
+    refreshTokens,
     fetchChains,
     fetchTokenById,
-    clear,
+    clearTokens,
   }
 })

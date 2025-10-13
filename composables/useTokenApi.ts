@@ -1,6 +1,5 @@
 // composables/useTokenApi.ts
-import { useRuntimeConfig } from '#app'
-import { useAuthApi } from './useAuthApi'
+import { useAuthApi } from '@/composables/useAuthApi'
 
 export interface Token {
   id: number
@@ -40,12 +39,10 @@ interface TokenResponse {
 }
 
 export function useTokenApi() {
-  const config = useRuntimeConfig()
-  const API_BASE = String(config.public.apiBase || '').replace(/\/+$/, '')
-  const { fetchWithJwt, isAuthenticated, getToken } = useAuthApi()
+  const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
   async function ensureAuth() {
-    if (!isAuthenticated.value || !getToken()) {
+    if (!isAuthenticated.value) {
       throw new Error('Not authenticated')
     }
   }
