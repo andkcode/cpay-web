@@ -4,7 +4,7 @@ import { ref, computed, watch } from 'vue'
 import { useBalanceApi, type BalanceItem } from '@/composables/useBalanceApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
-const CACHE_DURATION = 30000 // 30 seconds
+const CACHE_DURATION = 1000 * 60 * 5
 const STORAGE_KEY = 'balance'
 
 interface CachedBalances {
@@ -21,18 +21,14 @@ export const useBalanceStore = defineStore('balance', () => {
   const balancesError = ref<string | null>(null)
   const lastUpdated = ref<number | null>(null)
 
-  // === Load cache from localStorage on init ===
   if (typeof window !== 'undefined') {
     const cached = localStorage.getItem(STORAGE_KEY)
     if (cached) {
       try {
         const parsed: CachedBalances = JSON.parse(cached)
-        if (Date.now() - parsed.lastUpdated < CACHE_DURATION) {
-          balances.value = parsed.balances
-          lastUpdated.value = parsed.lastUpdated
-        }
-      } catch (e) {
-        console.warn('[BalanceStore] Failed to parse cache:', e)
+        balances.value = parsed.balances
+        lastUpdated.value = parsed.lastUpdated
+      } catch {
         localStorage.removeItem(STORAGE_KEY)
       }
     }

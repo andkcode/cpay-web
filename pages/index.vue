@@ -95,7 +95,7 @@ const toggleShowBalance = () => {
 }
 
 onMounted(async () => {
-    await fetchBalances()
+    await fetchBalances({ force: true })
     if (process.client && window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
