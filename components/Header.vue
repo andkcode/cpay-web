@@ -1,8 +1,11 @@
 <template>
   <header class="header w-full flex items-center justify-center mt-2">
     <UButton
-      class="cursor-pointer px-1 py-1 flex flex-row items-center justify-center rounded-full hover:text-white active:text-white bg-[#272727] hover:bg-blue-600 active:bg-blue-600 transition-colors duration-200 ease-in-out"
       to="/menu"
+      class="cursor-pointer px-1 py-1 flex flex-row items-center justify-center rounded-full
+             hover:text-white active:text-white bg-[#272727]
+             hover:bg-blue-600 active:bg-blue-600
+             transition-colors duration-200 ease-in-out"
     >
       <img
         class="rounded-full w-6 h-6 object-cover"
@@ -22,29 +25,33 @@
 import { computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useAuthApi } from '@/composables/useAuthApi'
-import defaultAvatar from '../public/avatar/default-avatar.png'
+import defaultAvatar from '@/public/avatar/default-avatar.png'
 
 const auth = useAuthStore()
 const authApi = useAuthApi()
 
-// Detect Telegram user on mount
+// 🔹 Detect Telegram user and refresh token on mount
 onMounted(async () => {
   try {
-    await authApi.detectTelegramUser()
+    const user = await authApi.detectTelegramUser()
+
+    if (user) {
+      await authApi.refreshTokenIfNeeded()
+    } else {
+      console.warn('[Header] No Telegram user found in WebApp initDataUnsafe')
+    }
   } catch (err) {
-    console.warn('No Telegram user detected:', err)
+    console.error('[Header] Failed to initialize Telegram user:', err)
   }
 })
 
-// Reactive display name
+// 🔹 Display name with fallbacks
 const displayName = computed(() => {
-  if (!auth.user) return 'User'
-  return auth.user.first_name || auth.user.username || 'User'
+  return auth.user?.first_name || auth.user?.username || 'User'
 })
 
-// Reactive avatar
+// 🔹 Avatar image with fallback
 const avatar = computed(() => {
-  // If Telegram user has photoUrl, use it; otherwise fallback to default
-  return (auth.user as any)?.photo_url || defaultAvatar
+  return auth.user?.photo_url || defaultAvatar
 })
 </script>
