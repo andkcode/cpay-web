@@ -1,7 +1,6 @@
 // composables/useTokenApi.ts
 import { useRuntimeConfig } from '#app'
 import { useAuthApi } from './useAuthApi'
-import { toValue } from 'vue'
 
 export interface Token {
   id: number
@@ -52,7 +51,7 @@ export function useTokenApi() {
       throw new Error('Not authenticated')
     }
 
-    const response = await fetchWithJwt<Token[]>('/tokens', { method: 'GET' })
+    const response = await fetchWithJwt<Token[]>(`${config.public.apiBase}/tokens`, { method: 'GET' })
     return response.data || []
   }
 
@@ -61,7 +60,7 @@ export function useTokenApi() {
    */
   async function getChainsForToken(symbol: string): Promise<Chain[]> {
     const response = await fetchWithJwt<ChainResponse>(
-      `/tokens/${symbol}/chains`,
+      `${config.public.apiBase}/tokens/${symbol}/chains`,
       { method: 'GET' }
     )
     return response.data || []
@@ -76,7 +75,7 @@ export function useTokenApi() {
     }
 
     const response = await fetchWithJwt<TokenResponse>(
-      `/tokens/${id}`,
+      `${config.public.apiBase}/tokens/${id}`,
       { method: 'GET' }
     )
     return response.data || null

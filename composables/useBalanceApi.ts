@@ -40,7 +40,7 @@ export function useBalanceApi() {
     }
 
     try {
-      const response = await fetchWithJwt<BalancesResponse>('/balance', { method: 'GET' })
+      const response = await fetchWithJwt<BalancesResponse>(`${config.public.apiBase}/balance`, { method: 'GET' })
       if (!response?.data) throw new Error(response?.message || 'No balance data received')
       return response.data
     } catch (err: any) {
