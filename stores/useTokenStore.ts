@@ -5,6 +5,13 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenApi, type Token, type Chain } from '@/composables/useTokenApi'
 
 const CACHE_TTL = 60_000 // 1 minute
+const STORAGE_KEY = 'assets'
+
+interface CachedAssets {
+  tokens: Record<string, Token>
+  tokenChains: Record<string, Chain[]>
+  lastFetched: number
+}
 
 export const useTokenStore = defineStore('token', () => {
   const auth = useAuthStore()
@@ -17,6 +24,44 @@ export const useTokenStore = defineStore('token', () => {
   const tokensError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
+  // ─── Load from localStorage on init ──────────────────────
+  if (typeof window !== 'undefined') {
+    const cached = localStorage.getItem(STORAGE_KEY)
+    if (cached) {
+      try {
+        const parsed: CachedAssets = JSON.parse(cached)
+        if (Date.now() - parsed.lastFetched < CACHE_TTL) {
+          tokens.value = parsed.tokens
+          tokenChains.value = parsed.tokenChains
+          lastFetched.value = parsed.lastFetched
+        }
+      } catch (err) {
+        console.warn('[TokenStore] Failed to parse localStorage cache:', err)
+        localStorage.removeItem(STORAGE_KEY)
+      }
+    }
+  }
+
+  // ─── Watchers ────────────────────────────────────────────
+  // Persist tokens and chains to localStorage
+  watch(
+    [tokens, tokenChains, lastFetched],
+    ([t, chains, time]) => {
+      if (!time || typeof window === 'undefined') return
+      const data: CachedAssets = { tokens: t, tokenChains: chains, lastFetched: time }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    },
+    { deep: true }
+  )
+
+  // Clear store when user logs out
+  watch(
+    () => auth.isAuthenticated,
+    (loggedIn) => {
+      if (!loggedIn) clearTokens()
+    }
+  )
+
   // ─── Computed ────────────────────────────────────────────
   const hasTokens = computed(() => Object.keys(tokens.value).length > 0)
   const isCacheValid = computed(() =>
@@ -24,14 +69,6 @@ export const useTokenStore = defineStore('token', () => {
   )
   const allTokens = computed(() => Object.values(tokens.value))
   const tokenSymbols = computed(() => Object.keys(tokens.value))
-
-  // ─── Watchers ────────────────────────────────────────────
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) clearTokens()
-    }
-  )
 
   // ─── Helpers ─────────────────────────────────────────────
   function getToken(symbol: string): Token | null {
@@ -52,6 +89,7 @@ export const useTokenStore = defineStore('token', () => {
 
   function invalidateCache() {
     lastFetched.value = null
+    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   function setLoadingTokens(loading: boolean) {
@@ -101,6 +139,7 @@ export const useTokenStore = defineStore('token', () => {
     try {
       const chains = await getChainsForToken(symbol)
       tokenChains.value[symbol] = chains
+      lastFetched.value = Date.now()
       return chains
     } catch (err: any) {
       console.error('[TokenStore] fetchChains failed:', err)
@@ -115,6 +154,7 @@ export const useTokenStore = defineStore('token', () => {
     try {
       const token = await getTokenById(id)
       if (token) tokens.value[token.symbol] = token
+      lastFetched.value = Date.now()
       return token
     } catch (err: any) {
       console.error('[TokenStore] fetchTokenById failed:', err)
@@ -126,6 +166,7 @@ export const useTokenStore = defineStore('token', () => {
     const existing = tokens.value[symbol]
     if (!existing) return
     tokens.value[symbol] = { ...existing, ...updated }
+    lastFetched.value = Date.now()
   }
 
   function clearTokens() {
@@ -133,6 +174,7 @@ export const useTokenStore = defineStore('token', () => {
     tokenChains.value = {}
     tokensError.value = null
     lastFetched.value = null
+    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   // ─── Return ──────────────────────────────────────────────
