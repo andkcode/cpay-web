@@ -33,9 +33,9 @@
 
       <!-- Actions -->
       <section
-        class="flex flex-col items-center justify-center w-full mt-8 mb-12"
+        class="flex flex-row justify-center w-full mt-8 mb-12 space-x-8"
       >
-        <div class="flex flex-row items-center justify-center space-x-8">
+        <div class="flex flex-col items-center justify-center ">
           <!-- Deposit -->
           <UButton
             to="/deposit"
@@ -43,7 +43,9 @@
             class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
           />
           <span class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</span>
+          </div>
 
+          <div class="flex flex-col items-center justify-center">
           <!-- Withdraw -->
           <UButton
             to="/withdraw"
@@ -51,15 +53,17 @@
             class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
           />
           <span class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</span>
+          </div>
 
           <!-- History -->
+          <div class="flex flex-col items-center justify-center">
           <UButton
             to="/history"
             icon="octicon:history-24"
             class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
           />
           <span class="mt-1 text-white font-semibold text-sm">{{ $t('history') }}</span>
-        </div>
+          </div>
       </section>
 
       <!-- Asset list -->
