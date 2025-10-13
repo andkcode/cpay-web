@@ -17,7 +17,7 @@
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
-            {{ showBalance ? formatBalance(totalBalanceUsd) : hidedBalance }}
+            {{ showBalance ? totalBalanceUsd : hidedBalance }}
           </h1>
           <UButton
             size="xl"
@@ -83,7 +83,8 @@ const route = useRoute()
 const balanceStore = useBalanceStore()
 const tokenStore = useTokenStore()
 
-const { balances, isLoadingBalances, getAvailableBalance, getTotalBalance, getLockedBalance, refreshBalances, setLoadingBalances, setBalancesError, updateBalance} = storeToRefs(balanceStore)
+const { balances, isLoadingBalances } = storeToRefs(balanceStore) // only reactive state
+const { getAvailableBalance, getTotalBalance, getLockedBalance, refreshBalances, setLoadingBalances, setBalancesError, updateBalance } = balanceStore 
 const { allTokens } = storeToRefs(tokenStore)
 
 // ===========================
@@ -95,13 +96,16 @@ const hidedBalance = '•••'
 // ===========================
 // Computed
 // ===========================
+
+const totalBalanceUsd = computed(() => getAvailableBalance('USDT'))
+
+onMounted(async () => {
+  await refreshBalances() // populate balances
+})
+
 const isLoading = computed(() =>
   isLoadingBalances.value || tokenStore.isLoadingTokens
 )
-
-const totalBalanceUsd = computed(() => {
-  return getAvailableBalance
-})
 
 // ===========================
 // Methods

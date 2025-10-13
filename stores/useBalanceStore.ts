@@ -116,6 +116,7 @@ export const useBalanceStore = defineStore('balance', () => {
     }
   }
 
+
   return {
     balances,
     isLoadingBalances,
