@@ -22,28 +22,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { useAuthApi } from '@/composables/useAuthApi'
 import defaultAvatar from '@/public/avatar/default-avatar.png'
 
+// ✅ Use the store — plugin already initializes Telegram user globally
 const auth = useAuthStore()
-const authApi = useAuthApi()
-
-// 🔹 Detect Telegram user and refresh token on mount
-onMounted(async () => {
-  try {
-    const user = await authApi.detectTelegramUser()
-
-    if (user) {
-      await authApi.refreshTokenIfNeeded()
-    } else {
-      console.warn('[Header] No Telegram user found in WebApp initDataUnsafe')
-    }
-  } catch (err) {
-    console.error('[Header] Failed to initialize Telegram user:', err)
-  }
-})
 
 // 🔹 Display name with fallbacks
 const displayName = computed(() => {
