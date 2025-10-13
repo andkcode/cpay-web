@@ -71,7 +71,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useTokenApi } from '@/composables/useTokenApi'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { storeToRefs } from 'pinia'
@@ -83,10 +82,9 @@ import Spinner from '@/components/Spinner.vue'
 const route = useRoute()
 const balanceStore = useBalanceStore()
 const tokenStore = useTokenStore()
-const { getAllTokens } = useTokenApi()
 
-const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
-const { tokens } = storeToRefs(tokenStore)
+const { balances, isLoadingBalances, getAvailableBalance, getTotalBalance, getLockedBalance, refreshBalances, setLoadingBalances, setBalancesError, updateBalance} = storeToRefs(balanceStore)
+const { allTokens } = storeToRefs(tokenStore)
 
 // ===========================
 // Local State
@@ -98,17 +96,11 @@ const hidedBalance = '•••'
 // Computed
 // ===========================
 const isLoading = computed(() =>
-  isLoadingBalances.value || tokenStore.isLoading
+  isLoadingBalances.value || tokenStore.isLoadingTokens
 )
 
 const totalBalanceUsd = computed(() => {
-  if (!balances.value || tokens.value.length === 0) return 0
-
-  const uniqueTokens = Array.from(new Map(tokens.value.map(t => [t.symbol, t])).values())
-  return uniqueTokens.reduce((total, token) => {
-    const balance = balanceStore.getAvailableBalance(token.symbol)
-    return total + (balance * (token.price || 0))
-  }, 0)
+  return getAvailableBalance
 })
 
 // ===========================

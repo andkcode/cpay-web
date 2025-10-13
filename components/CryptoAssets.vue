@@ -123,7 +123,7 @@ const tokenStore = useTokenStore()
 const balanceStore = useBalanceStore()
 
 // Store refs
-const { allTokens, isLoading: isLoadingTokens, error: tokensError } = storeToRefs(tokenStore)
+const { allTokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
 const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 
 // Local state
