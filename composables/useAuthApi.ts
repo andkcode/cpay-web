@@ -92,9 +92,13 @@ export function useAuthApi() {
     if (!webApp.value) {
       await initWebApp()
     }
+
     const userFromWebApp = webApp.value?.initDataUnsafe?.user
-    if (!userFromWebApp && auth.user) return auth.user
-    if (!userFromWebApp) return null
+
+    if (!userFromWebApp) {
+      console.warn('[detectTelegramUser] No Telegram user found in initDataUnsafe')
+      return null
+    }
 
     const mapped: TelegramUser = {
       id: userFromWebApp.id,
@@ -105,6 +109,7 @@ export function useAuthApi() {
       is_premium: userFromWebApp.is_premium,
       photo_url: userFromWebApp.photo_url,
     }
+
     auth.setUser(mapped)
     return mapped
   }

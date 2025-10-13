@@ -14,19 +14,21 @@ const authApi = useAuthApi()
 
 onMounted(async () => {
   try {
+    // 1️⃣ Initialize Telegram WebApp
     const ok = await authApi.initWebApp()
     if (!ok) {
-      new Error('[initAuth] Telegram WebApp not detected')
+      console.warn('[initAuth] Telegram WebApp not detected')
       return
     }
 
+    // 2️⃣ Detect Telegram user from initDataUnsafe
     const user = await authApi.detectTelegramUser()
     if (!user) {
-      new Error('[initAuth] No Telegram user found in initDataUnsafe')
+      console.warn('[initAuth] No Telegram user found in initDataUnsafe')
       return
     }
 
-    // Preemptively refresh token if expired or near expiry
+    // 3️⃣ Refresh JWT if needed
     await authApi.refreshTokenIfNeeded()
   } catch (err) {
     console.error('[initAuth] initialization failed:', err)
