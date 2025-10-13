@@ -51,10 +51,9 @@
       >
         <!-- Icon -->
         <img
-          :src="asset.icon"
+          :src="getTokenIcon(asset.symbol)"
           :alt="asset.symbol"
           class="w-10 h-10 mr-3 rounded-full"
-          @error="(e) => handleImageError(e, asset)"
         />
 
         <!-- Info -->
@@ -65,7 +64,7 @@
             <p class="font-semibold text-base">{{ asset.name }}</p>
             <div class="flex flex-row items-center gap-1">
               <span class="text-sm text-[#9b9b9b]">
-                ${{ formatPrice(asset.price) }}
+                ${{ asset.price }}
               </span>
               <span
                 :class="{
@@ -75,20 +74,20 @@
                 }"
                 class="text-sm"
               >
-                {{ formatChangePrice(asset.changePrice) }}%
+                {{ asset.changePrice }}%
               </span>
             </div>
           </div>
 
           <div class="text-right">
             <p class="font-semibold text-base">
-              {{ showBalance ? formatBalance(asset.available) : hidedBalance }}
+              {{ showBalance ? asset.available : hidedBalance }}
               {{ showBalance ? asset.symbol : '' }}
             </p>
             <p class="text-sm text-[#9b9b9b]">
               {{
                 showBalance
-                  ? '$' + formatAmount(asset.available * asset.price)
+                  ? '$' + asset.available * asset.price
                   : hidedBalance
               }}
             </p>
@@ -103,34 +102,27 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
-
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
-
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 
-// Props
 const props = defineProps<{ 
   showBalance: boolean 
 }>()
 
-// Router
-const router = useRouter()
-
-// Stores
-const tokenStore = useTokenStore()
-const balanceStore = useBalanceStore()
-
-// Store refs
-const { allTokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
-const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
-
-// Local state
 const showSmallBalances = ref(false)
 const hidedBalance = '•••'
 
-// Computed
+const router = useRouter()
+
+const tokenStore = useTokenStore()
+const balanceStore = useBalanceStore()
+const { allTokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
+const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
+const { getBalanceItem } = balanceStore
+const { getTokenIcon } = tokenStore
+
 const isLoading = computed(() => 
   isLoadingTokens.value || isLoadingBalances.value
 )
@@ -143,69 +135,26 @@ const errorMessage = computed(() =>
   tokensError.value || balancesError.value || 'Unknown error'
 )
 
-// Asset interface with balance
-interface AssetWithBalance extends Token {
-  available: number
-  icon: string
-}
+const filteredAssets = computed(() => {
+  if (!allTokens.value) return []
 
-// Filtered and sorted assets
-const filteredAssets = computed((): AssetWithBalance[] => {
-  if (!allTokens.value?.length) return []
-
-  // Map tokens with their balances
-  const mapped = allTokens.value.map((token) => ({
-    ...token,
-    available: balanceStore.getAvailableBalance(token.symbol),
-    icon: token.imageBase64 && token.imageType
-      ? `data:${token.imageType};base64,${token.imageBase64}`
-      : '/images/default-token.svg',
-  }))
-
-  // Filter by balance threshold
-  let result = mapped
-  if (showSmallBalances.value) {
-    result = result.filter((t) => t.available * t.price >= 1)
-  }
-
-  // Sort by total value (descending)
-  return result.sort((a, b) => 
-    (b.available * b.price) - (a.available * a.price)
-  )
+  return allTokens.value
+    .map(token => {
+      const balance = getBalanceItem(token.symbol)
+      return {
+        ...token,
+        available: balance ? balance.available : 0,
+      }
+    })
+    .filter(token => 
+      !showSmallBalances.value ? token.available > 0 : true
+    )
+    .sort((a, b) => b.available * b.price - a.available * a.price)
 })
-
-// Formatting helpers
-function formatAmount(value: number): string {
-  return Number(value.toFixed(2)).toLocaleString('en-US')
-}
-
-function formatChangePrice(price: number): string {
-  const rounded = Number(price.toFixed(2))
-  return rounded > 0 ? `+${rounded}` : rounded.toString()
-}
-
-function formatPrice(value: number): string {
-  return value.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-}
-
-function formatBalance(value: number, maxDecimals = 8): string {
-  return value.toLocaleString('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maxDecimals,
-  })
-}
 
 // Handlers
 function handleTokenClick(token: Token): void {
   router.push(`/asset/${token.id}`)
-}
-
-function handleImageError(event: Event): void {
-  const img = event.target as HTMLImageElement
-  img.src = '/images/default-token.svg'
 }
 
 async function handleRetry(): Promise<void> {

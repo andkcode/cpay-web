@@ -79,6 +79,15 @@ export const useTokenStore = defineStore('token', () => {
     return getToken(symbol)
   }
 
+  function getTokenIcon(symbol: string): string {
+      const token = getTokenBySymbol(symbol)
+      if (!token) return '@/public/token/default-token.jpg'
+
+      return token.imageBase64 && token.imageType
+      ? `data:${token.imageType};base64,${token.imageBase64}`
+      : '/icons/token-placeholder.svg'
+  }
+
   function hasToken(symbol: string): boolean {
     return !!tokens.value[symbol]
   }
@@ -183,6 +192,7 @@ export const useTokenStore = defineStore('token', () => {
     tokens,
     tokenChains,
     isLoadingTokens,
+    getTokenIcon,
     tokensError,
     lastFetched,
 
