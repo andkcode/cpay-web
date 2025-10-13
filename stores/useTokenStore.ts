@@ -4,20 +4,20 @@ import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenApi, type Token, type Chain } from '@/composables/useTokenApi'
 
-const CACHE_TTL = 60_000 // 1 минута
+const CACHE_TTL = 60_000 // 1 minute
 
 export const useTokenStore = defineStore('token', () => {
   const auth = useAuthStore()
   const { getAllTokens, getChainsForToken, getTokenById } = useTokenApi()
 
-  // ===== State =====
+  // State
   const tokens = ref<Record<string, Token>>({})
   const tokenChains = ref<Record<string, Chain[]>>({})
   const isLoading = ref(false)
   const error = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
-  // ===== Computed =====
+  // Computed
   const hasTokens = computed(() => Object.keys(tokens.value).length > 0)
   const isCacheValid = computed(() =>
     lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
@@ -25,8 +25,7 @@ export const useTokenStore = defineStore('token', () => {
 
   const allTokens = computed(() => Object.values(tokens.value))
 
-  // ===== Watchers =====
-  // Автоматическая очистка при logout
+  // Watch for logout and clear
   watch(
     () => auth.isAuthenticated,
     (loggedIn) => {
@@ -34,17 +33,10 @@ export const useTokenStore = defineStore('token', () => {
     }
   )
 
-  // ===== Actions =====
-
-  /**
-   * Fetch all tokens with caching
-   */
+  // Actions
   async function fetchTokens(options?: { force?: boolean }) {
     const force = options?.force ?? false
-
-    if (!force && hasTokens.value && isCacheValid.value) {
-      return allTokens.value
-    }
+    if (!force && hasTokens.value && isCacheValid.value) return allTokens.value
 
     if (!auth.isAuthenticated) {
       error.value = 'Not authenticated'
@@ -58,7 +50,6 @@ export const useTokenStore = defineStore('token', () => {
       const list = await getAllTokens()
       tokens.value = Object.fromEntries(list.map((t) => [t.symbol, t]))
       lastFetched.value = Date.now()
-
       return list
     } catch (err: any) {
       console.error('[TokenStore] fetchTokens failed:', err)
@@ -69,12 +60,8 @@ export const useTokenStore = defineStore('token', () => {
     }
   }
 
-  /**
-   * Fetch chains for a specific token
-   */
   async function fetchChains(symbol: string): Promise<Chain[]> {
     if (tokenChains.value[symbol]) return tokenChains.value[symbol]
-
     try {
       const chains = await getChainsForToken(symbol)
       tokenChains.value[symbol] = chains
@@ -85,9 +72,6 @@ export const useTokenStore = defineStore('token', () => {
     }
   }
 
-  /**
-   * Fetch a single token by ID
-   */
   async function fetchTokenById(id: number): Promise<Token | null> {
     const existing = Object.values(tokens.value).find((t) => t.id === id)
     if (existing) return existing
@@ -97,9 +81,6 @@ export const useTokenStore = defineStore('token', () => {
     return token
   }
 
-  /**
-   * Clear store (used on logout)
-   */
   function clear() {
     tokens.value = {}
     tokenChains.value = {}
@@ -108,19 +89,14 @@ export const useTokenStore = defineStore('token', () => {
   }
 
   return {
-    // state
     tokens,
     tokenChains,
     isLoading,
     error,
     lastFetched,
-
-    // computed
     allTokens,
     hasTokens,
     isCacheValid,
-
-    // actions
     fetchTokens,
     fetchChains,
     fetchTokenById,

@@ -1,4 +1,5 @@
-import { ref } from 'vue'
+// composables/useAuthApi.ts
+import { ref, computed } from 'vue'
 import { useRuntimeConfig } from '#app'
 import { $fetch } from 'ofetch'
 import { useAuthStore, type TelegramUser } from '@/stores/useAuthStore'
@@ -49,6 +50,7 @@ const generateSignature = async (data: string, secret: string): Promise<string> 
 
 export function useAuthApi() {
   const config = useRuntimeConfig()
+  const API_BASE = String(config.public.apiBase || '').replace(/\/+$/, '')
   const auth = useAuthStore()
   const webApp = ref<any | null>(null)
 
@@ -63,11 +65,9 @@ export function useAuthApi() {
     try {
       const mod = await import('vue-tg').catch(() => null)
       if (mod && (mod as any).useWebApp) {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         webApp.value = (mod as any).useWebApp()
       } else {
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-ignore
         webApp.value = (window as any)?.Telegram?.WebApp ?? null
       }
@@ -80,17 +80,12 @@ export function useAuthApi() {
   }
 
   const detectTelegramUser = async (): Promise<TelegramUser | null> => {
-    if (!webApp.value) {
-      await initWebApp()
-    }
-
+    if (!webApp.value) await initWebApp()
     const userFromWebApp = webApp.value?.initDataUnsafe?.user
-
     if (!userFromWebApp) {
       console.warn('[detectTelegramUser] No Telegram user found in initDataUnsafe')
       return null
     }
-
     const mapped: TelegramUser = {
       id: userFromWebApp.id,
       first_name: userFromWebApp.first_name,
@@ -100,30 +95,22 @@ export function useAuthApi() {
       is_premium: userFromWebApp.is_premium,
       photo_url: userFromWebApp.photo_url,
     }
-
     auth.setUser(mapped)
     return mapped
   }
 
   const requestJwt = async (telegramId: number): Promise<IssueResponse> => {
-    if (!config.public.botSecret) {
-      throw new Error('botSecret is not configured in runtime config')
-    }
+    if (!config.public.botSecret) throw new Error('botSecret is not configured in runtime config')
     const timestamp = Date.now()
     const data = `${telegramId}:${timestamp}`
     const signature = await generateSignature(data, config.public.botSecret)
-
     const body: SecureIssueRequest = { telegramId, timestamp, signature }
 
-    const resp = await $fetch<BaseResponse<IssueResponse>>(
-      `${config.public.apiBase}/auth/secure-jwt`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      }
-    )
-
+    const resp = await $fetch<BaseResponse<IssueResponse>>(`${API_BASE}/auth/secure-jwt`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    })
     if (!resp?.data) throw new Error(resp?.message || 'No data from /auth/secure-jwt')
     return resp.data
   }
@@ -132,22 +119,17 @@ export function useAuthApi() {
     const u = await detectTelegramUser()
     if (!u) throw new Error('No Telegram user detected')
     const tokenData = await requestJwt(u.id)
-
-    const serverExpiresMs = tokenData.expiresAt
-    auth.setToken(tokenData.bearer, serverExpiresMs)
+    auth.setToken(tokenData.bearer, tokenData.expiresAt)
     return tokenData
   }
 
   const checkToken = async (tokenToCheck: string): Promise<boolean> => {
     try {
-      const resp = await $fetch<BaseResponse<TokenStatusResponse>>(
-        `${config.public.apiBase}/auth/check-token`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: { token: tokenToCheck },
-        }
-      )
+      const resp = await $fetch<BaseResponse<TokenStatusResponse>>(`${API_BASE}/auth/check-token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: { token: tokenToCheck },
+      })
       return resp.data?.expired ?? true
     } catch (err) {
       console.error('[useAuthApi] checkToken error:', err)
@@ -157,7 +139,6 @@ export function useAuthApi() {
 
   const refreshTokenIfNeeded = async (): Promise<boolean> => {
     if (inFlightRefresh) return inFlightRefresh
-
     const doRefresh = async (): Promise<boolean> => {
       try {
         const t = auth.getToken()
@@ -210,18 +191,21 @@ export function useAuthApi() {
     const token = auth.getToken()
     if (!token) throw new Error('No JWT token available')
 
+    const url = endpoint.startsWith('http')
+      ? endpoint
+      : `${API_BASE}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
+
     const mergedOpts: RequestInit = {
       ...opts,
       headers: {
-        Authorization: `Bearer ${token}`,
         ...(opts.headers || {}),
+        Authorization: `Bearer ${token}`,
       },
     }
 
     try {
-      const base = config.public.apiBase
-      const url = endpoint.startsWith('http') ? endpoint : `${base}${endpoint}`
-      return await $fetch<BaseResponse<T>>(url, mergedOpts)
+      const response = await $fetch<BaseResponse<T>>(url, mergedOpts)
+      return response
     } catch (err: any) {
       const status = err?.status || err?.response?.status
       if (status === 401) {
@@ -230,33 +214,30 @@ export function useAuthApi() {
           auth.clearToken()
           throw new Error('Unauthorized and refresh failed')
         }
-        const retriedToken = auth.getToken()
-        if (!retriedToken) throw new Error('No token after refresh')
+        const newToken = auth.getToken()
+        if (!newToken) throw new Error('No token after refresh')
 
         const retryOpts: RequestInit = {
           ...opts,
           headers: {
-            Authorization: `Bearer ${retriedToken}`,
             ...(opts.headers || {}),
+            Authorization: `Bearer ${newToken}`,
           },
         }
-        const base = config.public.apiBase
-        const url = endpoint.startsWith('http') ? endpoint : `${base}${endpoint}`
-        return await $fetch<BaseResponse<T>>(url, retryOpts)
+        const retryResponse = await $fetch<BaseResponse<T>>(url, retryOpts)
+        return retryResponse
       }
       throw err
     }
   }
 
-  const logout = async () => {
-    auth.clearAuth()
-  }
+  const logout = async () => auth.clearAuth()
 
   return {
     getToken: auth.getToken,
     setToken: auth.setToken,
     clearToken: auth.clearToken,
-    isAuthenticated: auth.isAuthenticated,
+    isAuthenticated: computed(() => auth.isAuthenticated),
     initWebApp,
     detectTelegramUser,
     issueSecureJwt,

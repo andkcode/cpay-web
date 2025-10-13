@@ -1,10 +1,6 @@
 // composables/useBalanceApi.ts
 import { useAuthApi } from '@/composables/useAuthApi'
-import { useRuntimeConfig } from '#app'
 
-/**
- * ====== API Response Types ======
- */
 export interface BalanceItem {
   available: number
   locked: number
@@ -18,29 +14,19 @@ interface BalancesResponse {
   success?: boolean
 }
 
-/**
- * useBalanceApi
- * - Обеспечивает безопасный доступ к API /balance через JWT
- * - Автоматически обновляет токен при необходимости
- * - Изолирован от UI и store
- * 
- * @example
- * ```ts
- * const { getBalances } = useBalanceApi()
- * const balances = await getBalances()
- * console.log(balances['USDT'].available)
- * ```
- */
 export function useBalanceApi() {
-  const { fetchWithJwt, isAuthenticated } = useAuthApi()
+  const { fetchWithJwt, isAuthenticated, getToken } = useAuthApi()
 
-  async function getBalances(): Promise<Record<string, BalanceItem>> {
-    if (!isAuthenticated || !useAuthApi().getToken()) {
+  async function ensureAuth() {
+    if (!isAuthenticated.value || !getToken()) {
       throw new Error('Not authenticated')
     }
+  }
 
+  async function getBalances(): Promise<Record<string, BalanceItem>> {
+    await ensureAuth()
     try {
-      const response = await fetchWithJwt<BalancesResponse>(`${config.public.apiBase}/balance`, { method: 'GET' })
+      const response = await fetchWithJwt<BalancesResponse>('/balance', { method: 'GET' })
       if (!response?.data) throw new Error(response?.message || 'No balance data received')
       return response.data
     } catch (err: any) {

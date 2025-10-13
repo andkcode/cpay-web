@@ -41,44 +41,41 @@ interface TokenResponse {
 
 export function useTokenApi() {
   const config = useRuntimeConfig()
-  const { fetchWithJwt, isAuthenticated } = useAuthApi()
+  const API_BASE = String(config.public.apiBase || '').replace(/\/+$/, '')
+  const { fetchWithJwt, isAuthenticated, getToken } = useAuthApi()
+
+  async function ensureAuth() {
+    if (!isAuthenticated.value || !getToken()) {
+      throw new Error('Not authenticated')
+    }
+  }
 
   /**
    * Fetch all available tokens
    */
   async function getAllTokens(): Promise<Token[]> {
-    if (!isAuthenticated || !useAuthApi().getToken()) {
-      throw new Error('Not authenticated')
-    }
-
-    const response = await fetchWithJwt<Token[]>(`${config.public.apiBase}/tokens`, { method: 'GET' })
-    return response.data || []
+    await ensureAuth()
+    const response = await fetchWithJwt<Token[]>('/tokens', { method: 'GET' })
+    // fetchWithJwt returns BaseResponse<T>, so response.data is where payload is
+    return (response?.data as unknown as Token[]) || []
   }
 
   /**
    * Fetch chains available for a specific token symbol
    */
   async function getChainsForToken(symbol: string): Promise<Chain[]> {
-    const response = await fetchWithJwt<ChainResponse>(
-      `${config.public.apiBase}/tokens/${symbol}/chains`,
-      { method: 'GET' }
-    )
-    return response.data || []
+    await ensureAuth()
+    const response = await fetchWithJwt<ChainResponse>(`/tokens/${encodeURIComponent(symbol)}/chains`, { method: 'GET' })
+    return response?.data || []
   }
 
   /**
    * Fetch a single token by ID
    */
   async function getTokenById(id: number): Promise<Token | null> {
-    if (!isAuthenticated || !useAuthApi().getToken()) {
-      throw new Error('Not authenticated')
-    }
-
-    const response = await fetchWithJwt<TokenResponse>(
-      `${config.public.apiBase}/tokens/${id}`,
-      { method: 'GET' }
-    )
-    return response.data || null
+    await ensureAuth()
+    const response = await fetchWithJwt<TokenResponse>(`/tokens/${id}`, { method: 'GET' })
+    return response?.data || null
   }
 
   return { getAllTokens, getChainsForToken, getTokenById }
