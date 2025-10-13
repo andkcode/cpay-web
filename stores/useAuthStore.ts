@@ -1,3 +1,4 @@
+// stores/useAuthStore.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
@@ -11,21 +12,21 @@ export interface TelegramUser {
   photo_url?: string
 }
 
-const STORAGE_TOKEN_KEY = 'cpay_jwt'
+const STORAGE_TOKEN_KEY = 'cpay_jwt' // sessionStorage key (per-tab)
 const STORAGE_EXPIRES_KEY = 'cpay_jwt_expires'
 
 export const useAuthStore = defineStore('auth', () => {
+  // In-memory reactive token + user (primary source)
   const token = ref<string | null>(null)
-  const expiresAt = ref<number | null>(null)
+  const expiresAt = ref<number | null>(null) // ms since epoch, or null
   const user = ref<TelegramUser | null>(null)
 
-  /* ---------- Hydration: JWT only ---------- */
+  // Load from sessionStorage on client init
   function hydrateFromSession() {
     if (!process.client) return
     try {
       const t = sessionStorage.getItem(STORAGE_TOKEN_KEY)
       token.value = t ?? null
-
       const e = sessionStorage.getItem(STORAGE_EXPIRES_KEY)
       expiresAt.value = e ? Number(e) : null
     } catch {
@@ -34,37 +35,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /* ---------- NEW: hydrate user from Telegram initData ---------- */
-  function hydrateUserFromTelegramStorage(): TelegramUser | null {
-    if (!process.client) return null
-    try {
-      // Adjust the key name if your Telegram wrapper uses a different one
-      const tgParamsRaw = sessionStorage.getItem('__telegram__initParams')
-      if (!tgParamsRaw) return null
-
-      const parsed = JSON.parse(tgParamsRaw)
-      const tgUser = parsed?.user
-      if (!tgUser) return null
-
-      const mapped: TelegramUser = {
-        id: tgUser.id,
-        first_name: tgUser.first_name,
-        last_name: tgUser.last_name,
-        username: tgUser.username,
-        language_code: tgUser.language_code,
-        is_premium: tgUser.is_premium,
-        photo_url: tgUser.photo_url,
-      }
-
-      user.value = mapped
-      return mapped
-    } catch (err) {
-      console.warn('[useAuthStore] Failed to hydrate Telegram user:', err)
-      return null
-    }
-  }
-
-  /* ---------- Token persistence helpers ---------- */
+  // Persist helpers: write to sessionStorage (or remove)
   function setToken(t: string | null, eAt: number | null = null) {
     token.value = t
     expiresAt.value = eAt
@@ -75,11 +46,31 @@ export const useAuthStore = defineStore('auth', () => {
 
       if (eAt) sessionStorage.setItem(STORAGE_EXPIRES_KEY, String(eAt))
       else sessionStorage.removeItem(STORAGE_EXPIRES_KEY)
-    } catch {}
+    } catch {
+      // silent fail (quota/etc) - token still in memory
+    }
   }
 
   function clearToken() {
     setToken(null, null)
+  }
+
+  function getToken(): string | null {
+    // priority: in-memory token (always), fallback to sessionStorage (just in case)
+    if (token.value) return token.value
+    if (!process.client) return null
+    const t = sessionStorage.getItem(STORAGE_TOKEN_KEY)
+    if (t) {
+      token.value = t
+      const e = sessionStorage.getItem(STORAGE_EXPIRES_KEY)
+      expiresAt.value = e ? Number(e) : null
+      return t
+    }
+    return null
+  }
+
+  function getExpiresAt(): number | null {
+    return expiresAt.value
   }
 
   function setUser(u: TelegramUser | null) {
@@ -91,31 +82,27 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(null)
   }
 
-  /* ---------- Accessors ---------- */
-  const getToken = () => token.value
-  const getExpiresAt = () => expiresAt.value
-  const isAuthenticated = computed(() => !!token.value)
+  const isAuthenticated = computed(() => !!getToken())
 
-  /* ---------- Initialization ---------- */
+  // initialize (call once client-side)
   if (process.client) {
     hydrateFromSession()
-    if (!user.value) {
-      hydrateUserFromTelegramStorage()
-    }
   }
 
   return {
+    // state
     token,
     expiresAt,
     user,
+    // methods
     hydrateFromSession,
-    hydrateUserFromTelegramStorage,
     setToken,
     clearToken,
     getToken,
     getExpiresAt,
     setUser,
     clearAuth,
+    // getters
     isAuthenticated,
   }
 })
