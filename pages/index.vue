@@ -17,7 +17,7 @@
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
           <h1>
-            {{ showBalance ? totalBalanceUsd : hidedBalance }}
+            {{ totalBalanceUsd }}
           </h1>
           <UButton
             size="xl"
@@ -69,94 +69,40 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted} from 'vue'
 import { useRoute } from 'vue-router'
-import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
 
-// ===========================
-// API & Stores
-// ===========================
 const route = useRoute()
 const balanceStore = useBalanceStore()
-const tokenStore = useTokenStore()
 
-const { balances, isLoadingBalances } = storeToRefs(balanceStore) // only reactive state
-const { getAvailableBalance, getTotalBalance, getLockedBalance, refreshBalances, setLoadingBalances, setBalancesError, updateBalance } = balanceStore 
-const { allTokens } = storeToRefs(tokenStore)
+const { isLoadingBalances } = storeToRefs(balanceStore)
+const { totalAvailableBalance, fetchBalances, refreshBalances } = balanceStore
 
-// ===========================
-// Local State
-// ===========================
 const showBalance = ref(true)
-const hidedBalance = '•••'
+const hiddenBalance = '•••'
 
-// ===========================
-// Computed
-// ===========================
+const isLoading = computed(() => isLoadingBalances.value)
 
-const totalBalanceUsd = computed(() => getAvailableBalance('USDT'))
-
-onMounted(async () => {
-  await refreshBalances() // populate balances
-})
-
-const isLoading = computed(() =>
-  isLoadingBalances.value || tokenStore.isLoadingTokens
+const totalBalanceUsd = computed(() =>
+  showBalance.value ? formatBalance(totalAvailableBalance) : hiddenBalance
 )
 
-// ===========================
-// Methods
-// ===========================
-function formatBalance(value: number): string {
-  if (!value || isNaN(value)) return '0.00'
-  return value.toFixed(2).replace(/\.00$/, '')
-}
-
-function toggleShowBalance() {
+const toggleShowBalance = () => {
   showBalance.value = !showBalance.value
 }
 
-function updateBackButton() {
-  if (!process.client || !window.Telegram?.WebApp) return
-  const WebApp = window.Telegram.WebApp
-  if (route.path === '/') {
-    WebApp.BackButton.hide()
-  } else {
-    WebApp.BackButton.show()
-    WebApp.BackButton.onClick(() => WebApp.close())
-  }
-}
-
-async function loadData() {
-  try {
-    // Populate token store and balances
-    await Promise.all([
-      tokenStore.fetchTokens(),
-      balanceStore.fetchBalances()
-    ])
-  } catch (err) {
-    console.error('[WalletHome] Failed to load data:', err)
-  }
-}
-
-// ===========================
-// Lifecycle
-// ===========================
 onMounted(async () => {
-  await loadData()
-  if (process.client && window.Telegram?.WebApp) {
+    await fetchBalances()
+    if (process.client && window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
     updateBackButton()
   }
 })
-
-// Watch route for back button
-watch(() => route.path, () => updateBackButton())
 
 // Auto-refresh balances every 30 seconds
 let refreshInterval: ReturnType<typeof setInterval> | null = null
@@ -174,7 +120,22 @@ onUnmounted(() => {
   if (refreshInterval) clearInterval(refreshInterval)
 })
 
-// Global type
+function formatBalance(value: number): string {
+  if (!value || isNaN(value)) return '0.00'
+  return value.toFixed(2).replace(/\.00$/, '')
+}
+
+function updateBackButton() {
+  if (!process.client || !window.Telegram?.WebApp) return
+  const WebApp = window.Telegram.WebApp
+  if (route.path === '/') {
+    WebApp.BackButton.hide()
+  } else {
+    WebApp.BackButton.show()
+    WebApp.BackButton.onClick(() => WebApp.close())
+  }
+}
+
 declare global {
   interface Window {
     Telegram?: any
