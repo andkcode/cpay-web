@@ -37,45 +37,28 @@
       >
         <div class="flex flex-row items-center justify-center space-x-8">
           <!-- Deposit -->
-          <button
-            class="cursor-pointer flex flex-col items-center justify-center"
-          >
-            <UButton
-              to="/deposit"
-              icon="ic:round-call-received"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
-            />
-            <p class="mt-1 text-white font-semibold text-sm">
-              {{ $t('deposit') }}
-            </p>
-          </button>
+          <UButton
+            to="/deposit"
+            icon="ic:round-call-received"
+            class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+          />
+          <span class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</span>
 
           <!-- Withdraw -->
-          <button
-            class="cursor-pointer flex flex-col items-center justify-center"
-          >
-            <UButton
-              icon="ic:round-call-made"
-              to="/withdraw"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
-            />
-            <p class="mt-1 text-white font-semibold text-sm">
-              {{ $t('withdraw') }}
-            </p>
-          </button>
+          <UButton
+            to="/withdraw"
+            icon="ic:round-call-made"
+            class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+          />
+          <span class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</span>
 
-          <button
-            class="cursor-pointer flex flex-col items-center justify-center"
-          >
-            <UButton
-              icon="octicon:history-24"
-              to="/history"
-              class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 cursor-pointer text-white rounded-full p-2 transition-colors duration-200"
-            />
-            <p class="mt-1 text-white font-semibold text-sm">
-              {{ $t('history') }}
-            </p>
-          </button>
+          <!-- History -->
+          <UButton
+            to="/history"
+            icon="octicon:history-24"
+            class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+          />
+          <span class="mt-1 text-white font-semibold text-sm">{{ $t('history') }}</span>
         </div>
       </section>
 
@@ -86,129 +69,88 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTokenApi } from '@/composables/useTokenApi'
+import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
 
 // ===========================
-// SETUP & INITIALIZATION
+// API & Stores
 // ===========================
-
 const route = useRoute()
-
-// API & Store
-const { getAllTokens } = useTokenApi()
 const balanceStore = useBalanceStore()
-
-// Reactive store values
-const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
-
-// Token store for prices
 const tokenStore = useTokenStore()
+const { getAllTokens } = useTokenApi()
+
+const { balances, isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 const { tokens } = storeToRefs(tokenStore)
 
 // ===========================
-// LOCAL STATE
+// Local State
 // ===========================
-
 const showBalance = ref(true)
 const hidedBalance = '•••'
 
 // ===========================
-// COMPUTED PROPERTIES
+// Computed
 // ===========================
-
-/**
- * Combined loading state
- */
-const isLoading = computed(() => 
-  isLoadingBalances.value || tokenStore.isLoadingTokens
+const isLoading = computed(() =>
+  isLoadingBalances.value || tokenStore.isLoading
 )
 
-/**
- * Calculate total balance in USD
- */
 const totalBalanceUsd = computed(() => {
-  if (!balances.value || !tokens.value?.length) return 0
+  if (!balances.value || tokens.value.length === 0) return 0
 
-  // Create unique tokens map to avoid duplicates
-  const uniqueTokens = Array.from(
-    new Map(tokens.value.map(t => [t.symbol, t])).values()
-  )
-
-  // Calculate total USD value
+  const uniqueTokens = Array.from(new Map(tokens.value.map(t => [t.symbol, t])).values())
   return uniqueTokens.reduce((total, token) => {
     const balance = balanceStore.getAvailableBalance(token.symbol)
-    const price = token.price || 0
-    return total + (balance * price)
+    return total + (balance * (token.price || 0))
   }, 0)
 })
 
 // ===========================
-// METHODS
+// Methods
 // ===========================
-
-/**
- * Format balance with 2 decimal places
- */
 function formatBalance(value: number): string {
   if (!value || isNaN(value)) return '0.00'
   return value.toFixed(2).replace(/\.00$/, '')
 }
 
-/**
- * Toggle balance visibility
- */
 function toggleShowBalance() {
   showBalance.value = !showBalance.value
 }
 
-/**
- * Update Telegram WebApp back button
- */
-const updateBackButton = () => {
+function updateBackButton() {
   if (!process.client || !window.Telegram?.WebApp) return
-  
   const WebApp = window.Telegram.WebApp
-
   if (route.path === '/') {
     WebApp.BackButton.hide()
   } else {
     WebApp.BackButton.show()
-    WebApp.BackButton.onClick(() => {
-      WebApp.close()
-    })
+    WebApp.BackButton.onClick(() => WebApp.close())
   }
 }
 
-/**
- * Load all data
- */
-const loadData = async () => {
+async function loadData() {
   try {
-    // Fetch tokens and balances in parallel
+    // Populate token store and balances
     await Promise.all([
-      getAllTokens(),
+      tokenStore.fetchTokens(),
       balanceStore.fetchBalances()
     ])
-  } catch (error) {
-    console.error('[WalletHome] Failed to load data:', error)
-    // Errors are already set in stores
+  } catch (err) {
+    console.error('[WalletHome] Failed to load data:', err)
   }
 }
 
 // ===========================
-// LIFECYCLE HOOKS
+// Lifecycle
 // ===========================
-
 onMounted(async () => {
-  // Load data
   await loadData()
-
-  // Telegram WebApp integration
   if (process.client && window.Telegram?.WebApp) {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
@@ -217,34 +159,26 @@ onMounted(async () => {
   }
 })
 
-// Watch route changes for back button
-watch(
-  () => route.path,
-  () => {
-    updateBackButton()
-  }
-)
+// Watch route for back button
+watch(() => route.path, () => updateBackButton())
 
 // Auto-refresh balances every 30 seconds
-let refreshInterval: NodeJS.Timeout | null = null
-
+let refreshInterval: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   refreshInterval = setInterval(() => {
     if (document.visibilityState === 'visible') {
       balanceStore.fetchBalances({ force: true }).catch(err => {
-        console.warn('Background refresh failed:', err)
+        console.warn('[WalletHome] Background refresh failed:', err)
       })
     }
   }, 30000)
 })
 
 onUnmounted(() => {
-  if (refreshInterval) {
-    clearInterval(refreshInterval)
-  }
+  if (refreshInterval) clearInterval(refreshInterval)
 })
 
-// Declare global types
+// Global type
 declare global {
   interface Window {
     Telegram?: any
