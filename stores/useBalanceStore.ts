@@ -1,10 +1,16 @@
 // stores/useBalanceStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useBalanceApi, type BalanceItem } from '@/composables/useBalanceApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 const CACHE_DURATION = 30000 // 30 seconds
+const STORAGE_KEY = 'balance'
+
+interface CachedBalances {
+  balances: Record<string, BalanceItem>
+  lastUpdated: number
+}
 
 export const useBalanceStore = defineStore('balance', () => {
   const auth = useAuthStore()
@@ -14,6 +20,36 @@ export const useBalanceStore = defineStore('balance', () => {
   const isLoadingBalances = ref(false)
   const balancesError = ref<string | null>(null)
   const lastUpdated = ref<number | null>(null)
+
+  // === Load cache from localStorage on init ===
+  if (typeof window !== 'undefined') {
+    const cached = localStorage.getItem(STORAGE_KEY)
+    if (cached) {
+      try {
+        const parsed: CachedBalances = JSON.parse(cached)
+        if (Date.now() - parsed.lastUpdated < CACHE_DURATION) {
+          balances.value = parsed.balances
+          lastUpdated.value = parsed.lastUpdated
+        }
+      } catch (e) {
+        console.warn('[BalanceStore] Failed to parse cache:', e)
+        localStorage.removeItem(STORAGE_KEY)
+      }
+    }
+  }
+
+  // === Watch for changes and persist ===
+  watch(
+    [balances, lastUpdated],
+    ([bals, time]) => {
+      if (!time) return
+      const data: CachedBalances = { balances: bals, lastUpdated: time }
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      }
+    },
+    { deep: true }
+  )
 
   const hasBalances = computed(() => Object.keys(balances.value).length > 0)
 
@@ -27,6 +63,13 @@ export const useBalanceStore = defineStore('balance', () => {
   const totalBalance = computed(() => {
     return Object.values(balances.value).reduce(
       (sum, item) => sum + (item.total || 0),
+      0
+    )
+  })
+
+  const totalAvailableBalance = computed(() => {
+    return Object.values(balances.value).reduce(
+      (sum, item) => sum + (item.available || 0),
       0
     )
   })
@@ -49,7 +92,7 @@ export const useBalanceStore = defineStore('balance', () => {
 
   function hasBalance(symbol: string): boolean {
     const item = balances.value[symbol]
-    return !!item && (item.total > 0)
+    return !!item && item.total > 0
   }
 
   async function fetchBalances(options?: { force?: boolean }): Promise<Record<string, BalanceItem>> {
@@ -88,10 +131,12 @@ export const useBalanceStore = defineStore('balance', () => {
     balances.value = {}
     balancesError.value = null
     lastUpdated.value = null
+    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   function invalidateCache() {
     lastUpdated.value = null
+    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   function setLoadingBalances(loading: boolean) {
@@ -114,13 +159,14 @@ export const useBalanceStore = defineStore('balance', () => {
       available: newAvailable,
       total: newTotal,
     }
+    lastUpdated.value = Date.now()
   }
-
 
   return {
     balances,
     isLoadingBalances,
     balancesError,
+    totalAvailableBalance,
     lastUpdated,
     hasBalances,
     isCacheValid,

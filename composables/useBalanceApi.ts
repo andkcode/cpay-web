@@ -7,10 +7,17 @@ export interface BalanceItem {
   total: number
 }
 
+interface RawBalancesData {
+  available?: Record<string, number>
+  locked?: Record<string, number>
+}
+
 interface BalancesResponse {
   status: string
-  message?: string
-  data: Record<string, BalanceItem>
+  message?: string | null
+  data?: RawBalancesData
+  available: Record<string, number>
+  locked: Record<string, number>
   success?: boolean
 }
 
@@ -25,13 +32,34 @@ export function useBalanceApi() {
 
   async function getBalances(): Promise<Record<string, BalanceItem>> {
     await ensureAuth()
+
     try {
       const response = await fetchWithJwt<BalancesResponse>('/balance', { method: 'GET' })
-      if (!response?.data) throw new Error(response?.message || 'No balance data received')
-      return response.data
+
+      if (response.status !== 'success' || !response.data) {
+        throw new Error(response.message || 'Invalid balance response')
+      }
+
+      const { available = {}, locked = {} } = response.data
+
+      // 🔁 Normalize the API structure
+      const result: Record<string, BalanceItem> = {}
+
+      const symbols = new Set([...Object.keys(available), ...Object.keys(locked)])
+      symbols.forEach((symbol) => {
+        const a = available[symbol] ?? 0
+        const l = locked[symbol] ?? 0
+        result[symbol] = {
+          available: a,
+          locked: l,
+          total: a + l,
+        }
+      })
+
+      return result
     } catch (err: any) {
       console.error('[useBalanceApi] getBalances error:', err)
-      throw err
+      throw new Error(err?.message || 'Failed to fetch balances')
     }
   }
 
