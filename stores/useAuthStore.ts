@@ -13,7 +13,6 @@ export interface TelegramUser {
 }
 
 const STORAGE_TOKEN_KEY = 'cpay_jwt' // sessionStorage key (per-tab)
-const STORAGE_USER_KEY = 'cpay_telegram_user'
 const STORAGE_EXPIRES_KEY = 'cpay_jwt_expires'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -28,12 +27,10 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const t = sessionStorage.getItem(STORAGE_TOKEN_KEY)
       token.value = t ?? null
-      user.value = null
       const e = sessionStorage.getItem(STORAGE_EXPIRES_KEY)
       expiresAt.value = e ? Number(e) : null
     } catch {
       token.value = null
-      user.value = null
       expiresAt.value = null
     }
   }
@@ -81,7 +78,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clearAuth() {
-    setToken(null, null)
+    clearToken()
     setUser(null)
   }
 
