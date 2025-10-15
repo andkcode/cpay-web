@@ -7,17 +7,17 @@
     </div>
 
     <!-- Error State -->
-    <div v-else-if="errorMessage" class="text-red-500 text-center px-4">
-      {{ $t(errorMessage) }}
+    <div v-if="hasError" class="text-red-500 text-center px-4">
+      {{ errorMessage }}
     </div>
 
     <!-- Success State -->
-    <div v-else-if="depositData" class="flex flex-col items-center">
+    <div class="flex flex-col items-center">
       <!-- QR Code Section -->
       <div class="flex flex-col items-center bg-[#242424] rounded-lg">
         <img
-          v-if="depositData.qrDataUrl"
-          :src="depositData.qrDataUrl"
+          v-if="depositInfo?.qrDataUrl"
+          :src="depositInfo.qrDataUrl"
           alt="Deposit QR"
           class="w-64 h-64 mt-2 bg-white rounded-lg"
         />
@@ -38,11 +38,11 @@
             <!-- Token -->
             <span class="flex items-center gap-1">
               <img
-                v-if="tokenImage"
-                :src="tokenImage"
+                v-if="getTokenIcon(token?.symbol)"
+                :src="getTokenIcon(token?.symbol)"
                 class="w-4 h-4 rounded-full"
               />
-              <span class="text-[#9b9b9b] font-bold">{{ tokenSymbol }}</span>
+              <span class="text-[#9b9b9b] font-bold">{{ token?.symbol }}</span>
             </span>
 
             <span>{{ $t('via') }}</span>
@@ -50,11 +50,11 @@
             <!-- Chain -->
             <span class="flex items-center gap-1">
               <img
-                v-if="chainImage"
-                :src="chainImage"
+                v-if="getChainIcon(chain.name)"
+                :src="getChainIcon(chain.name)"
                 class="w-4 h-4 rounded-full"
               />
-              <span class="text-[#9b9b9b] font-bold">{{ chainFullName }}</span>
+              <span class="text-[#9b9b9b] font-bold">{{ chain?.fullName }}</span>
             </span>
 
             <span>{{ $t('toThisAddress') }}</span>
@@ -68,7 +68,7 @@
           <p class="space-x-1 py-3">
             <span class="text-[#929292] text-sm">{{ $t('minDeposit') }}</span>
             <span class="text-[#9b9b9b] text-sm font-semibold">
-              {{ minDeposit || '—' }} {{ tokenSymbol }}
+              {{ token?.minDeposit || '—' }} {{ token?.symbol }}
             </span>
           </p>
         </div>
@@ -90,7 +90,7 @@
         <div
           class="text-[#9b9b9b] text-sm flex flex-row items-center text-center"
         >
-          {{ tokenSymbol }} ({{ chainName }})
+          {{ token?.symbol }} ({{ chain?.name }})
           <span class="text-white px-1">•</span>
           <a
             :href="explorerUrl"
@@ -106,7 +106,7 @@
         <div
           class="text-white flex break-all max-w-[17rem] flex-col items-center space-y-1 justify-center text-center"
         >
-          <p>{{ depositData.address }}</p>
+          <p>{{ depositInfo?.address }}</p>
           <Transition name="fade-scale" mode="out-in">
             <UIcon
               :key="isCopied"
@@ -120,7 +120,7 @@
 
       <!-- Action Buttons -->
       <div
-        v-if="tokenSymbol === 'TON'"
+        v-if="token?.symbol === 'TON'"
         class="flex flex-col w-full my-6 self-center justify-self-center max-w-[17rem]"
       >
         <UButton
@@ -136,194 +136,91 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { useDepositStore } from '@/stores/useDepositStore'
+import { useTokenStore } from '@/stores/useTokenStore'
 
-// ----- Composables & Router -----
+const depositInfo = ref<{ address: string | null; qrDataUrl: string | null } | null>(null)
+
 const route = useRoute()
-const router = useRouter()
 const depositStore = useDepositStore()
+const tokenStore = useTokenStore()
+const { depositError } = storeToRefs(depositStore)
+const { getTokenIcon, getChainIcon, getTokenBySymbol } = tokenStore
+const { getDepositWithQr } = depositStore
 
-// ----- State -----
+const chain = tokenStore.chainMap[String(route.params.chain || route.query.chain || '')]
+const token = tokenStore.getTokenBySymbol(String(route.params.token || route.query.token || ''))
+
+// ----- Reactive UI state used by template -----
+const isLoading = computed(() => 
+  depositStore.isLoadingDeposits
+)
+
+const hasError = computed(() => 
+  !!depositError.value 
+)
+
+const errorMessage = computed(() => 
+  depositError.value || 'Unknown error'
+)
+
 const isCopied = ref(false)
-const depositData = ref<{ address: string; qrDataUrl: string | null } | null>(null)
-const tokenImage = ref('')
-const chainImage = ref('')
-const minDeposit = ref('')
-const chainFullName = ref('')
 
-// ----- URL Params -----
-const tokenSymbol = computed(() => (route.query.token as string) || '')
-const chainName = computed(() => (route.query.chain as string) || '')
+onMounted(async () => {
+  if (!token?.symbol || !chain?.name) return
 
-// ----- Loading & Error States -----
-const isLoading = computed(() => {
-  return (
-    depositStore.loading.tokens ||
-    depositStore.isChainsLoading(tokenSymbol.value) ||
-    depositStore.isAddressLoading(chainName.value)
-  )
+  try {
+    const data = await getDepositWithQr(chain.name, token.symbol)
+    depositInfo.value = data
+  } catch (error) {
+    console.error('Failed to fetch chains:', error)
+  }
 })
-
-const errorMessage = computed(() => {
-  return (
-    depositStore.error.tokens ||
-    depositStore.error.chains[tokenSymbol.value.toUpperCase()] ||
-    depositStore.error.address[chainName.value] ||
-    null
-  )
-})
-
-// ----- Chain Explorers Map -----
-const chainExplorers: Record<string, string> = {
-  ETH: 'https://etherscan.io/address/',
-  BEP20: 'https://bscscan.com/address/',
-  TRON: 'https://tronscan.io/#/address/',
-  TON: 'https://tonviewer.com/',
-  MATIC: 'https://polygonscan.com/address/',
-  ARB: 'https://arbiscan.io/address/',
-  OP: 'https://optimistic.etherscan.io/address/',
-  AVAX: 'https://snowtrace.io/address/',
-  BASE: 'https://basescan.org/address/',
-  FTM: 'https://ftmscan.com/address/',
-  CELO: 'https://celoscan.io/address/',
-  GNOSIS: 'https://gnosisscan.io/address/',
-  NEAR: 'https://nearblocks.io/address/',
-  SOL: 'https://solscan.io/account/',
-  ZKSYNC: 'https://explorer.zksync.io/address/',
-  SCROLL: 'https://scrollscan.com/address/',
-  LINEA: 'https://lineascan.build/address/',
-  MANTLE: 'https://mantlescan.xyz/address/',
-  BLAST: 'https://blastscan.io/address/',
-  METIS: 'https://andromeda-explorer.metis.io/address/',
-  AURORA: 'https://explorer.aurora.dev/address/',
-}
 
 const explorerUrl = computed(() => {
-  const key = chainName.value?.toUpperCase().trim().replace(/\s+/g, '')
+  const key = (chain?.name || '').toUpperCase().trim().replace(/\s+/g, '')
   const base = chainExplorers[key]
-  if (base && depositData.value?.address) {
-    return `${base}${depositData.value.address}`
+  if (base && depositInfo.value?.address) {
+    return `${base}${depositInfo.value?.address}`
   }
   return `https://www.google.com/search?q=${encodeURIComponent(
-    `${chainName.value} explorer ${depositData.value?.address || ''}`
+    `${chain?.name} explorer ${depositInfo.value?.address || ''}`
   )}`
 })
 
-// ----- Telegram WebApp Integration -----
-declare global {
-  interface Window {
-    Telegram?: {
-      WebApp: {
-        ready: () => void
-        expand: () => void
-        enableClosingConfirmation: () => void
-        BackButton: {
-          show: () => void
-          onClick: (cb: () => void) => void
-        }
-        platform: string
-        openTelegramLink: (url: string) => void
-        openLink: (url: string) => void
-      }
-    }
+// ----------------- Clipboard & TON wallet -----------------
+async function copyToClipboard() {
+  if (!depositInfo.value?.address) return
+  try {
+    await navigator.clipboard.writeText(depositInfo.value?.address)
+    isCopied.value = true
+    // reset copy status after 1.5s
+    setTimeout(() => {
+      isCopied.value = false
+    }, 1500)
+  } catch (err) {
+    console.error('Copy failed:', err)
   }
 }
 
-// ----- Lifecycle: onMounted -----
-onMounted(async () => {
-  // Validate required params
-  if (!tokenSymbol.value) {
-    router.push('/deposit')
-    return
-  }
-
-  // Initialize Telegram WebApp
-  if (window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-    WebApp.ready()
-    WebApp.expand()
-    WebApp.enableClosingConfirmation()
-    
-    WebApp.BackButton.show()
-    WebApp.BackButton.onClick(() => {
-      router.push(`/deposit/chain?token=${tokenSymbol.value}`)
-    })
-  }
-
-  try {
-    // 1. Fetch tokens list (with caching from store)
-    await depositStore.fetchTokens()
-    const token = depositStore.getTokenBySymbol(tokenSymbol.value)
-    
-    if (token) {
-      minDeposit.value = token.minDeposit?.toString() || ''
-      if (token.imageBase64 && token.imageType) {
-        tokenImage.value = `data:${token.imageType};base64,${token.imageBase64}`
-      }
-    }
-
-    // 2. Fetch chains for token (with caching from store)
-    if (chainName.value) {
-      const chains = await depositStore.fetchChainsForToken(tokenSymbol.value)
-      const chain = chains.find(c => c.name === chainName.value)
-      
-      if (chain) {
-        chainFullName.value = chain.fullName || chainName.value
-        if (chain.imageBase64 && chain.imageType) {
-          chainImage.value = `data:${chain.imageType};base64,${chain.imageBase64}`
-        }
-      }
-    }
-
-    // Use URL params for images if provided (for direct navigation)
-    const tokenImageParam = route.query.tokenImage as string
-    const chainImageParam = route.query.chainImage as string
-    
-    if (tokenImageParam) {
-      tokenImage.value = tokenImageParam
-    }
-    if (chainImageParam) {
-      chainImage.value = chainImageParam
-    }
-
-    // 3. Fetch deposit address + QR (primary data)
-    depositData.value = await depositStore.getDepositWithQr(
-      chainName.value,
-      tokenSymbol.value
-    )
-  } catch (err) {
-    console.error('Failed to load deposit data:', err)
-  }
-})
-
-// ----- Actions -----
-
-/**
- * Copy deposit address to clipboard
- */
-async function copyToClipboard() {
-  if (!depositData.value?.address) return
-
-  try {
-    await navigator.clipboard.writeText(depositData.value.address)
-    isCopied.value = true
-    setTimeout(() => (isCopied.value = false), 2000)
-  } catch (err) {
-    console.error('Failed to copy address:', err)
-    alert('Failed to copy address')
-    isCopied.value = false
-  }
+function openTonWallet() {
+  // Keep behavior simple — open TON wallet deep link or tonkeeper if available.
+  // Do not change style or UI; this only opens the link.
+  if (!depositInfo.value?.address) return
+  const tonLink = `https://tonkeeper.com/transfer/${depositInfo.value?.address}`
+  window.open(tonLink, '_blank')
 }
 
 /**
  * Share deposit address via Telegram
  */
 function shareTelegram() {
-  if (!depositData.value?.address) return
+  if (!depositInfo.value?.address) return
 
-  const message = `💰 Here's my address for 🪙 ${tokenSymbol.value} on 💎 ${chainFullName.value}:\n\n${depositData.value.address}`
+  const message = `💰 Here's my address for 🪙 ${token?.symbol} on 💎 ${chain?.name}:\n\n${depositInfo.value?.address}`
   
   if (window.Telegram?.WebApp) {
     const platform = window.Telegram.WebApp.platform
@@ -342,9 +239,6 @@ function shareTelegram() {
   }
 }
 
-/**
- * Share on mobile platforms
- */
 async function shareTelegramMobile(message: string) {
   const encodedMessage = encodeURIComponent(message)
   const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`
@@ -371,9 +265,6 @@ async function shareTelegramMobile(message: string) {
   window.open(tgWebShareUrl, '_blank')
 }
 
-/**
- * Share on desktop platforms
- */
 function shareTelegramDesktop(message: string) {
   const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`
   
@@ -384,22 +275,33 @@ function shareTelegramDesktop(message: string) {
   }
 }
 
-/**
- * Open TON wallet for deposit (TON-specific feature)
- */
-function openTonWallet() {
-  if (!depositData.value?.address) return
-  
-  // TON wallet deep link
-  const tonDeepLink = `ton://transfer/${depositData.value.address}`
-  
-  if (window.Telegram?.WebApp) {
-    window.Telegram.WebApp.openLink(tonDeepLink)
-  } else {
-    window.open(tonDeepLink, '_blank')
-  }
+// ----- Chain Explorers Map -----
+const chainExplorers: Record<string, string> = {
+  ETH: 'https://etherscan.io/address/',
+  BEP20: 'https://bscscan.com/address/',
+  TRON: 'https://tronscan.io/#/address/',
+  TON: 'https://tonviewer.com/',
+  MATIC: 'https://polygonscan.com/address/',
+  ARB: 'https://arbiscan.io/address/',
+  OP: 'https://optimistic.etherscan.io/address/',
+  AVAX: 'https://snowtrace.io/address/',
+  BASE: 'https://basescan.org/address/',
+  FTM: 'https://ftmscan.com/address/',
+  CELO: 'https://celoscan.io/address/',
+  GNOSIS: 'https://gnosisscan.io/address/',
+  NEAR: 'https://nearblocks.io/address/',
+  SOL: 'https://solscan.io/account/',
+  ZKSYNC: 'https://explorer.zksync.io/address/',
+  SCROLL: 'https://scrollscan.com/address/',
+  LINEA: 'https://lineascan.build/address/',
+  MANTLE: 'https://mantlescan.xyz/address/',
+  BLAST: 'https://blastscan.io/address/',
+  METIS: 'https://andromeda-explorer.metis.io/address/',
+  AURORA: 'https://explorer.aurora.dev/address/',
 }
+
 </script>
+
 
 <style scoped>
 .fade-scale-enter-active,
