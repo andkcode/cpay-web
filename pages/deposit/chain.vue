@@ -37,12 +37,12 @@
     <section v-else class="flex flex-col w-full overflow-y-auto">
       <div
         v-for="chain in filteredChains"
-        :key="chain.symbol"
+        :key="chain.name"
         class="flex items-center gap-3 rounded-lg cursor-pointer transition-colors group"
         @click="handleChainSelect(chain)"
       >
         <img
-          :src="getChainIcon(chain)"
+          :src="getChainIcon(chain.name)"
           :alt="chain.name"
           class="w-10 h-10 rounded-full object-cover"
         />
@@ -50,8 +50,8 @@
           class="flex flex-1 justify-between items-center border-b border-[#313131] py-3 group"
         >
           <div>
-            <p class="font-semibold">{{ chain.name }}</p>
-            <p class="text-gray-400 text-[0.8rem]">{{ chain.symbol }}</p>
+            <p class="font-semibold">{{ chain.fullName }}</p>
+            <p class="text-gray-400 text-[0.8rem]">{{ chain.name }}</p>
             <p v-if="chain.isTestnet" class="text-yellow-500 text-[0.7rem] mt-0.5">
               {{ $t('testnet') }}
             </p>
