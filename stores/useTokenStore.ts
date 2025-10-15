@@ -4,15 +4,6 @@ import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenApi, type Token, type Chain } from '@/composables/useTokenApi'
 
-const CACHE_TTL = 60_000 // 1 minute
-const STORAGE_KEY = 'assets'
-
-interface CachedAssets {
-  tokens: Record<string, Token>
-  tokenChains: Record<string, Chain[]>
-  lastFetched: number
-}
-
 export const useTokenStore = defineStore('token', () => {
   const auth = useAuthStore()
   const { getAllTokens, getChainsForToken, getTokenById } = useTokenApi()
@@ -26,37 +17,8 @@ export const useTokenStore = defineStore('token', () => {
   const chainsError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
-  // ─── Load from localStorage on init ──────────────────────
-  if (typeof window !== 'undefined') {
-    const cached = localStorage.getItem(STORAGE_KEY)
-    if (cached) {
-      try {
-        const parsed: CachedAssets = JSON.parse(cached)
-        if (Date.now() - parsed.lastFetched < CACHE_TTL) {
-          tokens.value = parsed.tokens
-          tokenChains.value = parsed.tokenChains
-          lastFetched.value = parsed.lastFetched
-        }
-      } catch (err) {
-        console.warn('[TokenStore] Failed to parse localStorage cache:', err)
-        localStorage.removeItem(STORAGE_KEY)
-      }
-    }
-  }
-
   // ─── Watchers ────────────────────────────────────────────
-  // Persist tokens and chains to localStorage
-  watch(
-    [tokens, tokenChains, lastFetched],
-    ([t, chains, time]) => {
-      if (!time || typeof window === 'undefined') return
-      const data: CachedAssets = { tokens: t, tokenChains: chains, lastFetched: time }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    },
-    { deep: true }
-  )
-
-  // Clear store when user logs out
+  // Очистка при выходе из аккаунта
   watch(
     () => auth.isAuthenticated,
     (loggedIn) => {
@@ -66,19 +28,40 @@ export const useTokenStore = defineStore('token', () => {
 
   // ─── Computed ────────────────────────────────────────────
   const hasTokens = computed(() => Object.keys(tokens.value).length > 0)
-  const isCacheValid = computed(() =>
-    lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
-  )
   const allTokens = computed(() => Object.values(tokens.value))
   const tokenSymbols = computed(() => Object.keys(tokens.value))
+
+  const chainMap = ref<Record<string, Chain>>({})
+
+  watch(
+    tokenChains,
+    (chains) => {
+      const map: Record<string, Chain> = {}
+      for (const chainList of Object.values(chains)) {
+        for (const chain of chainList) {
+          map[chain.name] = chain
+        }
+      }
+      chainMap.value = map
+    },
+    { deep: true, immediate: true }
+  )
 
   // ─── Helpers ─────────────────────────────────────────────
   function getToken(symbol: string): Token | null {
     return tokens.value[symbol] || null
   }
 
+  function getChain(symbol: string): Chain | null {
+    return chainMap.value[symbol] || null
+  }
+
   function getTokenBySymbol(symbol: string): Token | null {
     return getToken(symbol)
+  }
+
+  function getChainByName(name: string): Chain | null {
+    return chainMap.value[name] || null
   }
 
   function getTokenIcon(symbol: string): string {
@@ -90,10 +73,12 @@ export const useTokenStore = defineStore('token', () => {
       : '/token/default-token.jpg'
   }
 
-  function getChainIcon(chain: Chain): string {
+  function getChainIcon(symbol: string): string {
+    const chain = getChain(symbol)
+    if (!chain) return '/chain/default-chain.png'
     return chain.imageBase64 && chain.imageType
       ? `data:${chain.imageType};base64,${chain.imageBase64}`
-      : '/chain/default-chain.jpg'
+      : '/chain/default-chain.png'
   }
 
   function hasToken(symbol: string): boolean {
@@ -106,7 +91,6 @@ export const useTokenStore = defineStore('token', () => {
 
   function invalidateCache() {
     lastFetched.value = null
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   function setLoadingTokens(loading: boolean) {
@@ -128,7 +112,7 @@ export const useTokenStore = defineStore('token', () => {
   // ─── Actions ─────────────────────────────────────────────
   async function fetchTokens(options?: { force?: boolean }) {
     const force = options?.force ?? false
-    if (!force && hasTokens.value && isCacheValid.value) return allTokens.value
+    if (!force && hasTokens.value) return allTokens.value
 
     if (!auth.isAuthenticated) {
       const err = 'Not authenticated'
@@ -169,10 +153,6 @@ export const useTokenStore = defineStore('token', () => {
       tokenChains.value[symbol] = chains
       lastFetched.value = Date.now()
       return chains
-    } catch (err: any) {
-      console.error('[TokenStore] fetchChains failed:', err)
-      chainsError.value = err?.message || 'Failed to fetch chains'
-      throw err
     } finally {
       isLoadingChains.value = false
     }
@@ -205,7 +185,6 @@ export const useTokenStore = defineStore('token', () => {
     tokenChains.value = {}
     tokensError.value = null
     lastFetched.value = null
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   // ─── Return ──────────────────────────────────────────────
@@ -221,13 +200,14 @@ export const useTokenStore = defineStore('token', () => {
 
     // computed
     allTokens,
+    chainMap,
     tokenSymbols,
     hasTokens,
-    isCacheValid,
 
     // helpers
     getToken,
     getTokenBySymbol,
+    getChainByName,
     hasToken,
     getTokenChains,
     getTokenIcon,

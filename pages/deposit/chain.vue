@@ -129,7 +129,6 @@ async function handleRetry() {
   }
 }
 
-
 onMounted(async () => {
   try {
     const symbol = tokenSymbols.value?.[0]

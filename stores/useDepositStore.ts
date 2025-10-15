@@ -27,7 +27,8 @@ export const useDepositStore = defineStore('deposit', () => {
   // ─── State ──────────────────────────────────────────────
   const depositAddressMap = ref<Record<string, string>>({})
   const qrMap = ref<Record<string, string | null>>({})
-  const isLoadingDeposits = ref(false)
+  const isLoadingAddress = ref(false)
+  const isLoadingQr = ref(false)
   const depositError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
@@ -64,7 +65,6 @@ export const useDepositStore = defineStore('deposit', () => {
     { deep: true }
   )
 
-  // Clear store on logout
   watch(
     () => auth.isAuthenticated,
     (loggedIn) => {
@@ -77,23 +77,27 @@ export const useDepositStore = defineStore('deposit', () => {
   const isCacheValid = computed(() =>
     lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
   )
+  const hasDepositsError = computed(() => !!depositError.value)
+  const allDeposits = computed(() => Object.values(depositAddressMap.value))
+  const isLoadingDeposits = computed(() => isLoadingAddress.value || isLoadingQr.value)
 
   // ─── Helpers ────────────────────────────────────────────
-  function getCachedAddress(chainName: string): string | null {
-    return depositAddressMap.value[chainName] || null
+  function getCachedAddress(chainSymbol: string): string | null {
+    return depositAddressMap.value[chainSymbol] || null
   }
 
-  function getCachedQr(chainName: string): string | null {
-    return qrMap.value[chainName] || null
+  function getCachedQr(chainSymbol: string, tokenSymbol: string): string | null {
+    const key = `${chainSymbol}|${tokenSymbol}`
+    return qrMap.value[key] || null
   }
 
   // ─── Actions ─────────────────────────────────────────────
-  async function fetchDepositAddress(chainName: string, options?: { force?: boolean }): Promise<string> {
+  async function fetchDepositAddress(chainSymbol: string, options?: { force?: boolean }): Promise<string> {
     const force = options?.force ?? false
-    if (!chainName) throw new Error('Chain name is required')
+    if (!chainSymbol) throw new Error('Chain symbol is required')
 
-    if (!force && isCacheValid.value && depositAddressMap.value[chainName]) {
-      return depositAddressMap.value[chainName]
+    if (!force && isCacheValid.value && depositAddressMap.value[chainSymbol]) {
+      return depositAddressMap.value[chainSymbol]
     }
 
     if (!auth.isAuthenticated) {
@@ -103,11 +107,11 @@ export const useDepositStore = defineStore('deposit', () => {
     }
 
     try {
-      isLoadingDeposits.value = true
+      isLoadingAddress.value = true
       depositError.value = null
 
-      const address = await api.getDepositAddress(chainName)
-      depositAddressMap.value[chainName] = address
+      const address = await api.getDepositAddress(chainSymbol)
+      depositAddressMap.value[chainSymbol] = address
       lastFetched.value = Date.now()
       return address
     } catch (err: any) {
@@ -116,20 +120,20 @@ export const useDepositStore = defineStore('deposit', () => {
       console.error('[DepositStore] fetchDepositAddress failed:', err)
       throw err
     } finally {
-      isLoadingDeposits.value = false
+      isLoadingAddress.value = false
     }
   }
 
   async function fetchDepositQr(
-    chainName: string,
+    chainSymbol: string,
     tokenSymbol: string,
     address: string,
     options?: { force?: boolean }
   ): Promise<string | null> {
     const force = options?.force ?? false
-    if (!chainName || !tokenSymbol || !address) return null
+    if (!chainSymbol || !tokenSymbol || !address) return null
 
-    const key = `${chainName}|${tokenSymbol}`
+    const key = `${chainSymbol}|${tokenSymbol}`
     if (!force && isCacheValid.value && qrMap.value[key]) {
       return qrMap.value[key]
     }
@@ -141,10 +145,10 @@ export const useDepositStore = defineStore('deposit', () => {
     }
 
     try {
-      isLoadingDeposits.value = true
+      isLoadingQr.value = true
       depositError.value = null
 
-      const qr = await api.getDepositQr(chainName, tokenSymbol, address)
+      const qr = await api.getDepositQr(chainSymbol, tokenSymbol, address)
       qrMap.value[key] = qr
       lastFetched.value = Date.now()
       return qr
@@ -154,24 +158,23 @@ export const useDepositStore = defineStore('deposit', () => {
       console.error('[DepositStore] fetchDepositQr failed:', err)
       return null
     } finally {
-      isLoadingDeposits.value = false
+      isLoadingQr.value = false
     }
   }
 
   async function getDepositWithQr(
-    chainName: string,
+    chainSymbol: string,
     tokenSymbol: string,
     options?: { force?: boolean }
   ): Promise<DepositWithQr> {
-    const address = await fetchDepositAddress(chainName, options)
-    const qrDataUrl = await fetchDepositQr(chainName, tokenSymbol, address, options)
+    const address = await fetchDepositAddress(chainSymbol, options)
+    const qrDataUrl = await fetchDepositQr(chainSymbol, tokenSymbol, address, options)
     return { address, qrDataUrl }
   }
 
   async function refreshDeposits(): Promise<void> {
-    // Simple trigger to refetch all cached addresses
     const chains = Object.keys(depositAddressMap.value)
-    await Promise.all(chains.map((chain) => fetchDepositAddress(chain, { force: true })))
+    await Promise.all(chains.map((chainSymbol) => fetchDepositAddress(chainSymbol, { force: true })))
   }
 
   // ─── Cache Control ───────────────────────────────────────
@@ -180,6 +183,8 @@ export const useDepositStore = defineStore('deposit', () => {
     qrMap.value = {}
     depositError.value = null
     lastFetched.value = null
+    isLoadingAddress.value = false
+    isLoadingQr.value = false
     if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
@@ -193,13 +198,17 @@ export const useDepositStore = defineStore('deposit', () => {
     // state
     depositAddressMap,
     qrMap,
-    isLoadingDeposits,
+    isLoadingAddress,
+    isLoadingQr,
     depositError,
     lastFetched,
 
     // computed
     hasDeposits,
+    hasDepositsError,
     isCacheValid,
+    allDeposits,
+    isLoadingDeposits,
 
     // helpers
     getCachedAddress,
