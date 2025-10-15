@@ -111,7 +111,7 @@ const props = defineProps<{
   showBalance: boolean 
 }>()
 
-const showSmallBalances = ref(false)
+const showSmallBalances = ref(true)
 const hidedBalance = '•••'
 
 const router = useRouter()

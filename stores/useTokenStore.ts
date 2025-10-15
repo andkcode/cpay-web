@@ -81,7 +81,7 @@ export const useTokenStore = defineStore('token', () => {
 
   function getTokenIcon(symbol: string): string {
       const token = getTokenBySymbol(symbol)
-      if (!token) return '@/public/token/default-token.jpg'
+      if (!token) return '/token/default-token.jpg'
 
       return token.imageBase64 && token.imageType
       ? `data:${token.imageType};base64,${token.imageBase64}`
