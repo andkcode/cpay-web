@@ -47,7 +47,7 @@ export function useDepositApi() {
    * Fetch all available tokens
    */
   async function getAllTokens(): Promise<Token[]> {
-    if (!isAuthenticated()) {
+    if (!isAuthenticated.value.value) {
       throw new Error('Not authenticated')
     }
 
@@ -67,7 +67,7 @@ export function useDepositApi() {
    * Fetch chains for a specific token symbol
    */
   async function getChainsForToken(symbol: string): Promise<Chain[]> {
-    if (!isAuthenticated()) {
+    if (!isAuthenticated.value) {
       throw new Error('Not authenticated')
     }
 
@@ -92,7 +92,7 @@ export function useDepositApi() {
    * Get deposit address for a specific chain
    */
   async function getDepositAddress(chainName: string): Promise<string> {
-    if (!isAuthenticated()) {
+    if (!isAuthenticated.value) {
       throw new Error('Not authenticated')
     }
 
@@ -126,7 +126,7 @@ export function useDepositApi() {
     tokenSymbol: string,
     address: string
   ): Promise<string | null> {
-    if (!isAuthenticated()) {
+    if (!isAuthenticated.value) {
       throw new Error('Not authenticated')
     }
 
@@ -174,10 +174,8 @@ export function useDepositApi() {
     getChainsForToken,
     getDepositAddress,
     getDepositQr,
-    
     // Convenience methods
     getDepositWithQr,
-    
     // Auth check
     isAuthenticated,
   }

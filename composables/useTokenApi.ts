@@ -18,7 +18,7 @@ export interface Token {
 export interface Chain {
   id: number
   name: string
-  symbol: string
+  fullName: string
   networkId: string
   imageBase64?: string
   imageType?: string
