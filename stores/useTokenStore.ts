@@ -21,7 +21,9 @@ export const useTokenStore = defineStore('token', () => {
   const tokens = ref<Record<string, Token>>({})
   const tokenChains = ref<Record<string, Chain[]>>({})
   const isLoadingTokens = ref(false)
+  const isLoadingChains = ref(false)
   const tokensError = ref<string | null>(null)
+  const chainsError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
   // ─── Load from localStorage on init ──────────────────────
@@ -80,12 +82,18 @@ export const useTokenStore = defineStore('token', () => {
   }
 
   function getTokenIcon(symbol: string): string {
-      const token = getTokenBySymbol(symbol)
-      if (!token) return '/token/default-token.jpg'
+    const token = getTokenBySymbol(symbol)
+    if (!token) return '/token/default-token.jpg'
 
-      return token.imageBase64 && token.imageType
+    return token.imageBase64 && token.imageType
       ? `data:${token.imageType};base64,${token.imageBase64}`
-      : '/icons/token-placeholder.svg'
+      : '/token/default-token.jpg'
+  }
+
+  function getChainIcon(chain: Chain): string {
+    return chain.imageBase64 && chain.imageType
+      ? `data:${chain.imageType};base64,${chain.imageBase64}`
+      : '/chain/default-chain.jpg'
   }
 
   function hasToken(symbol: string): boolean {
@@ -103,6 +111,14 @@ export const useTokenStore = defineStore('token', () => {
 
   function setLoadingTokens(loading: boolean) {
     isLoadingTokens.value = loading
+  }
+
+  function setLoadingChains(loading: boolean) {
+    isLoadingChains.value = loading
+  }
+
+  function setChainsError(error: string | null) {
+    chainsError.value = error
   }
 
   function setTokensError(error: string | null) {
@@ -146,13 +162,19 @@ export const useTokenStore = defineStore('token', () => {
     if (tokenChains.value[symbol]) return tokenChains.value[symbol]
 
     try {
+      isLoadingChains.value = true
+      chainsError.value = null
+
       const chains = await getChainsForToken(symbol)
       tokenChains.value[symbol] = chains
       lastFetched.value = Date.now()
       return chains
     } catch (err: any) {
       console.error('[TokenStore] fetchChains failed:', err)
+      chainsError.value = err?.message || 'Failed to fetch chains'
       throw err
+    } finally {
+      isLoadingChains.value = false
     }
   }
 
@@ -192,8 +214,9 @@ export const useTokenStore = defineStore('token', () => {
     tokens,
     tokenChains,
     isLoadingTokens,
-    getTokenIcon,
     tokensError,
+    isLoadingChains,
+    chainsError,
     lastFetched,
 
     // computed
@@ -207,6 +230,10 @@ export const useTokenStore = defineStore('token', () => {
     getTokenBySymbol,
     hasToken,
     getTokenChains,
+    getTokenIcon,
+    setLoadingChains,
+    setChainsError,
+    getChainIcon,
     invalidateCache,
     setLoadingTokens,
     setTokensError,
