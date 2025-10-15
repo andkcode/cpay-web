@@ -37,7 +37,7 @@
 
     <!-- Error State -->
     <div v-if="hasError" class="flex flex-col items-center text-center py-4">
-      <p class="text-red-500 mb-3">{{ $t('errorLoadingData') }}</p>
+      <p class="text-red-500 mb-3">{{ errorMessage }}</p>
       <button
         @click="handleRetry"
         class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
@@ -99,7 +99,6 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
 import { useTokenStore } from '@/stores/useTokenStore'
-import { useBalanceStore } from '@/stores/useBalanceStore'
 import { Token } from '~/composables/useTokenApi'
 
 const router = useRouter()
@@ -109,20 +108,19 @@ const isFocused = ref<boolean>(false)
 const tokenStore = useTokenStore()
 const balanceStore = useBalanceStore()
 const { allTokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
-const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 const { getBalanceItem } = balanceStore
 const { getTokenIcon } = tokenStore
 
 const isLoading = computed(() => 
-  isLoadingTokens.value || isLoadingBalances.value
+  isLoadingTokens.value
 )
 
 const hasError = computed(() => 
-  !!tokensError.value || !!balancesError.value
+  !!tokensError.value 
 )
 
 const errorMessage = computed(() => 
-  tokensError.value || balancesError.value || 'Unknown error'
+  tokensError.value || 'Unknown error'
 )
 
   const handleTokenSelect = (token: Token | null) => {
@@ -167,7 +165,6 @@ onMounted(async () => {
       tokenStore.fetchTokens(),
       balanceStore.fetchBalances(),
     ])
-    console.log('Tokens loaded:', allTokens.value)
   } catch (error) {
     console.error('Failed to fetch assets:', error)
   }
