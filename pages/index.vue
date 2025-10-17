@@ -66,8 +66,7 @@
           </div>
       </section>
 
-      <!-- Asset list -->
-      <CryptoAssets :showBalance="showBalance" />
+      <CryptoAssets />
     </template>
   </div>
 </template>
@@ -77,15 +76,17 @@ import { ref, computed, onMounted} from 'vue'
 import { useRoute } from 'vue-router'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { storeToRefs } from 'pinia'
+import { useSettingsStore } from '@/stores/useSettingsStore'
 import Spinner from '@/components/Spinner.vue'
 
 const route = useRoute()
 const balanceStore = useBalanceStore()
+const settingsStore = useSettingsStore()
 
 const { isLoadingBalances } = storeToRefs(balanceStore)
+const { showBalance } = storeToRefs(settingsStore)
 const { totalAvailableBalance, fetchBalances, refreshBalances } = balanceStore
 
-const showBalance = ref(true)
 const hiddenBalance = '•••'
 
 const isLoading = computed(() => isLoadingBalances.value)

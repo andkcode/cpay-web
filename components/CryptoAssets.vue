@@ -81,12 +81,12 @@
 
           <div class="text-right">
             <p class="font-semibold text-base">
-              {{ showBalance ? asset.available : hidedBalance }}
-              {{ showBalance ? asset.symbol : '' }}
+              {{  showBalance ? asset.available : hidedBalance }}
+              {{  showBalance ? asset.symbol : '' }}
             </p>
             <p class="text-sm text-[#9b9b9b]">
               {{
-                showBalance
+                 showBalance
                   ? '$' + asset.available * asset.price
                   : hidedBalance
               }}
@@ -99,17 +99,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch , defineProps} from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import BalanceButton from './BalanceButton.vue'
 import Spinner from './Spinner.vue'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
-
-const props = defineProps<{ 
-  showBalance: boolean 
-}>()
+import { useSettingsStore } from '@/stores/useSettingsStore'
 
 const showSmallBalances = ref(true)
 const hidedBalance = '•••'
@@ -118,9 +115,11 @@ const router = useRouter()
 
 const tokenStore = useTokenStore()
 const balanceStore = useBalanceStore()
+const settingsStore = useSettingsStore()
 const { allTokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
 const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 const { getBalanceItem } = balanceStore
+const { showBalance } = storeToRefs(settingsStore)
 const { getTokenIcon } = tokenStore
 
 const isLoading = computed(() => 
