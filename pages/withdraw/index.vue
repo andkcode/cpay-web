@@ -79,6 +79,7 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
 import { useTokenStore } from '@/stores/useTokenStore'
+import { useBalanceStore } from '@/stores/useBalanceStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 
 
@@ -110,7 +111,7 @@ const errorMessage = computed(() =>
   const handleTokenSelect = (token: Token | null) => {
     if (!token?.symbol) return
     router.push({
-      path: '/deposit/chain',
+      path: '/withdraw/chain',
       query: { token: token.symbol },
     })
   }
