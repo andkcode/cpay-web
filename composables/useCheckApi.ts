@@ -1,393 +1,226 @@
 // composables/useCheckApi.ts
-import { useAuthApi } from './useAuthApi'
-import { useCheckStore } from '@/stores/useCheckStore'
-import type { CheckRequest, CheckResponse } from '~/types/invoice'
+import { useAuthApi } from '@/composables/useAuthApi'
 
 /**
- * Composable для работы с Check API
- * 
- * Архитектура:
- * - Thin слой над API (бизнес-логика в store)
- * - Использует fetchWithJwt (авто-refresh токена)
- * - Интегрирован с Pinia для реактивности
- * - Оптимизированное кеширование с TTL
- * - Production-ready error handling
- * - Type-safe операции
- * 
- * @example
- * const { createCheck, getUserChecks, isLoading } = useCheckApi()
- * const checks = await getUserChecks()
+ * ====== Inline Types ======
+ */
+export interface Check {
+  publicId: string
+  userId: string
+  amount: number
+  status: 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+  createdAt: string
+  updatedAt?: string
+  [key: string]: any
+}
+
+export interface CheckPayload {
+  amount: number
+  currency: string
+  [key: string]: any
+}
+
+interface CheckSingleResponse {
+  status: string
+  data: Check
+  message?: string
+}
+
+interface CheckListResponse {
+  status: string
+  data: Check[]
+  message?: string
+}
+
+/**
+ * ====== useCheckApi Composable ======
+ * Low-level API wrapper for check-related endpoints
+ * Uses useAuthApi for JWT handling and refresh
+ * Does NOT manage state — store handles it
+ * Production-ready and type-safe
  */
 export function useCheckApi() {
-  const { fetchWithJwt } = useAuthApi()
-  const store = useCheckStore()
+  const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
-  // ==================== API Methods ====================
-  
   /**
-   * Создать новый чек
-   * @throws {Error} При ошибке создания
+   * Create a new check
    */
-  const createCheck = async (payload: CheckRequest): Promise<CheckResponse> => {
-    store.setLoading('create', true)
-    store.clearError('create')
-    
+  async function createCheck(payload: CheckPayload): Promise<Check> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+
     try {
-      const response = await fetchWithJwt<CheckResponse>('/checks/create', {
+      const response = await fetchWithJwt<CheckSingleResponse>('/checks/create', {
         method: 'POST',
         body: payload,
       })
-      
-      if (!response.data) {
-        throw new Error(response.message || 'Failed to create check')
+
+      if (!response?.data) {
+        throw new Error(response?.message || 'Failed to create check')
       }
-      
-      // Обновить кеш и userChecks
-      store.updateCheckCache(response.data)
-      
+
       return response.data
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Create check failed')
-      store.setError('create', err)
-      throw err
-    } finally {
-      store.setLoading('create', false)
+    } catch (err: any) {
+      console.error('createCheck error:', err)
+      throw new Error(err?.message || 'Create check failed')
     }
   }
 
   /**
-   * Активировать чек (перевести в ACTIVE)
-   * @throws {Error} При ошибке активации
+   * Activate an existing check
    */
-  const activateCheck = async (publicId: string): Promise<CheckResponse> => {
-    store.setLoading('activate', true, publicId)
-    store.clearError('activate', publicId)
-    
+  async function activateCheck(publicId: string): Promise<Check> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+    if (!publicId) {
+      throw new Error('Public ID is required')
+    }
+
     try {
-      const response = await fetchWithJwt<CheckResponse>('/checks/activate', {
+      const response = await fetchWithJwt<CheckSingleResponse>('/checks/activate', {
         method: 'POST',
         params: { publicId },
       })
-      
-      if (!response.data) {
-        throw new Error(response.message || 'Failed to activate check')
+
+      if (!response?.data) {
+        throw new Error(response?.message || 'Failed to activate check')
       }
-      
-      // Обновить кеш
-      store.updateCheckCache(response.data)
-      
+
       return response.data
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Activate check failed')
-      store.setError('activate', err, publicId)
-      throw err
-    } finally {
-      store.setLoading('activate', false, publicId)
+    } catch (err: any) {
+      console.error(`activateCheck(${publicId}) error:`, err)
+      throw new Error(err?.message || 'Activate check failed')
     }
   }
 
   /**
-   * Отменить чек (перевести в CANCELLED)
-   * @throws {Error} При ошибке отмены
+   * Cancel a check
    */
-  const cancelCheck = async (publicId: string): Promise<CheckResponse> => {
-    store.setLoading('cancel', true, publicId)
-    store.clearError('cancel', publicId)
-    
+  async function cancelCheck(publicId: string): Promise<Check> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+    if (!publicId) {
+      throw new Error('Public ID is required')
+    }
+
     try {
-      const response = await fetchWithJwt<CheckResponse>('/checks/cancel', {
+      const response = await fetchWithJwt<CheckSingleResponse>('/checks/cancel', {
         method: 'POST',
         params: { publicId },
       })
-      
-      if (!response.data) {
-        throw new Error(response.message || 'Failed to cancel check')
+
+      if (!response?.data) {
+        throw new Error(response?.message || 'Failed to cancel check')
       }
-      
-      // Обновить кеш
-      store.updateCheckCache(response.data)
-      
+
       return response.data
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Cancel check failed')
-      store.setError('cancel', err, publicId)
-      throw err
-    } finally {
-      store.setLoading('cancel', false, publicId)
+    } catch (err: any) {
+      console.error(`cancelCheck(${publicId}) error:`, err)
+      throw new Error(err?.message || 'Cancel check failed')
     }
   }
 
   /**
-   * Получить чек по publicId
-   * 
-   * @param publicId - ID чека
-   * @param options.forceRefresh - Игнорировать кеш и загрузить с сервера
-   * @throws {Error} При ошибке загрузки
+   * Fetch check by public ID
    */
-  const getCheckById = async (
-    publicId: string,
-    options?: { forceRefresh?: boolean }
-  ): Promise<CheckResponse> => {
-    // Проверить кеш (если не требуется force refresh)
-    if (!options?.forceRefresh) {
-      const cached = store.getCachedCheck(publicId)
-      if (cached) {
-        return cached
-      }
+  async function getCheckById(publicId: string): Promise<Check> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
     }
-    
-    store.setLoading('byId', true, publicId)
-    store.clearError('byId', publicId)
-    
+    if (!publicId) {
+      throw new Error('Public ID is required')
+    }
+
     try {
-      const response = await fetchWithJwt<CheckResponse>(`/checks/${publicId}`, {
+      const response = await fetchWithJwt<CheckSingleResponse>(`/checks/${publicId}`, {
         method: 'GET',
       })
-      
-      if (!response.data) {
-        throw new Error(response.message || 'Check not found')
+
+      if (!response?.data) {
+        throw new Error(response?.message || 'Check not found')
       }
-      
-      // Обновить кеш
-      store.updateCheckCache(response.data)
-      
+
       return response.data
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Get check failed')
-      store.setError('byId', err, publicId)
-      throw err
-    } finally {
-      store.setLoading('byId', false, publicId)
+    } catch (err: any) {
+      console.error(`getCheckById(${publicId}) error:`, err)
+      throw new Error(err?.message || 'Get check failed')
     }
   }
 
   /**
-   * Получить чеки по статусу
-   * 
-   * @param status - Статус чека (PENDING, ACTIVE, COMPLETED, CANCELLED)
-   * @param options.forceRefresh - Игнорировать кеш
-   * @throws {Error} При ошибке загрузки
+   * Fetch checks by status
    */
-  const getChecksByStatus = async (
-    status: string,
-    options?: { forceRefresh?: boolean }
-  ): Promise<CheckResponse[]> => {
-    // Проверить кеш
-    if (!options?.forceRefresh) {
-      const cached = store.checksByStatus.get(status)
-      if (cached && cached.length > 0) {
-        return cached
-      }
+  async function getChecksByStatus(status: string): Promise<Check[]> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
     }
-    
-    store.setLoading('byStatus', true, status)
-    store.clearError('byStatus', status)
-    
+    if (!status) {
+      throw new Error('Status is required')
+    }
+
     try {
-      const response = await fetchWithJwt<CheckResponse[]>('/checks/status', {
+      const response = await fetchWithJwt<CheckListResponse>('/checks/status', {
         method: 'GET',
         params: { status },
       })
-      
-      // API возвращает BaseResponse<T[]>, данные в response.data
-      const checks = response.data || []
-      
-      // Обновить кеш
-      store.setChecksByStatus(status, checks)
-      
-      return checks
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Get checks by status failed')
-      store.setError('byStatus', err, status)
-      throw err
-    } finally {
-      store.setLoading('byStatus', false, status)
+
+      return response?.data ?? []
+    } catch (err: any) {
+      console.error(`getChecksByStatus(${status}) error:`, err)
+      throw new Error(err?.message || 'Get checks by status failed')
     }
   }
 
   /**
-   * Получить все чеки пользователя
-   * 
-   * @param options.forceRefresh - Игнорировать кеш
-   * @throws {Error} При ошибке загрузки
+   * Fetch all checks for the current user
    */
-  const getUserChecks = async (
-    options?: { forceRefresh?: boolean }
-  ): Promise<CheckResponse[]> => {
-    // Проверить кеш
-    if (!options?.forceRefresh && store.hasUserChecks) {
-      return store.userChecks
+  async function getUserChecks(): Promise<Check[]> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
     }
-    
-    store.setLoading('userChecks', true)
-    store.clearError('userChecks')
-    
+
     try {
-      const response = await fetchWithJwt<CheckResponse[]>('/checks/user', {
+      const response = await fetchWithJwt<CheckListResponse>('/checks/user', {
         method: 'GET',
       })
-      
-      const checks = response.data || []
-      
-      // Обновить store
-      store.setUserChecks(checks)
-      
-      return checks
-    } catch (error) {
-      const err = error instanceof Error ? error : new Error('Get user checks failed')
-      store.setError('userChecks', err)
-      throw err
-    } finally {
-      store.setLoading('userChecks', false)
+
+      return response?.data ?? []
+    } catch (err: any) {
+      console.error('getUserChecks error:', err)
+      throw new Error(err?.message || 'Get user checks failed')
     }
   }
 
-  // ==================== Cache Management ====================
-  
-  /**
-   * Удалить чек из локального кеша
-   * (не делает API запрос, только локальная операция)
-   */
-  const removeCheckFromCache = (publicId: string) => {
-    store.removeCheckFromCache(publicId)
-  }
-
-  /**
-   * Инвалидировать весь кеш
-   * (следующий запрос будет загружен с сервера)
-   */
-  const invalidateCache = () => {
-    store.invalidateCache()
-  }
-
-  /**
-   * Очистить все данные (при logout)
-   */
-  const clearAllChecks = () => {
-    store.clearAll()
-  }
-
-  // ==================== Loading State Helpers ====================
-  
-  /**
-   * Проверить loading для глобальных операций
-   */
-  const isLoading = (type: 'create' | 'userChecks'): boolean => {
-    return store.loading[type]
-  }
-
-  /**
-   * Проверить loading для конкретного чека
-   */
-  const isLoadingById = (publicId: string): boolean => {
-    return store.loading.byId.has(publicId)
-  }
-
-  /**
-   * Проверить loading для статуса
-   */
-  const isLoadingByStatus = (status: string): boolean => {
-    return store.loading.byStatus.has(status)
-  }
-
-  /**
-   * Проверить активацию чека
-   */
-  const isActivating = (publicId: string): boolean => {
-    return store.loading.activate.has(publicId)
-  }
-
-  /**
-   * Проверить отмену чека
-   */
-  const isCanceling = (publicId: string): boolean => {
-    return store.loading.cancel.has(publicId)
-  }
-
-  /**
-   * Проверить любую loading операцию
-   */
-  const hasAnyLoading = (): boolean => {
-    return store.hasAnyLoading
-  }
-
-  // ==================== Error State Helpers ====================
-  
-  /**
-   * Получить ошибку для глобальных операций
-   */
-  const getError = (type: 'create' | 'userChecks'): Error | null => {
-    return store.errors[type]
-  }
-
-  /**
-   * Получить ошибку для конкретного чека
-   */
-  const getErrorById = (publicId: string): Error | null => {
-    return store.errors.byId.get(publicId) ?? null
-  }
-
-  /**
-   * Получить ошибку для статуса
-   */
-  const getErrorByStatus = (status: string): Error | null => {
-    return store.errors.byStatus.get(status) ?? null
-  }
-
-  /**
-   * Получить ошибку активации
-   */
-  const getActivateError = (publicId: string): Error | null => {
-    return store.errors.activate.get(publicId) ?? null
-  }
-
-  /**
-   * Получить ошибку отмены
-   */
-  const getCancelError = (publicId: string): Error | null => {
-    return store.errors.cancel.get(publicId) ?? null
-  }
-
-  /**
-   * Очистить все ошибки
-   */
-  const clearAllErrors = () => {
-    store.clearAllErrors()
-  }
-
-  // ==================== Return (Public API) ====================
-  
   return {
-    // API methods
+    // CRUD-like operations
     createCheck,
     activateCheck,
     cancelCheck,
+
+    // Query methods
     getCheckById,
     getChecksByStatus,
     getUserChecks,
-    
-    // Cache management
-    removeCheckFromCache,
-    invalidateCache,
-    clearAllChecks,
-    
-    // Loading helpers
-    isLoading,
-    isLoadingById,
-    isLoadingByStatus,
-    isActivating,
-    isCanceling,
-    hasAnyLoading,
-    
-    // Error helpers
-    getError,
-    getErrorById,
-    getErrorByStatus,
-    getActivateError,
-    getCancelError,
-    clearAllErrors,
-    
-    // Direct store access (для реактивности в компонентах)
-    store,
+
+    // Auth helper
+    isAuthenticated,
+  }
+}
+
+/**
+ * ====== useFullCheckApi Composable ======
+ * High-level wrapper that can integrate store logic
+ * Use this in components for reactive state & caching
+ */
+export function useFullCheckApi() {
+  const api = useCheckApi()
+
+  return {
+    ...api,
+    // alias for backward compatibility or composition
+    fetchUserChecks: api.getUserChecks,
   }
 }

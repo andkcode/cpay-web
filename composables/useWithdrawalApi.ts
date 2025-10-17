@@ -1,205 +1,151 @@
 // composables/useWithdrawalApi.ts
-import { watch } from 'vue'
-import { useAuthApi } from './useAuthApi'
-import { useAuthStore } from '@/stores/useAuthStore'
-import { useWithdrawalStore } from '@/stores/useWithdrawalStore'
-import type { Token, Chain, WithdrawalRequest, WithdrawalResult } from '@/stores/useWithdrawalStore'
+import { useAuthApi } from '@/composables/useAuthApi'
+
+/**
+ * ====== API Response Types ======
+ */
+interface WithdrawalResponse {
+  id: number
+  tokenSymbol: string
+  chainName: string
+  amount: string
+  toAddress: string
+  status: string
+  createdAt: string
+  [key: string]: any
+}
 
 interface BaseResponse<T = any> {
   status: string
-  message?: string
   data?: T
-  success?: boolean
-  cached?: boolean
+  message?: string
+}
+
+interface WithdrawalCreateResponse {
+  status: string
+  data: WithdrawalResponse
+  message?: string
+}
+
+interface WithdrawalListResponse {
+  status: string
+  data: WithdrawalResponse[]
+  message?: string
 }
 
 /**
- * useWithdrawalApi - API layer для withdrawal операций
- * 
- * @features
- * - Использует fetchWithJwt из useAuthApi (auto-refresh токена)
- * - Интегрируется с useWithdrawalStore для state management
- * - Автоматически загружает балансы при авторизации
- * - Оптимистичные обновления UI
- * - Race-safe операции
+ * ====== useWithdrawalApi Composable ======
+ * Low-level API wrapper for withdrawal-related endpoints
+ * Works with useAuthApi for JWT handling
+ * Does NOT manage state
  */
 export function useWithdrawalApi() {
-  const { fetchWithJwt } = useAuthApi()
-  const authStore = useAuthStore()
-  const store = useWithdrawalStore()
-
-  // === Auto-sync on auth state change ===
-  if (process.client) {
-    watch(
-      () => authStore.isAuthenticated,
-      async (isAuth, wasAuth) => {
-        if (isAuth && !wasAuth) {
-          await fetchAllTokens({ silent: true })
-        } else if (!isAuth && wasAuth) {
-          store.$reset()
-        }
-      },
-      { immediate: false }
-    )
-  }
-
-  // === API Methods ===
+  const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
   /**
-   * Fetch all tokens/balances
-   * @returns Токены из store (реактивные данные)
-   */
-  async function fetchAllTokens(options: { force?: boolean; silent?: boolean } = {}): Promise<BaseResponse<Token[]>> {
-    const { force = false, silent = false } = options
-
-    if (!force && store.isDataFresh) {
-      return { status: 'success', data: store.tokens, cached: true }
-    }
-
-    store.setTokensLoading(true)
-
-    try {
-      const response = await fetchWithJwt<Token[]>('/balance', { method: 'GET' })
-
-      if (response.status === 'success' && response.data) {
-        store.setTokens(response.data)
-        return { status: 'success', data: store.tokens, cached: false }
-      }
-
-      throw new Error(response.message || 'Failed to fetch tokens')
-    } catch (error: any) {
-      const errorMsg = error?.message || 'Failed to fetch tokens'
-      if (!silent) {
-        store.setTokensError(errorMsg)
-        console.error('[WithdrawalApi] fetchAllTokens error:', error)
-      }
-      return { status: 'error', message: errorMsg, data: [] }
-    } finally {
-      store.setTokensLoading(false)
-    }
-  }
-
-  /**
-   * Get available chains for a specific token
-   */
-  async function getChainsForToken(
-    symbol: string,
-    options: { useCache?: boolean } = {}
-  ): Promise<Chain[]> {
-    const { useCache = true } = options
-
-    if (useCache) {
-      const cached = store.getCachedChains(symbol)
-      if (cached) return cached
-    }
-
-    store.setChainsLoading(true)
-
-    try {
-      const response = await fetchWithJwt<Chain[]>(`/tokens/${symbol}/chains`, {
-        method: 'GET',
-      })
-
-      if (response.status === 'success' && Array.isArray(response.data)) {
-        store.setChains(symbol, response.data)
-        return response.data
-      }
-
-      throw new Error(response.message || 'No chains found')
-    } catch (error: any) {
-      const errorMsg = error?.message || 'Failed to fetch chains'
-      store.setChainsError(errorMsg)
-      console.error('[WithdrawalApi] getChainsForToken error:', error)
-      return []
-    } finally {
-      store.setChainsLoading(false)
-    }
-  }
-
-  /**
-   * Create a withdrawal
+   * Create a new withdrawal
    */
   async function createWithdrawal(
     tokenSymbol: string,
     chainName: string,
     amount: string,
     toAddress: string
-  ): Promise<WithdrawalResult> {
-    store.setWithdrawalProcessing(true)
+  ): Promise<WithdrawalResponse> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+
+    if (!tokenSymbol || !chainName || !amount || !toAddress) {
+      throw new Error('Missing required fields')
+    }
 
     try {
-      const response = await fetchWithJwt<any>('/withdrawals/create', {
+      const response = await fetchWithJwt<WithdrawalCreateResponse>('/withdrawals/create', {
         method: 'POST',
         body: { tokenSymbol, chainName, amount, toAddress },
       })
 
-      if (response.status === 'success' && response.data) {
-        // Optimistic update
-        const amountNum = parseFloat(amount)
-        if (!isNaN(amountNum)) {
-          store.updateTokenBalance(tokenSymbol, -amountNum)
-        }
-
-        return {
-          status: 'success',
-          ...response.data,
-          message: response.message || 'Withdrawal created successfully',
-        }
+      if (response.status !== 'success' || !response.data) {
+        throw new Error(response.message || 'Failed to create withdrawal')
       }
 
-      throw new Error(response.message || 'Withdrawal failed')
-    } catch (error: any) {
-      const errorMsg = error?.message || 'Withdrawal request failed'
-      store.setWithdrawalError(errorMsg)
-      console.error('[WithdrawalApi] createWithdrawal error:', error)
-      
-      return {
-        status: 'error',
-        message: errorMsg,
-      }
-    } finally {
-      store.setWithdrawalProcessing(false)
+      return response.data
+    } catch (err: any) {
+      console.error('createWithdrawal error:', err)
+      throw new Error(err?.message || 'Withdrawal creation failed')
     }
   }
 
   /**
-   * Refresh tokens in background
+   * Get a specific withdrawal by ID
    */
-  async function refreshTokensInBackground() {
-    return fetchAllTokens({ force: true, silent: true })
+  async function getWithdrawalById(id: number): Promise<WithdrawalResponse> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+
+    if (!id) {
+      throw new Error('Withdrawal ID is required')
+    }
+
+    try {
+      const response = await fetchWithJwt<BaseResponse<WithdrawalResponse>>(`/withdrawals/${id}`, {
+        method: 'GET',
+      })
+
+      if (response.status !== 'success' || !response.data) {
+        throw new Error(response.message || 'Withdrawal not found')
+      }
+
+      return response.data
+    } catch (err: any) {
+      console.error(`getWithdrawalById(${id}) error:`, err)
+      throw new Error(err?.message || 'Failed to fetch withdrawal')
+    }
   }
 
   /**
-   * Clear all cached data
+   * Get all withdrawals for the current user
+   * Optionally filter by status or token
    */
-  function clearCache() {
-    store.clearChainsCache()
-    store.clearErrors()
-  }
+  async function getUserWithdrawals(
+    params?: { status?: string; token?: string }
+  ): Promise<WithdrawalResponse[]> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
 
-  /**
-   * Get tokens from store (reactive)
-   */
-  function getAllTokens(): Token[] {
-    return store.tokens
+    try {
+      const response = await fetchWithJwt<WithdrawalListResponse>('/withdrawals/user', {
+        method: 'GET',
+        params,
+      })
+
+      return response?.data ?? []
+    } catch (err: any) {
+      console.error('getUserWithdrawals error:', err)
+      throw new Error(err?.message || 'Failed to fetch user withdrawals')
+    }
   }
 
   return {
-    // Main API methods
-    fetchAllTokens,
-    getChainsForToken,
     createWithdrawal,
-    getAllTokens,
+    getWithdrawalById,
+    getUserWithdrawals,
+    isAuthenticated,
+  }
+}
 
-    // Utility
-    refreshTokensInBackground,
-    clearCache,
+/**
+ * ====== useFullWithdrawalApi Composable ======
+ * High-level wrapper for backward compatibility or extra logic in the future
+ */
+export function useFullWithdrawalApi() {
+  const api = useWithdrawalApi()
 
-    // Direct store access
-    store,
-    
-    // Reactive state getters
-    isLoading: computed(() => store.isBusy),
-    errorMessage: computed(() => store.tokensError || store.chainsError || store.withdrawalError),
+  return {
+    ...api,
+    // alias if needed for consistency
+    fetchUserWithdrawals: api.getUserWithdrawals,
   }
 }

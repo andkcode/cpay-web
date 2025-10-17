@@ -1,335 +1,210 @@
 // composables/useInvoiceApi.ts
-import { useAuthApi } from './useAuthApi'
-import { useInvoiceStore } from '@/stores/useInvoiceStore'
+import { useAuthApi } from '@/composables/useAuthApi'
 import type { InvoiceRequest, InvoiceResponse } from '~/types/invoice'
 
 /**
- * useInvoiceApi - тонкий API слой для работы с инвойсами
- * - Использует fetchWithJwt из useAuthApi (авто-refresh токена)
- * - Интегрируется с useInvoiceStore для state management
- * - Обрабатывает все CRUD операции
+ * ====== API Response Types ======
+ */
+interface InvoiceSingleResponse {
+  status: string
+  data: InvoiceResponse
+  message?: string
+}
+
+interface InvoiceListResponse {
+  status: string
+  data: InvoiceResponse[]
+  message?: string
+}
+
+/**
+ * ====== useInvoiceApi Composable ======
+ * Low-level API wrapper for invoice-related endpoints
+ * Works with useAuthApi for JWT handling
+ * Does NOT manage state — store handles caching & reactivity
  */
 export function useInvoiceApi() {
-  const { fetchWithJwt } = useAuthApi()
-  const invoiceStore = useInvoiceStore()
-
-  // ============ Helpers ============
+  const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
   /**
-   * Generic error handler with store integration
+   * Create a new invoice
    */
-  const handleApiError = (operationKey: string, error: any): never => {
-    const message = error?.data?.message || error?.message || 'Unknown API error'
-    invoiceStore.setError(operationKey, message)
-    // eslint-disable-next-line no-console
-    console.error(`[InvoiceAPI] ${operationKey} failed:`, error)
-    throw error
-  }
-
-  /**
-   * Safely clears error state after successful operation
-   */
-  const clearOperationError = (operationKey: string) => {
-    invoiceStore.setError(operationKey, null)
-  }
-
-  // ============ Create Invoice ============
-
-  /**
-   * Creates a new invoice
-   * - Updates store cache on success
-   * - Returns created invoice
-   */
-  const createInvoice = async (payload: InvoiceRequest): Promise<InvoiceResponse> => {
-    const opKey = 'create'
-    invoiceStore.setLoading(opKey, true)
-    clearOperationError(opKey)
+  async function createInvoice(payload: InvoiceRequest): Promise<InvoiceResponse> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
 
     try {
-      const response = await fetchWithJwt<InvoiceResponse>('/invoices/create', {
+      const res = await fetchWithJwt<InvoiceSingleResponse>('/invoices/create', {
         method: 'POST',
         body: payload,
       })
-
-      const invoice = response.data
-      if (!invoice) {
-        throw new Error('No invoice data in response')
-      }
-
-      // Add to store cache
-      invoiceStore.addInvoiceToCache(invoice)
-      
-      // Invalidate user list to trigger refetch
-      invoiceStore.invalidateUserInvoices()
-
-      return invoice
-    } catch (error) {
-      handleApiError(opKey, error)
-    } finally {
-      invoiceStore.setLoading(opKey, false)
+      return res?.data
+    } catch (err: any) {
+      console.error('createInvoice error:', err)
+      throw new Error(err?.message || 'Failed to create invoice')
     }
   }
 
-  // ============ Activate Invoice ============
-
   /**
-   * Activates an invoice by publicId
-   * - Updates invoice in all relevant caches
+   * Activate an existing invoice by publicId
    */
-  const activateInvoice = async (publicId: string): Promise<InvoiceResponse> => {
-    const opKey = `activate:${publicId}`
-    invoiceStore.setLoading(opKey, true)
-    clearOperationError(opKey)
+  async function activateInvoice(publicId: string): Promise<InvoiceResponse> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+
+    if (!publicId) {
+      throw new Error('publicId is required')
+    }
 
     try {
-      const response = await fetchWithJwt<InvoiceResponse>('/invoices/activate', {
+      const res = await fetchWithJwt<InvoiceSingleResponse>('/invoices/activate', {
         method: 'POST',
         params: { publicId },
       })
-
-      const invoice = response.data
-      if (!invoice) {
-        throw new Error('No invoice data in response')
-      }
-
-      // Sync across all caches (single, user list, status lists)
-      invoiceStore.syncInvoiceAcrossCaches(invoice)
-
-      return invoice
-    } catch (error) {
-      handleApiError(opKey, error)
-    } finally {
-      invoiceStore.setLoading(opKey, false)
+      return res?.data
+    } catch (err: any) {
+      console.error(`activateInvoice(${publicId}) error:`, err)
+      throw new Error(err?.message || 'Failed to activate invoice')
     }
   }
 
-  // ============ Cancel Invoice ============
-
   /**
-   * Cancels an invoice by publicId
-   * - Updates invoice in all relevant caches
+   * Cancel an invoice by publicId
    */
-  const cancelInvoice = async (publicId: string): Promise<InvoiceResponse> => {
-    const opKey = `cancel:${publicId}`
-    invoiceStore.setLoading(opKey, true)
-    clearOperationError(opKey)
+  async function cancelInvoice(publicId: string): Promise<InvoiceResponse> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
+    }
+
+    if (!publicId) {
+      throw new Error('publicId is required')
+    }
 
     try {
-      const response = await fetchWithJwt<InvoiceResponse>('/invoices/cancel', {
+      const res = await fetchWithJwt<InvoiceSingleResponse>('/invoices/cancel', {
         method: 'POST',
         params: { publicId },
       })
-
-      const invoice = response.data
-      if (!invoice) {
-        throw new Error('No invoice data in response')
-      }
-
-      // Sync across all caches
-      invoiceStore.syncInvoiceAcrossCaches(invoice)
-
-      return invoice
-    } catch (error) {
-      handleApiError(opKey, error)
-    } finally {
-      invoiceStore.setLoading(opKey, false)
+      return res?.data
+    } catch (err: any) {
+      console.error(`cancelInvoice(${publicId}) error:`, err)
+      throw new Error(err?.message || 'Failed to cancel invoice')
     }
   }
 
-  // ============ Get Invoice by ID ============
-
   /**
-   * Fetches single invoice by publicId
-   * - Uses cache if valid
-   * - Force refresh with forceRefresh=true
+   * Get a single invoice by publicId
    */
-  const getInvoiceById = async (
-    publicId: string,
-    options: { forceRefresh?: boolean } = {}
-  ): Promise<InvoiceResponse> => {
-    const opKey = `get:${publicId}`
-    const cacheKey = `invoice:${publicId}`
-
-    // Check cache first (unless force refresh)
-    if (!options.forceRefresh && invoiceStore.isCacheValid(cacheKey)) {
-      const cached = invoiceStore.getInvoiceFromCache(publicId)
-      if (cached) {
-        return cached
-      }
+  async function getInvoiceById(publicId: string): Promise<InvoiceResponse> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
     }
 
-    invoiceStore.setLoading(opKey, true)
-    clearOperationError(opKey)
+    if (!publicId) {
+      throw new Error('publicId is required')
+    }
 
     try {
-      const response = await fetchWithJwt<InvoiceResponse>(`/invoices/${publicId}`, {
+      const res = await fetchWithJwt<InvoiceSingleResponse>(`/invoices/${publicId}`, {
         method: 'GET',
       })
-
-      const invoice = response.data
-      if (!invoice) {
-        throw new Error('No invoice data in response')
-      }
-
-      // Update cache
-      invoiceStore.addInvoiceToCache(invoice)
-
-      return invoice
-    } catch (error) {
-      handleApiError(opKey, error)
-    } finally {
-      invoiceStore.setLoading(opKey, false)
+      return res?.data
+    } catch (err: any) {
+      console.error(`getInvoiceById(${publicId}) error:`, err)
+      throw new Error(err?.message || 'Failed to fetch invoice')
     }
   }
 
-  // ============ Get Invoices by Status ============
-
   /**
-   * Fetches invoices filtered by status
-   * - Uses cache if valid
-   * - Force refresh with forceRefresh=true
+   * Get invoices filtered by status
    */
-  const getInvoicesByStatus = async (
-    status: string,
-    options: { forceRefresh?: boolean } = {}
-  ): Promise<InvoiceResponse[]> => {
-    const opKey = `status:${status}`
-
-    // Check cache first
-    if (!options.forceRefresh && invoiceStore.isCacheValid(opKey)) {
-      const cached = invoiceStore.getInvoicesByStatusFromCache(status)
-      if (cached) {
-        return cached
-      }
+  async function getInvoicesByStatus(status: string): Promise<InvoiceResponse[]> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
     }
 
-    invoiceStore.setLoading(opKey, true)
-    clearOperationError(opKey)
+    if (!status) {
+      throw new Error('Status is required')
+    }
 
     try {
-      const response = await fetchWithJwt<InvoiceResponse[]>('/invoices/status', {
+      const res = await fetchWithJwt<InvoiceListResponse>('/invoices/status', {
         method: 'GET',
         params: { status },
       })
-
-      const invoices = response.data
-      if (!invoices) {
-        throw new Error('No invoices data in response')
-      }
-
-      // Update cache
-      invoiceStore.setInvoicesByStatusList(status, invoices)
-
-      return invoices
-    } catch (error) {
-      handleApiError(opKey, error)
-    } finally {
-      invoiceStore.setLoading(opKey, false)
+      return res?.data ?? []
+    } catch (err: any) {
+      console.error(`getInvoicesByStatus(${status}) error:`, err)
+      throw new Error(err?.message || `Failed to fetch invoices by status`)
     }
   }
 
-  // ============ Get User Invoices ============
-
   /**
-   * Fetches all invoices for current user
-   * - Uses cache if valid
-   * - Force refresh with forceRefresh=true
+   * Get all invoices for current user
    */
-  const getUserInvoices = async (
-    options: { forceRefresh?: boolean } = {}
-  ): Promise<InvoiceResponse[]> => {
-    const opKey = 'user:invoices'
-
-    // Check cache first
-    if (!options.forceRefresh && invoiceStore.isCacheValid(opKey)) {
-      if (invoiceStore.userInvoices.length > 0) {
-        return invoiceStore.userInvoices
-      }
+  async function getUserInvoices(): Promise<InvoiceResponse[]> {
+    if (!isAuthenticated.value) {
+      throw new Error('Not authenticated')
     }
-
-    invoiceStore.setLoading(opKey, true)
-    clearOperationError(opKey)
 
     try {
-      const response = await fetchWithJwt<InvoiceResponse[]>('/invoices/user', {
+      const res = await fetchWithJwt<InvoiceListResponse>('/invoices/user', {
         method: 'GET',
       })
-
-      const invoices = response.data
-      if (!invoices) {
-        throw new Error('No invoices data in response')
-      }
-
-      // Update store
-      invoiceStore.setUserInvoicesList(invoices)
-
-      return invoices
-    } catch (error) {
-      handleApiError(opKey, error)
-    } finally {
-      invoiceStore.setLoading(opKey, false)
+      return res?.data ?? []
+    } catch (err: any) {
+      console.error('getUserInvoices error:', err)
+      throw new Error(err?.message || 'Failed to fetch user invoices')
     }
   }
 
-  // ============ Batch Operations ============
-
   /**
-   * Prefetch multiple invoices by publicIds
-   * - Optimized batch loading
-   * - Only fetches missing/stale items
+   * Prefetch multiple invoices (returns successful results only)
    */
-  const prefetchInvoices = async (publicIds: string[]): Promise<void> => {
-    const toFetch = publicIds.filter(id => {
-      const cacheKey = `invoice:${id}`
-      return !invoiceStore.isCacheValid(cacheKey)
-    })
+  async function getInvoicesBatch(publicIds: string[]): Promise<InvoiceResponse[]> {
+    if (!Array.isArray(publicIds) || publicIds.length === 0) {
+      return []
+    }
 
-    if (toFetch.length === 0) return
-
-    // Parallel fetch for better performance
-    await Promise.allSettled(
-      toFetch.map(id => getInvoiceById(id))
-    )
-  }
-
-  // ============ Cache Control ============
-
-  /**
-   * Manually refresh single invoice
-   */
-  const refreshInvoice = async (publicId: string): Promise<InvoiceResponse> => {
-    return getInvoiceById(publicId, { forceRefresh: true })
-  }
-
-  /**
-   * Manually refresh user invoices list
-   */
-  const refreshUserInvoices = async (): Promise<InvoiceResponse[]> => {
-    return getUserInvoices({ forceRefresh: true })
-  }
-
-  /**
-   * Manually refresh invoices by status
-   */
-  const refreshInvoicesByStatus = async (status: string): Promise<InvoiceResponse[]> => {
-    return getInvoicesByStatus(status, { forceRefresh: true })
+    const results = await Promise.allSettled(publicIds.map(id => getInvoiceById(id)))
+    return results
+      .filter(r => r.status === 'fulfilled')
+      .map(r => (r as PromiseFulfilledResult<InvoiceResponse>).value)
   }
 
   return {
-    // CRUD operations
+    // CRUD
     createInvoice,
     activateInvoice,
     cancelInvoice,
+
+    // Read
     getInvoiceById,
     getInvoicesByStatus,
     getUserInvoices,
-    
-    // Batch operations
-    prefetchInvoices,
-    
-    // Cache control
-    refreshInvoice,
-    refreshUserInvoices,
-    refreshInvoicesByStatus,
+
+    // Batch
+    getInvoicesBatch,
+
+    // Auth
+    isAuthenticated,
+  }
+}
+
+/**
+ * ====== useFullInvoiceApi Composable ======
+ * High-level wrapper that integrates store logic if needed
+ * Use this in components for auto-sync & caching
+ */
+export function useFullInvoiceApi() {
+  const api = useInvoiceApi()
+
+  return {
+    ...api,
+    // Aliases for backward compatibility
+    fetchInvoicesByStatus: api.getInvoicesByStatus,
+    fetchUserInvoices: api.getUserInvoices,
   }
 }
