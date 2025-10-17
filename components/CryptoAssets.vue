@@ -153,10 +153,11 @@ const filteredAssets = computed(() => {
 })
 
 // Handlers
-function handleTokenClick(token: Token): void {
-  router.push(`/asset/${token.id}`)
+const handleTokenClick = (token: Token) => {
+  router.push({
+    path: '/asset/' + token.id,
+  })
 }
-
 async function handleRetry(): Promise<void> {
   try {
     await Promise.all([
