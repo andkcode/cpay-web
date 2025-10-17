@@ -52,6 +52,10 @@ export const useTokenStore = defineStore('token', () => {
     return tokens.value[symbol] || null
   }
 
+  function getTokenByIdStore(id: number): Token | null {
+    return Object.values(tokens.value).find((t) => t.id === id) || null
+  }
+
   function getChain(symbol: string): Chain | null {
     return chainMap.value[symbol] || null
   }
@@ -209,6 +213,7 @@ export const useTokenStore = defineStore('token', () => {
     getTokenBySymbol,
     getChainByName,
     hasToken,
+    getTokenByIdStore,
     getTokenChains,
     getTokenIcon,
     setLoadingChains,

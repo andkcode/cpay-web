@@ -35,8 +35,8 @@ export const useInvoiceStore = defineStore('invoice', () => {
   const userInvoices = ref<InvoiceResponse[]>([])
   const lastFetched = ref<Record<string, number>>({}) // key → timestamp
 
-  const isLoading = ref(false)
-  const error = ref<string | null>(null)
+  const isLoadingInvoices = ref(false)
+  const invoicesError = ref<string | null>(null)
 
   // ─── Computed ───────────────────────────────────────────
   const totalInvoicesCount = computed(() => userInvoices.value.length)
@@ -47,7 +47,7 @@ export const useInvoiceStore = defineStore('invoice', () => {
   })
 
   const hasInvoices = computed(() => Object.keys(invoiceMap.value).length > 0)
-  const hasError = computed(() => !!error.value)
+  const hasInvoiceException = computed(() => !!invoicesError.value)
 
   // ─── Helpers ────────────────────────────────────────────
   function isCacheValid(key: string): boolean {
@@ -93,134 +93,134 @@ export const useInvoiceStore = defineStore('invoice', () => {
     invoicesByStatus.value = {}
     userInvoices.value = []
     lastFetched.value = {}
-    error.value = null
+    invoicesError.value = null
   }
 
   // ─── API Actions ────────────────────────────────────────
   async function fetchUserInvoices(options?: { force?: boolean }) {
     const force = options?.force ?? false
 
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
 
     if (!force && isCacheValid('user:invoices') && userInvoices.value.length > 0) {
       return userInvoices.value
     }
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingInvoices.value = true
+      invoicesError.value = null
 
       const invoices = await api.getUserInvoices()
       setUserInvoices(invoices)
       return invoices
     } catch (err: any) {
-      error.value = err?.message || 'Failed to fetch user invoices'
+      invoicesError.value = err?.message || 'Failed to fetch user invoices'
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingInvoices.value = false
     }
   }
 
   async function fetchInvoicesByStatus(status: string, options?: { force?: boolean }) {
     const force = options?.force ?? false
 
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
 
     if (!force && isCacheValid(`status:${status}`) && invoicesByStatus.value[status]) {
       return invoicesByStatus.value[status]
     }
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingInvoices.value = true
+      invoicesError.value = null
 
       const invoices = await api.getInvoicesByStatus(status)
       setInvoicesByStatus(status, invoices)
       return invoices
     } catch (err: any) {
-      error.value = err?.message || 'Failed to fetch invoices by status'
+      invoicesError.value = err?.message || 'Failed to fetch invoices by status'
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingInvoices.value = false
     }
   }
 
   async function fetchInvoiceById(publicId: string, options?: { force?: boolean }) {
     const force = options?.force ?? false
 
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
 
     if (!force && isCacheValid(`invoice:${publicId}`) && invoiceMap.value[publicId]) {
       return invoiceMap.value[publicId]
     }
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingInvoices.value = true
+      invoicesError.value = null
 
       const invoice = await api.getInvoiceById(publicId)
       addInvoiceToCache(invoice)
       return invoice
     } catch (err: any) {
-      error.value = err?.message || 'Failed to fetch invoice'
+      invoicesError.value = err?.message || 'Failed to fetch invoice'
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingInvoices.value = false
     }
   }
 
   async function createInvoice(payload: InvoiceRequest) {
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingInvoices.value = true
+      invoicesError.value = null
 
       const invoice = await api.createInvoice(payload)
       addInvoiceToCache(invoice)
       userInvoices.value.push(invoice)
       return invoice
     } catch (err: any) {
-      error.value = err?.message || 'Failed to create invoice'
+      invoicesError.value = err?.message || 'Failed to create invoice'
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingInvoices.value = false
     }
   }
 
   async function activateInvoice(publicId: string) {
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingInvoices.value = true
+      invoicesError.value = null
 
       const invoice = await api.activateInvoice(publicId)
       addInvoiceToCache(invoice)
       return invoice
     } catch (err: any) {
-      error.value = err?.message || 'Failed to activate invoice'
+      invoicesError.value = err?.message || 'Failed to activate invoice'
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingInvoices.value = false
     }
   }
 
   async function cancelInvoice(publicId: string) {
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
 
     try {
-      isLoading.value = true
-      error.value = null
+      isLoadingInvoices.value = true
+      invoicesError.value = null
 
       const invoice = await api.cancelInvoice(publicId)
       addInvoiceToCache(invoice)
       return invoice
     } catch (err: any) {
-      error.value = err?.message || 'Failed to cancel invoice'
+      invoicesError.value = err?.message || 'Failed to cancel invoice'
       throw err
     } finally {
-      isLoading.value = false
+      isLoadingInvoices.value = false
     }
   }
 
@@ -238,12 +238,12 @@ export const useInvoiceStore = defineStore('invoice', () => {
     invoiceMap,
     invoicesByStatus,
     userInvoices,
-    isLoading,
-    error,
+    isLoadingInvoices,
+    invoicesError,
 
     // computed
     hasInvoices,
-    hasError,
+    hasInvoiceException,
     totalInvoicesCount,
     availableStatuses,
 

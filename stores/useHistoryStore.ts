@@ -139,7 +139,6 @@ export const useHistoryStore = defineStore('history', () => {
       (data) => (withdrawals.value = data)
     )
   }
-
   async function fetchDepositById(id: number) {
     return handleFetch(ref(false), () => api.getDepositById(id))
   }

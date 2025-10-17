@@ -31,7 +31,7 @@ export const useCheckStore = defineStore('check', () => {
 
   // loading flags
   const isCreating = ref(false)
-  const isLoadingUserChecks = ref(false)
+  const isLoadingChecks = ref(false)
   const loadingById = ref<Map<string, boolean>>(new Map())
   const loadingByStatus = ref<Map<string, boolean>>(new Map())
   const activatingMap = ref<Map<string, boolean>>(new Map())
@@ -39,7 +39,7 @@ export const useCheckStore = defineStore('check', () => {
 
   // errors
   const createError = ref<string | null>(null)
-  const userChecksError = ref<string | null>(null)
+  const checksError = ref<string | null>(null)
   const errorById = ref<Map<string, string>>(new Map())
   const errorByStatus = ref<Map<string, string>>(new Map())
   const activateError = ref<Map<string, string>>(new Map())
@@ -63,7 +63,7 @@ export const useCheckStore = defineStore('check', () => {
 
   const hasAnyLoading = computed(() =>
     isCreating.value ||
-    isLoadingUserChecks.value ||
+    isLoadingChecks.value ||
     loadingById.value.size > 0 ||
     loadingByStatus.value.size > 0 ||
     activatingMap.value.size > 0 ||
@@ -72,7 +72,7 @@ export const useCheckStore = defineStore('check', () => {
 
   const hasAnyError = computed(() =>
     !!createError.value ||
-    !!userChecksError.value ||
+    !!checksError.value ||
     errorById.value.size > 0 ||
     errorByStatus.value.size > 0 ||
     activateError.value.size > 0 ||
@@ -156,7 +156,7 @@ export const useCheckStore = defineStore('check', () => {
 
   function clearAllErrors() {
     createError.value = null
-    userChecksError.value = null
+    checksError.value = null
     errorById.value.clear()
     errorByStatus.value.clear()
     activateError.value.clear()
@@ -173,7 +173,7 @@ export const useCheckStore = defineStore('check', () => {
 
     if (!api.isAuthenticated.value) {
       const msg = 'Not authenticated'
-      userChecksError.value = msg
+      checksError.value = msg
       throw new Error(msg)
     }
 
@@ -188,19 +188,19 @@ export const useCheckStore = defineStore('check', () => {
     }
 
     try {
-      isLoadingUserChecks.value = true
-      userChecksError.value = null
+      isLoadingChecks.value = true
+      checksError.value = null
 
       const checks = await api.getUserChecks()
       setUserChecksArray(checks)
       return userChecks.value
     } catch (err: any) {
       const msg = err?.message || 'Failed to fetch user checks'
-      userChecksError.value = msg
+      checksError.value = msg
       console.error('[CheckStore] fetchUserChecks failed:', err)
       throw err
     } finally {
-      isLoadingUserChecks.value = false
+      isLoadingChecks.value = false
     }
   }
 
@@ -368,7 +368,7 @@ export const useCheckStore = defineStore('check', () => {
         checksByStatus.value.clear()
         userChecksData.value = []
         isCreating.value = false
-        isLoadingUserChecks.value = false
+        isLoadingChecks.value = false
         loadingById.value.clear()
         loadingByStatus.value.clear()
         activatingMap.value.clear()
@@ -387,7 +387,7 @@ export const useCheckStore = defineStore('check', () => {
 
     // loading
     isCreating,
-    isLoadingUserChecks,
+    isLoadingChecks,
     loadingById,
     loadingByStatus,
     activatingMap,
@@ -395,7 +395,7 @@ export const useCheckStore = defineStore('check', () => {
 
     // errors
     createError,
-    userChecksError,
+    checksError,
     errorById,
     errorByStatus,
     activateError,

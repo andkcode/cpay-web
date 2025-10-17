@@ -75,6 +75,9 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = u
   }
 
+  function getUser(): TelegramUser | null {
+    return user.value
+  }
   function clearAuth() {
     clearToken()
     setUser(null)
@@ -94,6 +97,7 @@ export const useAuthStore = defineStore('auth', () => {
     hydrateFromStorage,
     setToken,
     clearToken,
+    getUser,
     getToken,
     getExpiresAt,
     setUser,
