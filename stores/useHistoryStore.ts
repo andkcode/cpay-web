@@ -1,235 +1,204 @@
 // stores/useHistoryStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch, reactive } from 'vue'
-import type { Ref } from 'vue'
+import { ref, computed, watch } from 'vue'
+import type { Ref, ComputedRef } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useHistoryApi } from '@/composables/useHistoryApi'
 
-/**
- * Store: useHistoryStore
- * - thin, production-ready business logic for fetching balances / deposits / withdrawals
- * - minimal state: data arrays, loading flags, error
- * - memoized requests with TTL
- * - reacts to auth changes (hot-update on login/logout)
- */
-
-export interface Balance {
-  asset: string
-  amount: number
-  available: number
-  locked: number
-}
+const CACHE_TTL = 1000 * 60 * 5 // 5 minutes
+const STORAGE_KEY = 'history'
 
 export interface DepositItem {
   id: number
-  amount: number
+  chain: string
   token: string
-  chainName: string
+  amount: string
   status: string
   createdAt: string
-  depositAddress?: string
-  destinationAddress?: string
+  updatedAt?: string
 }
 
-type CacheEntry<T> = {
-  data: T
-  ts: number
+interface CachedHistory {
+  deposits: DepositItem[]
+  withdrawals: DepositItem[]
+  lastFetched: number
 }
-
-const DEFAULT_TTL = 30_000 // 30s cache
 
 export const useHistoryStore = defineStore('history', () => {
   const auth = useAuthStore()
   const api = useHistoryApi()
 
-  // reactive state
-  const balances = ref<Balance[] | null>(null)
-  const deposits = ref<DepositItem[] | null>(null)
-  const withdrawals = ref<DepositItem[] | null>(null)
+  // ─── State ──────────────────────────────────────────────
+  const deposits = ref<DepositItem[]>([])
+  const withdrawals = ref<DepositItem[]>([])
+  const isLoadingDeposits = ref(false)
+  const isLoadingWithdrawals = ref(false)
+  const historyError = ref<string | null>(null)
+  const lastFetched = ref<number | null>(null)
 
-  const loading = reactive({
-    balances: false,
-    deposits: false,
-    withdrawals: false,
-  })
-
-  const error = reactive({
-    balances: null as string | null,
-    deposits: null as string | null,
-    withdrawals: null as string | null,
-  })
-
-  // internal caches and inflight trackers
-  const cache = {
-    balances: new Map<string, CacheEntry<Balance[]>>(),
-    deposits: new Map<string, CacheEntry<DepositItem[]>>(),
-    withdrawals: new Map<string, CacheEntry<DepositItem[]>>(),
-  }
-
-  const inflight = {
-    balances: new Map<string, Promise<Balance[]>>(),
-    deposits: new Map<string, Promise<DepositItem[]>>(),
-    withdrawals: new Map<string, Promise<DepositItem[]>>(),
-  }
-
-  // helpers
-  const isCacheValid = (entry: CacheEntry<any> | undefined, ttl = DEFAULT_TTL) => {
-    if (!entry) return false
-    return Date.now() - entry.ts < ttl
-  }
-
-  const cacheKey = (params: Record<string, any> | undefined) => (params ? JSON.stringify(params) : '__default')
-
-  // PUBLIC: fetch balances (memoized)
-  async function fetchBalances(force = false): Promise<Balance[]> {
-    const key = cacheKey(undefined)
-    const cached = cache.balances.get(key)
-    if (!force && isCacheValid(cached)) return cached!.data
-
-    const existing = inflight.balances.get(key)
-    if (existing) return existing
-
-    const p = (async () => {
-      loading.balances = true
-      error.balances = null
-      try {
-        const res = await api.getBalances()
-        cache.balances.set(key, { data: res, ts: Date.now() })
-        balances.value = res
-        return res
-      } catch (e: any) {
-        error.balances = (e && e.message) || String(e)
-        throw e
-      } finally {
-        loading.balances = false
-        inflight.balances.delete(key)
-      }
-    })()
-
-    inflight.balances.set(key, p)
-    return p
-  }
-
-  // PUBLIC: fetch deposits with optional params (status, token)
-  async function fetchDeposits(params?: { status?: string; token?: string }, force = false) {
-    const key = cacheKey(params)
-    const cached = cache.deposits.get(key)
-    if (!force && isCacheValid(cached)) return cached!.data
-
-    const existing = inflight.deposits.get(key)
-    if (existing) return existing
-
-    const p = (async () => {
-      loading.deposits = true
-      error.deposits = null
-      try {
-        const res = await api.getUserDeposits(params?.status, params?.token)
-        cache.deposits.set(key, { data: res, ts: Date.now() })
-        // If default params, keep top-level deposits for convenience
-        if (!params) deposits.value = res
-        return res
-      } catch (e: any) {
-        error.deposits = (e && e.message) || String(e)
-        throw e
-      } finally {
-        loading.deposits = false
-        inflight.deposits.delete(key)
-      }
-    })()
-
-    inflight.deposits.set(key, p)
-    return p
-  }
-
-  async function fetchWithdrawals(params?: { status?: string; token?: string }, force = false) {
-    const key = cacheKey(params)
-    const cached = cache.withdrawals.get(key)
-    if (!force && isCacheValid(cached)) return cached!.data
-
-    const existing = inflight.withdrawals.get(key)
-    if (existing) return existing
-
-    const p = (async () => {
-      loading.withdrawals = true
-      error.withdrawals = null
-      try {
-        const res = await api.getUserWithdrawals(params?.status, params?.token)
-        cache.withdrawals.set(key, { data: res, ts: Date.now() })
-        if (!params) withdrawals.value = res
-        return res
-      } catch (e: any) {
-        error.withdrawals = (e && e.message) || String(e)
-        throw e
-      } finally {
-        loading.withdrawals = false
-        inflight.withdrawals.delete(key)
-      }
-    })()
-
-    inflight.withdrawals.set(key, p)
-    return p
-  }
-
-  // single-item fetchers (no caching beyond short-term)
-  async function fetchDepositById(id: number) {
-    return api.getDepositById(id)
-  }
-
-  async function fetchWithdrawalById(id: number) {
-    return api.getWithdrawalById(id)
-  }
-
-  // Clears cached data and state
-  function clearAll() {
-    cache.balances.clear()
-    cache.deposits.clear()
-    cache.withdrawals.clear()
-    balances.value = null
-    deposits.value = null
-    withdrawals.value = null
-    error.balances = null
-    error.deposits = null
-    error.withdrawals = null
-  }
-
-  // React to auth changes: hot update on login / logout
-  // tokenRef is reactive ref exposed by auth store
+  // ─── Load from localStorage ─────────────────────────────
   if (typeof window !== 'undefined') {
-    watch(
-      () => auth.tokenRef,
-      (newRef) => {
-        // if token removed -> clear all
-        if (!newRef || !newRef.value) {
-          clearAll()
-          return
+    const cached = localStorage.getItem(STORAGE_KEY)
+    if (cached) {
+      try {
+        const parsed: CachedHistory = JSON.parse(cached)
+        if (Date.now() - parsed.lastFetched < CACHE_TTL) {
+          deposits.value = parsed.deposits
+          withdrawals.value = parsed.withdrawals
+          lastFetched.value = parsed.lastFetched
         }
-        // token appeared -> proactively refresh minimal data (balances)
-        // don't await to avoid blocking
-        void fetchBalances(true).catch(() => {
-          // swallow - error is exposed in state
-        })
-      },
-      { immediate: false }
-    )
+      } catch (err) {
+        console.warn('[HistoryStore] Failed to parse cache:', err)
+        localStorage.removeItem(STORAGE_KEY)
+      }
+    }
   }
 
-  const hasBalances = computed(() => !!balances.value && balances.value.length > 0)
+  // ─── Watchers ───────────────────────────────────────────
+  watch(
+    [deposits, withdrawals, lastFetched],
+    ([d, w, time]) => {
+      if (!time || typeof window === 'undefined') return
+      const data: CachedHistory = { deposits: d, withdrawals: w, lastFetched: time }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    },
+    { deep: true }
+  )
 
+  watch(
+    () => auth.isAuthenticated,
+    (loggedIn) => {
+      if (!loggedIn) clearHistory()
+    }
+  )
+
+  // ─── Computed ───────────────────────────────────────────
+  const hasHistory = computed(() => deposits.value.length > 0 || withdrawals.value.length > 0)
+  const hasHistoryError = computed(() => !!historyError.value)
+  const isCacheValid = computed(() =>
+    lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
+  )
+  const isLoading = computed(() => isLoadingDeposits.value || isLoadingWithdrawals.value)
+
+  // ─── Actions ─────────────────────────────────────────────
+  async function fetchUserDeposits(options?: { status?: string; token?: string; force?: boolean }): Promise<DepositItem[]> {
+    const { status, token, force = false } = options ?? {}
+    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+
+    if (!force && isCacheValid.value && deposits.value.length > 0) {
+      return deposits.value
+    }
+
+    try {
+      isLoadingDeposits.value = true
+      historyError.value = null
+      const data = await api.getUserDeposits(status, token)
+      deposits.value = data
+      lastFetched.value = Date.now()
+      return data
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to fetch deposit history'
+      historyError.value = msg
+      console.error('[HistoryStore] fetchUserDeposits failed:', err)
+      throw err
+    } finally {
+      isLoadingDeposits.value = false
+    }
+  }
+
+  async function fetchUserWithdrawals(options?: { status?: string; token?: string; force?: boolean }): Promise<DepositItem[]> {
+    const { status, token, force = false } = options ?? {}
+    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+
+    if (!force && isCacheValid.value && withdrawals.value.length > 0) {
+      return withdrawals.value
+    }
+
+    try {
+      isLoadingWithdrawals.value = true
+      historyError.value = null
+      const data = await api.getUserWithdrawals(status, token)
+      withdrawals.value = data
+      lastFetched.value = Date.now()
+      return data
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to fetch withdrawal history'
+      historyError.value = msg
+      console.error('[HistoryStore] fetchUserWithdrawals failed:', err)
+      throw err
+    } finally {
+      isLoadingWithdrawals.value = false
+    }
+  }
+
+  async function fetchDepositById(id: number): Promise<DepositItem | null> {
+    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    try {
+      return await api.getDepositById(id)
+    } catch (err: any) {
+      console.error('[HistoryStore] fetchDepositById failed:', err)
+      historyError.value = err?.message || 'Failed to fetch deposit details'
+      return null
+    }
+  }
+
+  async function fetchWithdrawalById(id: number): Promise<DepositItem | null> {
+    if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    try {
+      return await api.getWithdrawalById(id)
+    } catch (err: any) {
+      console.error('[HistoryStore] fetchWithdrawalById failed:', err)
+      historyError.value = err?.message || 'Failed to fetch withdrawal details'
+      return null
+    }
+  }
+
+  async function refreshHistory(): Promise<void> {
+    await Promise.all([
+      fetchUserDeposits({ force: true }),
+      fetchUserWithdrawals({ force: true }),
+    ])
+  }
+
+  // ─── Cache Control ───────────────────────────────────────
+  function clearHistory() {
+    deposits.value = []
+    withdrawals.value = []
+    historyError.value = null
+    lastFetched.value = null
+    isLoadingDeposits.value = false
+    isLoadingWithdrawals.value = false
+    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
+  }
+
+  function invalidateCache() {
+    lastFetched.value = null
+    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
+  }
+
+  // ─── Return ──────────────────────────────────────────────
   return {
     // state
-    balances,
     deposits,
     withdrawals,
-    loading,
-    error,
-    // getters
-    hasBalances,
+    isLoadingDeposits,
+    isLoadingWithdrawals,
+    historyError,
+    lastFetched,
+
+    // computed
+    hasHistory,
+    hasHistoryError,
+    isCacheValid,
+    isLoading,
+
     // actions
-    fetchBalances,
-    fetchDeposits,
-    fetchWithdrawals,
+    fetchUserDeposits,
+    fetchUserWithdrawals,
     fetchDepositById,
     fetchWithdrawalById,
-    clearAll,
+    refreshHistory,
+    clearHistory,
+    invalidateCache,
   }
 })
