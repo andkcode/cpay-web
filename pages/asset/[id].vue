@@ -104,16 +104,13 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
+import { useSettingsStore } from '@/stores/useSettingsStore'
 
-const props = defineProps<{ 
-  showBalance: boolean 
-}>()
-
-const showBalance= ref(true)
 const hidedBalance = '•••'
 const router = useRouter()
 
 const tokenStore = useTokenStore()
+const settingsStore = useSettingsStore()
 const authStore = useAuthStore()
 const balanceStore = useBalanceStore()
 const historyStore = useHistoryStore()
@@ -121,6 +118,7 @@ const invoiceStore = useInvoiceStore()
 const checkStore = useCheckStore()
 
 const { isLoadingTokens, tokensError } = storeToRefs(tokenStore)
+const { showBalance } = storeToRefs(settingsStore)
 const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 const { isLoadingDeposits, isLoadingWithdrawals, historyError } = storeToRefs(historyStore)
 const { isLoadingChecks, checksError } = storeToRefs(checkStore)
