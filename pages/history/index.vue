@@ -1,14 +1,21 @@
 <template>
   <div class="flex flex-col items-center justify-center w-full mt-4">
-    <section class="flex flex-col items-center justify-center text-center w-full">
-      <h2 class="text-base font-semibold uppercase self-start text-[#9b9b9b] mb-4">
+    <section
+      class="flex flex-col items-center justify-center text-center w-full"
+    >
+      <h2
+        class="text-base font-semibold uppercase self-start text-[#9b9b9b] mb-4"
+      >
         {{ $t('transactionHistory') }}
       </h2>
     </section>
 
     <section class="flex flex-col w-full">
       <!-- Loading State -->
-      <div v-if="isLoadingAny" class="flex flex-col items-center justify-center py-8">
+      <div
+        v-if="isLoadingAny"
+        class="flex flex-col items-center justify-center py-8"
+      >
         <Spinner />
         <span class="text-[#9b9b9b] mt-2">{{ $t('loading') }}</span>
       </div>
@@ -72,11 +79,9 @@
 
               <!-- Right: Amount + Status -->
               <div class="flex flex-col items-end flex-shrink-0 ml-4">
-                <p
-                  class="text-sm font-semibold"
-                  :class="getAmountColor(tx)"
-                >
-                  {{ getTransactionSign(tx) }}{{ formatAmount(tx.amount) }} {{ tx.token }}
+                <p class="text-sm font-semibold" :class="getAmountColor(tx)">
+                  {{ getTransactionSign(tx) }}{{ formatAmount(tx.amount) }}
+                  {{ tx.token }}
                 </p>
                 <p class="text-xs" :class="getStatusColor(tx.status)">
                   {{ getStatusLabel(tx.status) }}
@@ -99,7 +104,7 @@ import { useI18n } from 'vue-i18n'
 import Spinner from '@/components/Spinner.vue'
 
 // Stores
-import { useTransactionsStore } from '@/stores/useTransactionsStore'
+import { useTransactionsStore } from '~/stores/useTransferStore'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useInvoiceStore } from '@/stores/useInvoiceStore'
 import { useCheckStore } from '@/stores/useCheckStore'
@@ -107,13 +112,13 @@ import { useTokenStore } from '@/stores/useTokenStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 // API Composables
-import { useTransactionsApi } from '@/composables/useTransactionsApi'
+import { useTransactionsApi } from '~/composables/useTransferApi'
 import { useInvoiceApi } from '@/composables/useInvoiceApi'
 import { useCheckApi } from '@/composables/useCheckApi'
 import { useTokenApi } from '@/composables/useTokenApi'
 
 // Types
-import type { Transaction, TransactionType } from '@/stores/useTransactionsStore'
+import type { Transaction, TransactionType } from '~/stores/useTransferStore'
 
 // ===== Setup =====
 const router = useRouter()
@@ -179,7 +184,7 @@ const allTransactions = computed<Transaction[]>(() => {
   // Add deposits
   if (historyStore.deposits) {
     transactions.push(
-      ...historyStore.deposits.map(d => ({
+      ...historyStore.deposits.map((d) => ({
         id: d.id,
         type: 'deposit' as TransactionType,
         status: d.status.toLowerCase() as any,
@@ -194,7 +199,7 @@ const allTransactions = computed<Transaction[]>(() => {
   // Add withdrawals
   if (historyStore.withdrawals) {
     transactions.push(
-      ...historyStore.withdrawals.map(w => ({
+      ...historyStore.withdrawals.map((w) => ({
         id: w.id,
         type: 'withdrawal' as TransactionType,
         status: w.status.toLowerCase() as any,
@@ -209,7 +214,7 @@ const allTransactions = computed<Transaction[]>(() => {
   // Add invoices
   if (invoiceStore.userInvoices) {
     transactions.push(
-      ...invoiceStore.userInvoices.map(inv => ({
+      ...invoiceStore.userInvoices.map((inv) => ({
         id: inv.id,
         publicId: inv.publicId,
         type: 'invoice' as TransactionType,
@@ -226,7 +231,7 @@ const allTransactions = computed<Transaction[]>(() => {
   // Add checks
   if (checkStore.userChecks) {
     transactions.push(
-      ...checkStore.userChecks.map(check => ({
+      ...checkStore.userChecks.map((check) => ({
         id: check.id,
         publicId: check.publicId,
         type: 'check' as TransactionType,
@@ -274,20 +279,20 @@ async function initializeData() {
     // Fetch all data in parallel
     await Promise.all([
       // Fetch tokens first (needed for price info)
-      tokenApi.getAllTokens().catch(err => {
+      tokenApi.getAllTokens().catch((err) => {
         console.error('Failed to fetch tokens:', err)
       }),
       // Fetch history data
-      historyStore.fetchDeposits().catch(err => {
+      historyStore.fetchDeposits().catch((err) => {
         console.error('Failed to fetch deposits:', err)
       }),
-      historyStore.fetchWithdrawals().catch(err => {
+      historyStore.fetchWithdrawals().catch((err) => {
         console.error('Failed to fetch withdrawals:', err)
       }),
-      invoiceApi.getUserInvoices().catch(err => {
+      invoiceApi.getUserInvoices().catch((err) => {
         console.error('Failed to fetch invoices:', err)
       }),
-      checkApi.getUserChecks().catch(err => {
+      checkApi.getUserChecks().catch((err) => {
         console.error('Failed to fetch checks:', err)
       }),
     ])
@@ -410,11 +415,11 @@ function setupTelegramWebApp() {
     const WebApp = window.Telegram.WebApp
     WebApp.ready()
     WebApp.expand()
-    
+
     backButtonHandler = () => {
       router.push('/')
     }
-    
+
     WebApp.BackButton.show()
     WebApp.BackButton.onClick(backButtonHandler)
   }

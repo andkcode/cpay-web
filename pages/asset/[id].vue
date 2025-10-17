@@ -1,341 +1,195 @@
 <template>
-  <div class="min-h-screen bg-[#0a0a0a] text-white pb-20">
-    <!-- Header -->
-    <header class="sticky top-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-sm border-b border-[#282828]">
-      <div class="container mx-auto px-4 py-4">
-        <div class="flex items-center justify-between">
-          <button
-            @click="router.back()"
-            class="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
-          >
-            <UIcon name="radix-icons:arrow-left" class="w-5 h-5" />
-          </button>
-          
-          <h1 class="text-xl font-semibold">{{ token?.name || $t('asset') }}</h1>
-          
-          <div class="w-10"></div>
-        </div>
-      </div>
-    </header>
-
+  <div class="flex flex-col items-center justify-center w-full mt-4">
     <!-- Loading State -->
     <div
       v-if="isLoading"
-      class="flex flex-col items-center justify-center min-h-[60vh]"
+      class="flex flex-col items-center justify-center w-full"
     >
       <Spinner />
-      <span class="text-gray-400 mt-2">{{ $t('loading') }}</span>
+      <span class="text-gray-400">{{ $t('loading')}}</span>
     </div>
 
-    <!-- Error State -->
-    <div
-      v-else-if="hasError"
-      class="flex flex-col items-center justify-center min-h-[60vh] px-4"
-    >
-      <div class="bg-red-500/10 rounded-lg p-6 max-w-md w-full">
-        <p class="text-red-500 text-center mb-4">{{ errorMessage }}</p>
-        <button
-          @click="handleRetry"
-          class="w-full px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded transition-colors"
-        >
-          {{ $t('retry') }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Token Not Found -->
-    <div
-      v-else-if="!token"
-      class="flex flex-col items-center justify-center min-h-[60vh] px-4"
-    >
-      <UIcon name="radix-icons:exclamation-triangle" class="w-16 h-16 text-gray-500 mb-4" />
-      <p class="text-gray-400 text-center">{{ $t('tokenNotFound') }}</p>
-      <button
-        @click="router.push('/')"
-        class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+    <template v-else-if="token">
+      <!-- Token Icon & Balance -->
+      <section
+        class="flex flex-col items-center space-y-3 justify-center w-full"
       >
-        {{ $t('goHome') }}
-      </button>
-    </div>
-
-    <!-- Main Content -->
-    <main v-else class="container mx-auto px-4">
-      <!-- Token Info -->
-      <section class="flex flex-col items-center py-6 space-y-4">
         <!-- Token Icon -->
-        <div class="w-20 h-20 rounded-full bg-white flex items-center justify-center overflow-hidden">
+        <div
+          class="w-20 h-20 rounded-full bg-white flex self-center justify-self-center overflow-hidden"
+        >
           <img
-            :src="tokenIcon"
+            :src="getTokenIcon(token.symbol)"
             :alt="token.symbol"
             class="w-20 h-20"
-            @error="handleImageError"
           />
         </div>
 
-        <!-- Balance Section -->
-        <div class="text-center space-y-2 w-full max-w-md">
-          <h2 class="text-lg text-gray-400">
-            {{ $t('your') }} {{ token.name }} {{ $t('balance') }}
-          </h2>
-          
+        <!-- Balance -->
+        <div
+          class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full"
+        >
+          <h1>{{ $t('your')}} {{ token.name }} {{ $t('balance')}}</h1>
           <!-- USD Balance -->
-          <div class="relative flex flex-col items-center space-y-1">
-            <h1 class="text-4xl font-bold text-white">
-              {{ showBalance ? '$' + formatAmount(usdBalance, 2) : hidedBalance }}
-            </h1>
+           <div class="flex flex-row items-center justify-center relative">
+          <h1 class="text-3xl font-bold text-white">
+            {{
+              totalBalance
+            }}
+          </h1>
 
-            <!-- Toggle Balance Visibility -->
-            <button
-              @click="toggleShowBalance"
-              class="absolute right-4 top-1 text-[#9b9b9b] hover:text-white transition-colors"
-            >
-              <UIcon
-                :name="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
-                class="w-5 h-5"
-              />
-            </button>
-
-            <!-- Token Balance -->
-            <h2 class="text-[#9b9b9b] text-lg">
-              {{ showBalance ? formatBalance(tokenBalance) + ' ' + token.symbol : hidedBalance }}
-            </h2>
+          <!-- Eye Button absolute, centered vertically & horizontally relative to h1 -->
+          <UButton
+            size="xl"
+            :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
+            @click="toggleShowBalance"
+            class="absolute right-[-2.5rem] cursor-pointer text-[#9b9b9b] bg-transparent hover:bg-transparent active:bg-transparent"
+          />
           </div>
 
-          <!-- Price Info -->
-          <div class="flex items-center justify-center gap-2 text-sm">
-            <span class="text-gray-400">${{ formatPrice(token.price) }}</span>
-            <span
-              :class="{
-                'text-green-500': token.changePrice > 0,
-                'text-red-500': token.changePrice < 0,
-                'text-gray-400': token.changePrice === 0,
-              }"
-            >
-              {{ formatChangePrice(token.changePrice) }}%
-            </span>
-          </div>
+          <!-- Token Balance -->
+          <h2 class="text-[#9b9b9b] relative z-10">
+            {{
+              itemBalance
+            }}
+          </h2>
         </div>
       </section>
 
       <!-- Action Buttons -->
-      <section class="flex justify-center items-center gap-8 py-6">
+      <section
+        class="flex justify-center items-center w-full mt-4 mb-4 space-x-8"
+      >
         <button
-          @click="handleDepositClick"
-          class="flex flex-col items-center gap-2"
+          class="cursor-pointer flex flex-col items-center justify-center"
         >
-          <div class="w-14 h-14 bg-blue-800 hover:bg-blue-700 rounded-full flex items-center justify-center transition-colors">
-            <UIcon name="ic:round-call-received" class="w-6 h-6 text-white" />
-          </div>
-          <span class="text-white font-semibold text-sm">{{ $t('deposit') }}</span>
+          <UButton
+            @click="handleDepositClick"
+            icon="ic:round-call-received"
+            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
+          />
+          <p class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</p>
         </button>
 
+        <!-- Withdraw -->
         <button
-          @click="handleWithdrawClick"
-          class="flex flex-col items-center gap-2"
+          class="cursor-pointer flex flex-col items-center justify-center"
         >
-          <div class="w-14 h-14 bg-blue-800 hover:bg-blue-700 rounded-full flex items-center justify-center transition-colors">
-            <UIcon name="ic:round-call-made" class="w-6 h-6 text-white" />
-          </div>
-          <span class="text-white font-semibold text-sm">{{ $t('withdraw') }}</span>
+          <UButton
+            icon="ic:round-call-made"
+            @click="handleWithdrawClick"
+            class="bg-blue-800 active:bg-blue-700 hover:bg-blue-700 p-2 cursor-pointer text-white rounded-full transition-colors duration-200"
+          />
+          <p class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</p>
         </button>
       </section>
-
-      <!-- Transaction History -->
-      <section class="mt-6">
-        <TransactionHistory
-          :show-header="true"
-          :is-clickable="true"
-          :user-id="userId"
-        />
-      </section>
-    </main>
+      
+      <TransactionLabel
+        :userId="getUser()?.id"
+        :showHeader="false"
+        :isClickable="true"
+        :tokenId="token.id"
+      />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
+import TransactionLabel from '@/components/TransactionLabel.vue'
 import Spinner from '@/components/Spinner.vue'
-import TransactionHistory from '@/components/TransactionsHistory.vue'
-import { useTokenStore } from '@/stores/useTokenStore'
-import { useBalanceStore } from '@/stores/useBalanceStore'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { useTokenApi } from '@/composables/useTokenApi'
-import { useBalanceApi } from '@/composables/useBalanceApi'
+import { useTokenStore } from '@/stores/useTokenStore'
+import { useHistoryStore } from '@/stores/useHistoryStore'
+import { useBalanceStore } from '@/stores/useBalanceStore'
 
-// Route & Router
-const route = useRoute()
+const props = defineProps<{ 
+  showBalance: boolean 
+}>()
+
+const showBalance= ref(true)
+const hidedBalance = '•••'
 const router = useRouter()
 
-// Stores
 const tokenStore = useTokenStore()
-const balanceStore = useBalanceStore()
 const authStore = useAuthStore()
+const balanceStore = useBalanceStore()
+const historyStore = useHistoryStore()
+const invoiceStore = useInvoiceStore()
+const checkStore = useCheckStore()
 
-// Composables
-const { getTokenById } = useTokenApi()
-const { getBalances } = useBalanceApi()
-
-// Store refs
-const { user } = storeToRefs(authStore)
 const { isLoadingTokens, tokensError } = storeToRefs(tokenStore)
 const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
+const { isLoadingDeposits, isLoadingWithdrawals, historyError } = storeToRefs(historyStore)
+const { isLoadingChecks, checksError } = storeToRefs(checkStore)
+const { isLoadingInvoices, invoicesError } = storeToRefs(invoiceStore)
 
-// Local state
-const token = ref<any>(null)
-const showBalance = ref(true)
-const hidedBalance = '•••'
-const loading = ref(true)
-const error = ref<string | null>(null)
+const { getTokenByIdStore, getTokenIcon } = tokenStore
 
-// Computed
-const tokenId = computed(() => {
-  const id = route.params.id
-  return Number(Array.isArray(id) ? id[0] : id)
-})
+const { getAvailableBalance, getBalanceItem } = balanceStore
+const { getUser } = authStore
 
-const userId = computed(() => user.value?.telegramId)
+const token = getTokenByIdStore(Number(router.currentRoute.value.params.id))
 
-const tokenBalance = computed(() => {
-  if (!token.value) return 0
-  return balanceStore.getAvailableBalance(token.value.symbol)
-})
-
-const usdBalance = computed(() => {
-  return tokenBalance.value * (token.value?.price || 0)
-})
-
-const tokenIcon = computed(() => {
-  if (!token.value) return '/images/default-token.svg'
-  
-  if (token.value.imageBase64 && token.value.imageType) {
-    return `data:${token.value.imageType};base64,${token.value.imageBase64}`
-  }
-  
-  return '/images/default-token.svg'
-})
-
-const isLoading = computed(() => 
-  loading.value || isLoadingTokens.value || isLoadingBalances.value
+const totalBalance = computed(() => 
+  showBalance.value
+    ? `${getAvailableBalance(token.symbol)} $`
+    : hidedBalance
 )
 
-const hasError = computed(() => 
-  !!error.value || !!tokensError.value || !!balancesError.value
-)
+const itemBalance = computed(() => {
+  if (!token) return 0
 
-const errorMessage = computed(() => 
-  error.value || tokensError.value || balancesError.value || 'Unknown error'
-)
+  const balance = getBalanceItem(token.symbol)
+  return showBalance.value
+    ? `${balance?.available ?? 0} ${token.symbol}`
+    : hidedBalance
+})
 
-// Methods
-function toggleShowBalance(): void {
+
+const handleDepositClick = () => {
+  router.push({
+    name: '/deposit/chain',
+    params: { symbol: token.symbol },
+  })
+}
+
+const handleWithdrawClick = () => {
+  router.push({
+    name: '/withdraw/chain',
+    params: { symbol: token.symbol },
+  })
+}
+
+
+const toggleShowBalance = () => {
   showBalance.value = !showBalance.value
 }
 
-function formatAmount(value: number, decimals = 2): string {
-  return Number(value.toFixed(decimals)).toLocaleString('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
+const isLoading = computed(() => 
+  isLoadingTokens.value || isLoadingBalances.value || isLoadingDeposits.value || isLoadingWithdrawals.value || isLoadingChecks.value || isLoadingInvoices.value
+)
 
-function formatBalance(value: number, maxDecimals = 8): string {
-  return value.toLocaleString('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maxDecimals,
-  })
-}
+const hasError = computed(() => 
+  tokensError.value || balancesError.value || historyError.value || checksError.value || invoicesError.value
+)
 
-function formatPrice(value: number): string {
-  return value.toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-}
-
-function formatChangePrice(price: number): string {
-  const rounded = Number(price.toFixed(2))
-  return rounded > 0 ? `+${rounded}` : rounded.toString()
-}
-
-function handleImageError(event: Event): void {
-  const img = event.target as HTMLImageElement
-  img.src = '/images/default-token.svg'
-}
-
-function handleDepositClick(): void {
-  router.push({
-    path: '/deposit/chain',
-    query: { token: token.value?.symbol || '' }
-  })
-}
-
-function handleWithdrawClick(): void {
-  router.push({
-    path: '/withdraw/chain',
-    query: { token: token.value?.symbol || '' }
-  })
-}
-
-async function loadAssetData(): Promise<void> {
-  if (!tokenId.value || isNaN(tokenId.value)) {
-    error.value = 'Invalid token ID'
-    loading.value = false
-    return
-  }
-
-  try {
-    loading.value = true
-    error.value = null
-
-    // Load token and balance in parallel
-    const [tokenData] = await Promise.all([
-      getTokenById(tokenId.value),
-      balanceStore.fetchBalances()
-    ])
-
-    if (!tokenData) {
-      error.value = 'Token not found'
-      return
-    }
-
-    token.value = tokenData
-  } catch (err: any) {
-    error.value = err?.message || 'Failed to load asset data'
-    console.error('Failed to load asset data:', err)
-  } finally {
-    loading.value = false
-  }
-}
-
+const errorMessage = computed(() => 
+  tokensError.value || balancesError.value || historyError.value || checksError.value || invoicesError.value || 'Unknown error'
+)
 async function handleRetry(): Promise<void> {
-  await loadAssetData()
+  try {
+    await Promise.all([
+      balanceStore.getBalanceItem(token.symbol),
+      historyStore.fetchDepositById(token.id),
+      historyStore.fetchWithdrawalById(token.id),
+      checkStore.fetchUserChecks(),
+      invoiceStore.fetchUserInvoices(),
+    ])
+  } catch (error) {
+    console.error('Retry failed:', error)
+  }
 }
-
-// Lifecycle
-onMounted(async () => {
-  // Telegram WebApp setup
-  if (window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-    WebApp.ready()
-    WebApp.expand()
-    WebApp.BackButton.show()
-    WebApp.BackButton.onClick(() => router.back())
-  }
-
-  await loadAssetData()
-})
-
-// Watch for token ID changes
-watch(tokenId, async (newId, oldId) => {
-  if (newId !== oldId && newId) {
-    await loadAssetData()
-  }
-})
-
-// Meta
-definePageMeta({
-  middleware: 'auth',
-})
 </script>
