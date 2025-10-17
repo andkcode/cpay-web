@@ -1,7 +1,7 @@
 // stores/useHistoryStore.ts
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { Ref, ComputedRef } from 'vue'
+import type { Ref } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useHistoryApi } from '@/composables/useHistoryApi'
 
@@ -25,6 +25,7 @@ interface CachedHistory {
 }
 
 export const useHistoryStore = defineStore('history', () => {
+  // ─── Dependencies ───────────────────────────────────────
   const auth = useAuthStore()
   const api = useHistoryApi()
 
@@ -36,7 +37,7 @@ export const useHistoryStore = defineStore('history', () => {
   const historyError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
-  // ─── Load from localStorage ─────────────────────────────
+  // ─── Load Cache from localStorage ───────────────────────
   if (typeof window !== 'undefined') {
     const cached = localStorage.getItem(STORAGE_KEY)
     if (cached) {
@@ -46,9 +47,11 @@ export const useHistoryStore = defineStore('history', () => {
           deposits.value = parsed.deposits
           withdrawals.value = parsed.withdrawals
           lastFetched.value = parsed.lastFetched
+        } else {
+          localStorage.removeItem(STORAGE_KEY)
         }
       } catch (err) {
-        console.warn('[HistoryStore] Failed to parse cache:', err)
+        console.warn('[HistoryStore] Invalid cache data:', err)
         localStorage.removeItem(STORAGE_KEY)
       }
     }
@@ -75,85 +78,77 @@ export const useHistoryStore = defineStore('history', () => {
   // ─── Computed ───────────────────────────────────────────
   const hasHistory = computed(() => deposits.value.length > 0 || withdrawals.value.length > 0)
   const hasHistoryError = computed(() => !!historyError.value)
-  const isCacheValid = computed(() =>
-    lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
+  const isCacheValid = computed(
+    () => lastFetched.value && Date.now() - lastFetched.value < CACHE_TTL
   )
   const isLoading = computed(() => isLoadingDeposits.value || isLoadingWithdrawals.value)
 
-  // ─── Actions ─────────────────────────────────────────────
-  async function fetchUserDeposits(options?: { status?: string; token?: string; force?: boolean }): Promise<DepositItem[]> {
-    const { status, token, force = false } = options ?? {}
+  // ─── Helpers ────────────────────────────────────────────
+  function assertAuth() {
     if (!auth.isAuthenticated) throw new Error('Not authenticated')
+  }
+
+  async function handleFetch<T>(
+    loader: Ref<boolean>,
+    fetchFn: () => Promise<T>,
+    assignFn?: (data: T) => void
+  ): Promise<T> {
+    assertAuth()
+    loader.value = true
+    historyError.value = null
+
+    try {
+      const data = await fetchFn()
+      assignFn?.(data)
+      lastFetched.value = Date.now()
+      return data
+    } catch (err: any) {
+      console.error('[HistoryStore] Fetch failed:', err)
+      historyError.value = err?.message || 'Failed to fetch history'
+      throw err
+    } finally {
+      loader.value = false
+    }
+  }
+
+  // ─── Actions ─────────────────────────────────────────────
+  async function fetchUserDeposits(options?: { status?: string; token?: string; force?: boolean }) {
+    const { status, token, force = false } = options ?? {}
 
     if (!force && isCacheValid.value && deposits.value.length > 0) {
       return deposits.value
     }
 
-    try {
-      isLoadingDeposits.value = true
-      historyError.value = null
-      const data = await api.getUserDeposits(status, token)
-      deposits.value = data
-      lastFetched.value = Date.now()
-      return data
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch deposit history'
-      historyError.value = msg
-      console.error('[HistoryStore] fetchUserDeposits failed:', err)
-      throw err
-    } finally {
-      isLoadingDeposits.value = false
-    }
+    return handleFetch(
+      isLoadingDeposits,
+      () => api.getUserDeposits(status, token),
+      (data) => (deposits.value = data)
+    )
   }
 
-  async function fetchUserWithdrawals(options?: { status?: string; token?: string; force?: boolean }): Promise<DepositItem[]> {
+  async function fetchUserWithdrawals(options?: { status?: string; token?: string; force?: boolean }) {
     const { status, token, force = false } = options ?? {}
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
     if (!force && isCacheValid.value && withdrawals.value.length > 0) {
       return withdrawals.value
     }
 
-    try {
-      isLoadingWithdrawals.value = true
-      historyError.value = null
-      const data = await api.getUserWithdrawals(status, token)
-      withdrawals.value = data
-      lastFetched.value = Date.now()
-      return data
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch withdrawal history'
-      historyError.value = msg
-      console.error('[HistoryStore] fetchUserWithdrawals failed:', err)
-      throw err
-    } finally {
-      isLoadingWithdrawals.value = false
-    }
+    return handleFetch(
+      isLoadingWithdrawals,
+      () => api.getUserWithdrawals(status, token),
+      (data) => (withdrawals.value = data)
+    )
   }
 
-  async function fetchDepositById(id: number): Promise<DepositItem | null> {
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
-    try {
-      return await api.getDepositById(id)
-    } catch (err: any) {
-      console.error('[HistoryStore] fetchDepositById failed:', err)
-      historyError.value = err?.message || 'Failed to fetch deposit details'
-      return null
-    }
+  async function fetchDepositById(id: number) {
+    return handleFetch(ref(false), () => api.getDepositById(id))
   }
 
-  async function fetchWithdrawalById(id: number): Promise<DepositItem | null> {
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
-    try {
-      return await api.getWithdrawalById(id)
-    } catch (err: any) {
-      console.error('[HistoryStore] fetchWithdrawalById failed:', err)
-      historyError.value = err?.message || 'Failed to fetch withdrawal details'
-      return null
-    }
+  async function fetchWithdrawalById(id: number) {
+    return handleFetch(ref(false), () => api.getWithdrawalById(id))
   }
 
-  async function refreshHistory(): Promise<void> {
+  async function refreshHistory() {
     await Promise.all([
       fetchUserDeposits({ force: true }),
       fetchUserWithdrawals({ force: true }),

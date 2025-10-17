@@ -1,10 +1,8 @@
 // stores/useDepositStore.ts
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { Ref, ComputedRef } from 'vue'
 import { useDepositApi } from '@/composables/useDepositApi'
 import { useAuthStore } from '@/stores/useAuthStore'
-import type { Token, Chain } from '@/stores/useTokenStore'
 
 const CACHE_TTL = 1000 * 60 * 5 // 5 minutes
 const STORAGE_KEY = 'deposits'
