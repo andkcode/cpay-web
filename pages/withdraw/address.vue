@@ -168,7 +168,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useWithdrawalStore } from '@/stores/useWithdrawalStore'
 import { useTokenStore } from '@/stores/useTokenStore'
@@ -177,17 +177,19 @@ import { useBalanceStore } from '@/stores/useBalanceStore'
 // ---------- STATE ----------
 const toAddress = ref('')
 const withdrawAmount = ref('')
+const amountError = ref('')
+const addressError = ref('')
 const toggleComment = ref(false)
 
 // ---------- STORES ----------
 const route = useRoute()
+const router = useRouter()
 const withdrawalStore = useWithdrawalStore()
 const balanceStore = useBalanceStore()
 const tokenStore = useTokenStore()
 
 const { withdrawalError, isLoadingList, isProcessing } = storeToRefs(withdrawalStore)
 const { getTokenIcon, getChainIcon } = tokenStore
-const { createWithdrawal } = withdrawalStore
 const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- DATA ----------
@@ -207,33 +209,72 @@ const addComment = () => {
 }
 
 const confirmWithdraw = async () => {
-  if (!token.value || !chain.value || !toAddress.value || !withdrawAmount.value) {
+  amountError.value = ''
+  addressError.value = ''
+
+  const isAddressValid = validateAddressInput()
+  const isAmountValid = validateAmountInput()
+
+  if (!token.value || !chain.value) {
     console.error('Missing required fields')
     return
   }
 
+  if (!isAddressValid || !isAmountValid) {
+    return
+  }
+
   try {
-    await createWithdrawal(token.symbol, chain.name, toAddress.value, withdrawAmount.value)
+    router.push({
+      path: '/withdraw/confirm',
+      query: {
+        token: token.value.symbol,
+        chain: chain.value.name,
+        toAddress: toAddress.value,
+        amount: withdrawAmount.value,
+      },
+    })
   } catch (error) {
     console.error('[Withdrawal] Failed to create withdrawal:', error)
   }
 }
 
-const validateAddressInput = () => !!toAddress.value
-const validateAmountInput = () => Number(withdrawAmount.value) > 0
+const validateAddressInput = () => {
+  if (!toAddress.value.trim()) {
+    addressError.value = 'Address is required'
+    return false
+  }
+  addressError.value = ''
+  return true
+}
+
+const validateAmountInput = () => {
+  const amount = Number(withdrawAmount.value)
+  if (!withdrawAmount.value || isNaN(amount) || amount <= 0) {
+    amountError.value = 'Amount must be greater than 0'
+    return false
+  }
+  amountError.value = ''
+  return true
+}
+
+const isValid = computed(() => {
+  const amount = Number(withdrawAmount.value)
+  return (
+    !!toAddress.value.trim() &&
+    !isNaN(amount) &&
+    amount > 0 &&
+    !amountError.value &&
+    !addressError.value
+  )
+})
 
 // ---------- COMPUTED ----------
 const isLoading = computed(() => isLoadingList.value || isProcessing.value)
 const hasError = computed(() => !!withdrawalError.value)
 const errorMessage = computed(() => withdrawalError.value || 'Unknown error')
 
-const addressError = computed(() => (!toAddress.value ? 'Address is required' : ''))
-const amountError = computed(() => (!withdrawAmount.value ? 'Amount is required' : ''))
-
-const isValid = computed(() => !addressError.value && !amountError.value)
-
 const itemBalance = computed(() => {
-  if (!token.value) return 0
   const balance = getBalanceItem(token.value.symbol)
   return `${balance?.available ?? 0} ${token.value.symbol}`
 })
