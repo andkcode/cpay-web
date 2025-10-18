@@ -4,15 +4,6 @@ import { ref, computed, watch } from 'vue'
 import { useDepositApi } from '@/composables/useDepositApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
-const CACHE_TTL = 1000 * 60 * 5 // 5 minutes
-const STORAGE_KEY = 'deposits'
-
-interface CachedDeposits {
-  depositAddressMap: Record<string, string>
-  qrMap: Record<string, string | null>
-  lastFetched: number
-}
-
 export interface DepositWithQr {
   address: string
   qrDataUrl: string | null
@@ -30,39 +21,7 @@ export const useDepositStore = defineStore('deposit', () => {
   const depositError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
-  // ─── Load from localStorage ─────────────────────────────
-  if (typeof window !== 'undefined') {
-    const cached = localStorage.getItem(STORAGE_KEY)
-    if (cached) {
-      try {
-        const parsed: CachedDeposits = JSON.parse(cached)
-        if (Date.now() - parsed.lastFetched < CACHE_TTL) {
-          depositAddressMap.value = parsed.depositAddressMap
-          qrMap.value = parsed.qrMap
-          lastFetched.value = parsed.lastFetched
-        }
-      } catch (err) {
-        console.warn('[DepositStore] Failed to parse localStorage cache:', err)
-        localStorage.removeItem(STORAGE_KEY)
-      }
-    }
-  }
-
-  // ─── Watchers ───────────────────────────────────────────
-  watch(
-    [depositAddressMap, qrMap, lastFetched],
-    ([addresses, qrs, time]) => {
-      if (!time || typeof window === 'undefined') return
-      const data: CachedDeposits = {
-        depositAddressMap: addresses,
-        qrMap: qrs,
-        lastFetched: time,
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-    },
-    { deep: true }
-  )
-
+  // ─── Watch Auth ─────────────────────────────────────────
   watch(
     () => auth.isAuthenticated,
     (loggedIn) => {
@@ -72,9 +31,6 @@ export const useDepositStore = defineStore('deposit', () => {
 
   // ─── Computed ───────────────────────────────────────────
   const hasDeposits = computed(() => Object.keys(depositAddressMap.value).length > 0)
-  const isCacheValid = computed(() =>
-    lastFetched.value ? Date.now() - lastFetched.value < CACHE_TTL : false
-  )
   const hasDepositsError = computed(() => !!depositError.value)
   const allDeposits = computed(() => Object.values(depositAddressMap.value))
   const isLoadingDeposits = computed(() => isLoadingAddress.value || isLoadingQr.value)
@@ -94,7 +50,7 @@ export const useDepositStore = defineStore('deposit', () => {
     const force = options?.force ?? false
     if (!chainSymbol) throw new Error('Chain symbol is required')
 
-    if (!force && isCacheValid.value && depositAddressMap.value[chainSymbol]) {
+    if (!force && depositAddressMap.value[chainSymbol]) {
       return depositAddressMap.value[chainSymbol]
     }
 
@@ -132,7 +88,7 @@ export const useDepositStore = defineStore('deposit', () => {
     if (!chainSymbol || !tokenSymbol || !address) return null
 
     const key = `${chainSymbol}|${tokenSymbol}`
-    if (!force && isCacheValid.value && qrMap.value[key]) {
+    if (!force && qrMap.value[key]) {
       return qrMap.value[key]
     }
 
@@ -183,12 +139,10 @@ export const useDepositStore = defineStore('deposit', () => {
     lastFetched.value = null
     isLoadingAddress.value = false
     isLoadingQr.value = false
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   function invalidateCache() {
     lastFetched.value = null
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
   // ─── Return ──────────────────────────────────────────────
@@ -204,7 +158,6 @@ export const useDepositStore = defineStore('deposit', () => {
     // computed
     hasDeposits,
     hasDepositsError,
-    isCacheValid,
     allDeposits,
     isLoadingDeposits,
 

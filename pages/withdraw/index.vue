@@ -162,15 +162,6 @@ watch(allTokens, async (newTokens) => {
 </script>
 
 <style scoped>
-/* Smooth transitions for list items */
-.group {
-  transition: transform 0.15s ease-out;
-}
-
-.group:active {
-  transform: scale(0.98);
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

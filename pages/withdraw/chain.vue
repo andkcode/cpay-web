@@ -132,11 +132,5 @@ onMounted(async () => {
 
 <style scoped>
 /* Smooth hover effects */
-.group {
-  transition: all 0.2s ease-out;
-}
 
-.group:active {
-  transform: scale(0.98);
-}
 </style>
