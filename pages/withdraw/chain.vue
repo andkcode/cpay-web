@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
@@ -70,6 +71,7 @@ import type { Chain } from '@/composables/useTokenApi'
 
 const router = useRouter()
 const search = ref<string>('')
+const route = useRoute()
 
 const tokenStore = useTokenStore()
 const { chainsError, tokenSymbols } = storeToRefs(tokenStore)
@@ -88,16 +90,17 @@ const errorMessage = computed(() =>
 )
 
 const filteredChains = computed(() => {
-  const symbol = tokenSymbols.value?.[0]
+  const symbol = String(route.query.token || route.params.token || '')
   if (!symbol || !tokenStore.tokenChains[symbol]) return []
-  return tokenStore.tokenChains[symbol].filter((chain) =>
-    chain.fullName.toLowerCase().includes(search.value.toLowerCase()) ||
-    chain.name.toLowerCase().includes(search.value.toLowerCase())
+  return tokenStore.tokenChains[symbol].filter(
+    (chain) =>
+      chain.fullName.toLowerCase().includes(search.value.toLowerCase()) ||
+      chain.name.toLowerCase().includes(search.value.toLowerCase())
   )
 })
 
 const handleChainSelect = (chain: Chain) => {
-  const symbol = tokenSymbols.value?.[0]
+  const symbol = String(route.query.token || route.params.token || '')
   if (!symbol) return
   router.push({
     path: '/withdraw/address',
@@ -121,7 +124,7 @@ async function handleRetry() {
 
 onMounted(async () => {
   try {
-    const symbol = tokenSymbols.value?.[0]
+    const symbol = String(route.query.token || route.params.token || '')
     if (!symbol) return
     await fetchChains(symbol)
   } catch (error) {

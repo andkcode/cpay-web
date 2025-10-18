@@ -44,7 +44,7 @@
 
       <UButton
         class="flex px-0 py-0 bg-transparent cursor-pointer hover:bg-transparent active:bg-transparent text-white flex-row items-center justify-between w-full"
-        :to="`/withdraw/chain?token=${token}`"
+        :to="`/withdraw/chain?token=${token?.symbol}`"
       >
         <div class="flex flex-row items-center justify-center">
           <img
@@ -191,8 +191,15 @@ const { createWithdrawal } = withdrawalStore
 const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- DATA ----------
-const chain = tokenStore.chainMap[String(route.params.chain || route.query.chain || '')]
-const token = tokenStore.getTokenBySymbol(String(route.params.token || route.query.token || ''))
+const chain = computed(() => {
+  const key = String(route.params.chain || route.query.chain || '')
+  return tokenStore.chainMap[key]
+})
+
+const token = computed(() => {
+  const symbol = String(route.params.token || route.query.token || '')
+  return tokenStore.getTokenBySymbol(symbol)
+})
 
 // ---------- METHODS ----------
 const addComment = () => {
@@ -200,7 +207,7 @@ const addComment = () => {
 }
 
 const confirmWithdraw = async () => {
-  if (!token || !chain || !toAddress.value || !withdrawAmount.value) {
+  if (!token.value || !chain.value || !toAddress.value || !withdrawAmount.value) {
     console.error('Missing required fields')
     return
   }
@@ -226,14 +233,14 @@ const amountError = computed(() => (!withdrawAmount.value ? 'Amount is required'
 const isValid = computed(() => !addressError.value && !amountError.value)
 
 const itemBalance = computed(() => {
-  if (!token) return 0
-  const balance = getBalanceItem(token.symbol)
-  return `${balance?.available ?? 0} ${token.symbol}`
+  if (!token.value) return 0
+  const balance = getBalanceItem(token.value.symbol)
+  return `${balance?.available ?? 0} ${token.value.symbol}`
 })
 
 const balanceAvailable = computed(() => {
-  if (!token) return 0
-  return getAvailableBalance(token.symbol)
+  if (!token.value) return 0
+  return getAvailableBalance(token.value.symbol)
 })
 
 // ---------- UI CLASSES ----------
