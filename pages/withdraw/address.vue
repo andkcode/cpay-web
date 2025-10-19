@@ -169,6 +169,7 @@
 <script setup lang="ts">
 import { validateAddress } from '@/utils/validators'
 import { ref, computed } from 'vue'
+import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useWithdrawalStore } from '@/stores/useWithdrawalStore'
@@ -194,6 +195,16 @@ const { getTokenIcon, getChainIcon } = tokenStore
 const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- DATA ----------
+onMounted(() => {
+  if(getAvailableBalance(token.value.symbol) < token.value?.withdrawalFee)
+    router.push({
+      path: '/not-enough-balance',
+      query: {
+        token: token.value?.symbol,
+        chain: chain.value?.name,
+      },
+    }
+)})
 const chain = computed(() => {
   const key = String(route.params.chain || route.query.chain || '')
   return tokenStore.chainMap[key]
