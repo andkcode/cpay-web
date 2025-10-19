@@ -167,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import { validateAddress } from '@/utils/validators'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -240,13 +241,29 @@ const confirmWithdraw = async () => {
 }
 
 const validateAddressInput = () => {
-  if (!toAddress.value.trim()) {
+  const address = toAddress.value.trim()
+
+  if (!address) {
     addressError.value = 'Address is required'
     return false
   }
+
+  if (!chain.value?.name) {
+    addressError.value = 'Network not selected'
+    return false
+  }
+
+  const isValid = validateAddress(address, chain.value.name)
+
+  if (!isValid) {
+    addressError.value = `Invalid ${chain.value.fullName || chain.value.name} address`
+    return false
+  }
+
   addressError.value = ''
   return true
 }
+
 
 const validateAmountInput = () => {
   const amount = Number(withdrawAmount.value)

@@ -18,7 +18,11 @@
     <section v-else class="w-full rounded-lg flex flex-col space-y-4">
       <!-- Total Amount -->
       <div class="flex flex-row items-center space-x-3 relative">
-        <img :src="getTokenIcon(token.symbol)" alt="token" class="w-10 h-10 rounded-full" />
+        <img
+          :src="getTokenIcon(token.symbol)"
+          alt="token"
+          class="w-10 h-10 rounded-full"
+        />
         <div class="">
           <p class="text-sm text-[#9b9b9b]">{{ $t('totalAmount') }}</p>
           <p class="font-semibold">
@@ -66,7 +70,11 @@
 
       <!-- Network -->
       <div class="flex items-center space-x-3">
-        <img :src="getChainIcon(chain.name)" alt="chain" class="w-9 h-9 rounded-full" />
+        <img
+          :src="getChainIcon(chain.name)"
+          alt="chain"
+          class="w-9 h-9 rounded-full"
+        />
         <div>
           <p class="text-sm text-[#9b9b9b]">{{ $t('network') }}</p>
           <p class="font-semibold">{{ chain.fullName }} ({{ chain.name }})</p>
@@ -78,19 +86,23 @@
         <div
           class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full"
         >
-          <UIcon name="ci:arrow-up-right-md" class="text-white text-xl" />
+          <UIcon name="ic:round-call-received" class="text-white text-xl" />
         </div>
-          <div class="flex flex-col items-between justify-center w-full">
-            <p class="text-sm text-[#9b9b9b]">{{ $t('to') }}</p>
-            <div class="flex flex-row justify-between ">
+        <div class="flex flex-col items-start justify-between w-full">
+          <p class="text-sm text-[#9b9b9b]">{{ $t('to') }}</p>
+          <div class="flex flex-row items-center justify-between w-full overflow-hidden">
             <p class="font-semibold text-blue-700">{{ toAddress }}</p>
-              <button 
-                class="w-5 h-5 cursor-pointer flex flex-row duration-200 bg-blue rounded-full transition-transform text-[#9b9b9b]"
+            <Transition name="fade-scale" mode="out-in">
+              <UIcon
+                :key="copy"
+                :name="copy ? 'fluent-mdl2:accept-medium' : 'ci:copy'"
+                class="w-5 h-5 cursor-pointer duration-200 transition-transform text-[#9b9b9b]"
                 @click="copyToClipboard"
-              >Copy</button>
+              />
+            </Transition>
             </div>
-            </div>
-          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Confirm Button -->
@@ -106,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, Transition } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useWithdrawalStore } from '@/stores/useWithdrawalStore'
@@ -146,14 +158,13 @@ const withdrawAmount = computed(() => {
 // ---------- METHODS ----------
 
 const fullAmount = computed(() => {
-  return withdrawAmount.value + token.value?.withdrawalFee
+  return withdrawAmount.value + token.value.withdrawalFee
 })
 
 const confirmWithdraw = async () => {
   try {
-    await createWithdrawal(token.value.symbol, chain.value.name, withdrawAmount.value, toAddress.value)
-    }
-    catch (error) {
+    await createWithdrawal(token.value.symbol, chain.name, withdrawAmount.value, toAddress.value)
+    } catch (error) {
     console.error('[Withdrawal] Failed to create withdrawal:', error)
   }
 }
@@ -173,6 +184,7 @@ const copyToClipboard = async () => {
     setTimeout(() => {
       copy.value = false
     }, 1000)
+
   } catch (err) {
     console.error('Failed to copy:', err)
     // Fallback for older browsers or denied permissions
@@ -200,3 +212,39 @@ const isLoading = computed(() => isLoadingList.value || isProcessing.value)
 const hasError = computed(() => !!withdrawalError.value)
 const errorMessage = computed(() => withdrawalError.value || 'Unknown error')
 </script>
+<style scoped>
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.fade-scale-enter-active,
+.fade-scale-leave-active {
+  transition: all 0.3s ease;
+}
+
+.fade-scale-enter-from {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.fade-scale-enter-to {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-scale-leave-from {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.fade-scale-leave-to {
+  opacity: 0;
+  transform: scale(1.2);
+}
+</style>
