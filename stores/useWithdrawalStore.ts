@@ -77,7 +77,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
   async function createWithdrawal(
     tokenSymbol: string,
     chainName: string,
-    amount: string,
+    amount: number,
     toAddress: string
   ): Promise<Withdrawal | null> {
     if (!auth.isAuthenticated) {
