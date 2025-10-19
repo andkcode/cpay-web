@@ -196,9 +196,9 @@ const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- DATA ----------
 onMounted(() => {
-  if(getAvailableBalance(token.value.symbol) < token.value?.withdrawalFee)
+  if(getAvailableBalance(token.value.symbol) <= token.value?.withdrawalFee)
     router.push({
-      path: '/not-enough-balance',
+      path: '/withdraw/not-enough-balance',
       query: {
         token: token.value?.symbol,
         chain: chain.value?.name,
