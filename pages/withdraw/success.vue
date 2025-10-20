@@ -42,38 +42,38 @@
       <div class="flex flex-col items-center justify-center mt-2">
         <div class="flex items-center space-x-2 mb-1">
           <img
-            :src="tokenImage"
-            :alt="withdrawalData?.token"
+            :src="getTokenIcon(token.symbol)"
+            :alt="token.symbol"
             class="w-8 h-8 rounded-full"
             @error="handleImageError"
           />
           <span class="text-white text-3xl font-semibold">
-            {{ formatAmount(withdrawalAmount) }}
-            {{ withdrawalData?.token }}
+            {{ withdrawAmount }}
+            {{ token.symbol }}
           </span>
         </div>
 
         <div class="flex items-center justify-center mb-4">
           <span class="text-[#9b9b9b] text-sm">
-            ${{ formatAmount(withdrawalAmount * tokenPrice) }}
+            ${{ withdrawAmount * token.price }}
           </span>
         </div>
 
         <p class="text-center text-sm text-white max-w-[18rem]">
-          {{ $t('coinsVia') }} {{ withdrawalData?.chain }} {{ $t('willBeSendTo') }}
+          {{ $t('coinsVia') }} {{ chain.name }} {{ $t('willBeSendTo') }}
           <span class="text-blue-500 break-all">
-            {{ formatAddress(withdrawalData?.address) }}
+            {{ toAddress }}
           </span>
           {{ $t('shortly') }}
         </p>
 
         <!-- Transaction Hash (if available) -->
-        <div v-if="withdrawalData?.txHash" class="mt-6 w-full max-w-sm">
+        <div v-if="transactionHash" class="mt-6 w-full max-w-sm">
           <div class="bg-gray-900/50 border border-gray-800 rounded-lg p-4">
             <p class="text-xs text-gray-400 mb-2">{{ $t('transactionHash') }}</p>
             <div class="flex items-center justify-between space-x-2">
               <span class="text-sm text-blue-400 font-mono break-all">
-                {{ formatTxHash(withdrawalData.txHash) }}
+                {{ formatTxHash(transactionHash) }}
               </span>
               <button
                 @click="copyTxHash"
@@ -90,9 +90,9 @@
         </div>
 
         <!-- Withdrawal ID -->
-        <div v-if="withdrawalData?.id" class="mt-4">
+        <div v-if="withdrawId" class="mt-4">
           <p class="text-xs text-gray-500">
-            {{ $t('withdrawalId') }}: <span class="font-mono">{{ withdrawalData.id }}</span>
+            {{ $t('withdrawalId') }}: <span class="font-mono">{{ withdrawId }}</span>
           </p>
         </div>
       </div>
@@ -112,27 +112,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useTokenApi } from '@/composables/useTokenApi'
-import { useBalanceStore } from '@/stores/useBalanceStore'
-import { storeToRefs } from 'pinia'
+import { useTokenStore } from '@/stores/useTokenStore'
 import Spinner from '@/components/Spinner.vue'
-import type { Token } from '@/stores/useTokenStore'
-
-// ===========================
-// TYPES
-// ===========================
-
-interface WithdrawalData {
-  id?: string
-  token: string
-  chain: string
-  amount: number | string
-  address: string
-  txHash?: string
-  fee?: number
-  createdAt?: string
-}
-
 // ===========================
 // SETUP & INITIALIZATION
 // ===========================
@@ -140,17 +121,40 @@ interface WithdrawalData {
 const route = useRoute()
 const router = useRouter()
 
+const chain = computed(() => {
+  const key = String(route.params.chain || route.query.chain || '')
+  return tokenStore.chainMap[key]
+})
+
+const token = computed(() => {
+  const symbol = String(route.params.token || route.query.token || '')
+  return tokenStore.getTokenBySymbol(symbol)
+})
+
+const toAddress = computed(() => {
+  return String(route.query.toAddress || '')
+})
+
+const withdrawAmount = computed(() => {
+  return Number(route.query.amount || '')
+})
+
+const transactionHash = computed(() => {
+  return String(route.query.transactionHash || '')
+})
+
+const withdrawId = computed(() => {
+  return String(route.query.id || '')
+})
+
 // API & Store
-const { getTokenBySymbol } = useTokenApi()
-const balanceStore = useBalanceStore()
-const { isLoadingBalances } = storeToRefs(balanceStore)
+const tokenStore = useTokenStore()
+const { getTokenIcon } = tokenStore
 
 // ===========================
 // LOCAL STATE
 // ===========================
 
-const withdrawalData = ref<WithdrawalData | null>(null)
-const selectedToken = ref<Token | null>(null)
 const errorMessage = ref('')
 const initialLoadComplete = ref(false)
 const copied = ref(false)
@@ -166,76 +170,54 @@ const isLoading = computed(() =>
   !initialLoadComplete.value
 )
 
-const withdrawalAmount = computed(() => {
-  const amount = withdrawalData.value?.amount
-  return typeof amount === 'string' ? parseFloat(amount) : (amount || 0)
-})
-
-const tokenPrice = computed(() => 
-  selectedToken.value?.price || 0
-)
-
-const tokenImage = computed(() => {
-  if (!selectedToken.value) return ''
-  const token = selectedToken.value
-  
-  if (token.imageBase64 && token.imageType) {
-    return `data:${token.imageType};base64,${token.imageBase64}`
-  }
-  
-  return token.imageDataUrl || token.icon || '/default-token.png'
-})
-
 // ===========================
 // METHODS
 // ===========================
 
-/**
- * Format amount with 2 decimal places
- */
-const formatAmount = (value: number): string => {
-  if (!value || isNaN(value)) return '0.00'
-  return value.toFixed(2).replace(/\.?0+$/, '')
-}
-
-/**
- * Format transaction hash (show first 6 and last 4 characters)
- */
 const formatTxHash = (hash?: string): string => {
   if (!hash) return ''
   if (hash.length <= 10) return hash
   return `${hash.slice(0, 6)}...${hash.slice(-4)}`
 }
 
-/**
- * Format address (show first 6 and last 4 characters)
- */
-const formatAddress = (address?: string): string => {
-  if (!address) return ''
-  if (address.length <= 10) return address
-  return `${address.slice(0, 6)}...${address.slice(-4)}`
-}
-
-/**
- * Handle image loading errors
- */
-const handleImageError = (event: Event) => {
-  const target = event.target as HTMLImageElement
-  target.src = '/default-token.png'
-}
 
 /**
  * Copy transaction hash to clipboard
  */
 const copyTxHash = async () => {
-  if (!withdrawalData.value?.txHash) return
-  
   try {
-    await navigator.clipboard.writeText(withdrawalData.value.txHash)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2000)
+    // Try copying to clipboard
+    await navigator.clipboard.writeText(transactionHash.value)
+
+    // Optional haptic feedback (mobile-friendly)
+    if (navigator.vibrate) navigator.vibrate(80)
+
+    // Show success icon
+    copy.value = true
+
+    // Revert icon after 1 second
+    setTimeout(() => {
+      copy.value = false
+    }, 1000)
+
   } catch (err) {
     console.error('Failed to copy:', err)
+    // Fallback for older browsers or denied permissions
+    const textarea = document.createElement('textarea')
+    textarea.value = toAddress.value
+    document.body.appendChild(textarea)
+    textarea.select()
+    try {
+      document.execCommand('copy')
+      copy.value = true
+      setTimeout(() => {
+        copy.value = false
+      }, 1000)
+    } catch (fallbackError) {
+      console.error('Fallback copy failed:', fallbackError)
+    } finally {
+      document.body.removeChild(textarea)
+    }
   }
 }
 
@@ -264,64 +246,9 @@ const playSuccessSound = () => {
   })
 }
 
-/**
- * Load withdrawal data and token info
- */
-const loadData = async () => {
-  try {
-    // Parse withdrawal data from query
-    const queryData = route.query.withdrawalData
-    if (!queryData) {
-      throw new Error('Withdrawal data not found')
-    }
-
-    // Parse JSON data
-    withdrawalData.value = JSON.parse(queryData as string) as WithdrawalData
-
-    if (!withdrawalData.value?.token) {
-      throw new Error('Invalid withdrawal data: missing token')
-    }
-
-    // Find token from store
-    const tokenData = getTokenBySymbol(withdrawalData.value.token)
-    if (!tokenData) {
-      throw new Error(`Token ${withdrawalData.value.token} not found`)
-    }
-    selectedToken.value = tokenData
-
-    // Refresh balance in background (don't await - let it update in background)
-    balanceStore.refreshBalances().catch(err => {
-      console.warn('Failed to refresh balances:', err)
-    })
-
-  } catch (error: any) {
-    console.error('[WithdrawalSuccess] Load error:', error)
-    errorMessage.value = error.message || 'Failed to load withdrawal data'
-  } finally {
-    initialLoadComplete.value = true
-  }
-}
-
 // ===========================
 // LIFECYCLE HOOKS
 // ===========================
-
-onMounted(async () => {
-  // Initialize success sound
-  if (process.client) {
-    successSound.value = new Audio('/sounds/payment.mp3')
-  }
-
-  await loadData()
-
-  // Telegram WebApp integration
-  if (process.client && window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-    WebApp.ready()
-    WebApp.expand()
-    WebApp.BackButton.hide() // Hide back button on success page
-  }
-})
 
 // Cleanup
 onUnmounted(() => {
@@ -330,13 +257,6 @@ onUnmounted(() => {
     successSound.value = null
   }
 })
-
-// Declare global types
-declare global {
-  interface Window {
-    Telegram?: any
-  }
-}
 </script>
 
 <style scoped>

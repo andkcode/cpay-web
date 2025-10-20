@@ -289,7 +289,7 @@ const validateAmountInput = () => {
     return false
   }
 
-  if(amount <= token.value?.minWithdrawal) {
+  if(amount < token.value?.minWithdrawal) {
     amountError.value = `Min. amount is ${token.value?.minWithdrawal} ${token.value.symbol}`
     return false
   }

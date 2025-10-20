@@ -128,6 +128,7 @@ import { useTokenStore } from '@/stores/useTokenStore'
 
 // ---------- STORES ----------
 const route = useRoute()
+const router = useRouter()
 const withdrawalStore = useWithdrawalStore()
 const tokenStore = useTokenStore()
 let copy = ref(false)
@@ -162,10 +163,39 @@ const fullAmount = computed(() => {
 })
 
 const confirmWithdraw = async () => {
+  if (!token.value || !chain.value || !toAddress.value || !withdrawAmount.value) return
+
   try {
-    await createWithdrawal(token.value.symbol, chain.value.name, withdrawAmount.value, toAddress.value)
-    } catch (error) {
-    console.error('[Withdrawal] Failed to create withdrawal:', error)
+    // Create withdrawal and wait for response
+    const newWithdrawal = await createWithdrawal(
+      token.value.symbol,
+      chain.value.name,
+      withdrawAmount.value,
+      toAddress.value
+    )
+
+    // Only redirect if we got a valid response
+    if (newWithdrawal && newWithdrawal.id) {
+      router.push({
+        path: '/withdraw/success',
+        query: {
+          withdrawalData: JSON.stringify({
+            id: newWithdrawal.id,
+            token: newWithdrawal.tokenSymbol,
+            chain: newWithdrawal.chainName,
+            toAddress: newWithdrawal.toAddress,
+            amount: newWithdrawal.amount,
+            status: newWithdrawal.status,
+            txHash: newWithdrawal.txHash || null,
+            createdAt: newWithdrawal.createdAt,
+          }),
+        },
+      })
+    }
+  } catch (err) {
+    console.error('[Withdrawal] Failed to create withdrawal:', err)
+    // Optionally set an error state here
+    withdrawalError.value = err?.message || 'Withdrawal failed'
   }
 }
 
