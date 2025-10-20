@@ -278,11 +278,24 @@ const validateAddressInput = () => {
 
 const validateAmountInput = () => {
   const amount = Number(withdrawAmount.value)
+
   if (!withdrawAmount.value || isNaN(amount) || amount <= 0) {
     amountError.value = 'Amount must be greater than 0'
     return false
   }
+
+  if(amount > balanceAvailable.value) {
+    amountError.value = `Max. amount is ${balanceAvailable.value} ${token.value.symbol}`
+    return false
+  }
+
+  if(amount <= token.value?.minWithdrawal) {
+    amountError.value = `Min. amount is ${token.value?.minWithdrawal} ${token.value.symbol}`
+    return false
+  }
+
   amountError.value = ''
+
   return true
 }
 

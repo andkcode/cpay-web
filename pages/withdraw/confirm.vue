@@ -163,7 +163,7 @@ const fullAmount = computed(() => {
 
 const confirmWithdraw = async () => {
   try {
-    await createWithdrawal(token.value.symbol, chain.name, withdrawAmount.value, toAddress.value)
+    await createWithdrawal(token.value.symbol, chain.value.name, withdrawAmount.value, toAddress.value)
     } catch (error) {
     console.error('[Withdrawal] Failed to create withdrawal:', error)
   }
