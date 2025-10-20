@@ -1,12 +1,10 @@
-// stores/useHistoryStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
-import type { Ref } from 'vue'
+import { ref, computed, watch, type Ref } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { useHistoryApi } from '@/composables/useHistoryApi'
+import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
 
 const CACHE_TTL = 1000 * 60 * 5 // 5 minutes
-const STORAGE_KEY = 'history'
+const STORAGE_KEY = 'history_cache'
 
 export interface DepositItem {
   id: number
@@ -21,23 +19,30 @@ export interface DepositItem {
 interface CachedHistory {
   deposits: DepositItem[]
   withdrawals: DepositItem[]
+  transactions: TransactionUI[]
   lastFetched: number
 }
 
 export const useHistoryStore = defineStore('history', () => {
-  // ─── Dependencies ───────────────────────────────────────
+  /* ======================================================
+   * ====== DEPENDENCIES =================================
+   * ====================================================== */
   const auth = useAuthStore()
   const api = useHistoryApi()
 
-  // ─── State ──────────────────────────────────────────────
+  /* ======================================================
+   * ====== STATE =========================================
+   * ====================================================== */
   const deposits = ref<DepositItem[]>([])
   const withdrawals = ref<DepositItem[]>([])
-  const isLoadingDeposits = ref(false)
-  const isLoadingWithdrawals = ref(false)
+  const transactions = ref<TransactionUI[]>([])
+  const isLoading = ref(false)
   const historyError = ref<string | null>(null)
   const lastFetched = ref<number | null>(null)
 
-  // ─── Load Cache from localStorage ───────────────────────
+  /* ======================================================
+   * ====== CACHE LOAD (localStorage) =====================
+   * ====================================================== */
   if (typeof window !== 'undefined') {
     const cached = localStorage.getItem(STORAGE_KEY)
     if (cached) {
@@ -46,6 +51,7 @@ export const useHistoryStore = defineStore('history', () => {
         if (Date.now() - parsed.lastFetched < CACHE_TTL) {
           deposits.value = parsed.deposits
           withdrawals.value = parsed.withdrawals
+          transactions.value = parsed.transactions
           lastFetched.value = parsed.lastFetched
         } else {
           localStorage.removeItem(STORAGE_KEY)
@@ -57,13 +63,20 @@ export const useHistoryStore = defineStore('history', () => {
     }
   }
 
-  // ─── Watchers ───────────────────────────────────────────
+  /* ======================================================
+   * ====== WATCHERS ======================================
+   * ====================================================== */
   watch(
-    [deposits, withdrawals, lastFetched],
-    ([d, w, time]) => {
+    [deposits, withdrawals, transactions, lastFetched],
+    ([d, w, tx, time]) => {
       if (!time || typeof window === 'undefined') return
-      const data: CachedHistory = { deposits: d, withdrawals: w, lastFetched: time }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      const cacheData: CachedHistory = {
+        deposits: d,
+        withdrawals: w,
+        transactions: tx,
+        lastFetched: time,
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cacheData))
     },
     { deep: true }
   )
@@ -75,15 +88,19 @@ export const useHistoryStore = defineStore('history', () => {
     }
   )
 
-  // ─── Computed ───────────────────────────────────────────
+  /* ======================================================
+   * ====== COMPUTED ======================================
+   * ====================================================== */
   const hasHistory = computed(() => deposits.value.length > 0 || withdrawals.value.length > 0)
-  const hasHistoryError = computed(() => !!historyError.value)
+  const hasTransactions = computed(() => transactions.value.length > 0)
+  const hasError = computed(() => !!historyError.value)
   const isCacheValid = computed(
     () => lastFetched.value && Date.now() - lastFetched.value < CACHE_TTL
   )
-  const isLoading = computed(() => isLoadingDeposits.value || isLoadingWithdrawals.value)
 
-  // ─── Helpers ────────────────────────────────────────────
+  /* ======================================================
+   * ====== HELPERS =======================================
+   * ====================================================== */
   function assertAuth() {
     if (!auth.isAuthenticated) throw new Error('Not authenticated')
   }
@@ -111,42 +128,42 @@ export const useHistoryStore = defineStore('history', () => {
     }
   }
 
-  // ─── Actions ─────────────────────────────────────────────
+  /* ======================================================
+   * ====== ACTIONS =======================================
+   * ====================================================== */
+
+  /** Fetch user deposits */
   async function fetchUserDeposits(options?: { status?: string; token?: string; force?: boolean }) {
     const { status, token, force = false } = options ?? {}
-
-    if (!force && isCacheValid.value && deposits.value.length > 0) {
-      return deposits.value
-    }
-
-    return handleFetch(
-      isLoadingDeposits,
-      () => api.getUserDeposits(status, token),
-      (data) => (deposits.value = data)
-    )
+    if (!force && isCacheValid.value && deposits.value.length > 0) return deposits.value
+    return handleFetch(isLoading, () => api.getUserDeposits(status, token), (data) => (deposits.value = data))
   }
 
+  /** Fetch user withdrawals */
   async function fetchUserWithdrawals(options?: { status?: string; token?: string; force?: boolean }) {
     const { status, token, force = false } = options ?? {}
-
-    if (!force && isCacheValid.value && withdrawals.value.length > 0) {
-      return withdrawals.value
-    }
-
-    return handleFetch(
-      isLoadingWithdrawals,
-      () => api.getUserWithdrawals(status, token),
-      (data) => (withdrawals.value = data)
-    )
+    if (!force && isCacheValid.value && withdrawals.value.length > 0) return withdrawals.value
+    return handleFetch(isLoading, () => api.getUserWithdrawals(status, token), (data) => (withdrawals.value = data))
   }
+
+  /** Fetch single deposit by ID */
   async function fetchDepositById(id: number) {
     return handleFetch(ref(false), () => api.getDepositById(id))
   }
 
+  /** Fetch single withdrawal by ID */
   async function fetchWithdrawalById(id: number) {
     return handleFetch(ref(false), () => api.getWithdrawalById(id))
   }
 
+  /** Fetch transactions for a specific token */
+  async function fetchTokenTransactions(tokenId: number, options?: { force?: boolean }) {
+    const data = await handleFetch(isLoading, () => api.fetchTokenTransactions(tokenId, options))
+    transactions.value = data
+    return data
+  }
+
+  /** Force refresh all history */
   async function refreshHistory() {
     await Promise.all([
       fetchUserDeposits({ force: true }),
@@ -154,45 +171,61 @@ export const useHistoryStore = defineStore('history', () => {
     ])
   }
 
-  // ─── Cache Control ───────────────────────────────────────
+  /** Clear all cached history */
   function clearHistory() {
     deposits.value = []
     withdrawals.value = []
+    transactions.value = []
     historyError.value = null
     lastFetched.value = null
-    isLoadingDeposits.value = false
-    isLoadingWithdrawals.value = false
+    isLoading.value = false
     if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
+  /** Invalidate cache without clearing data */
   function invalidateCache() {
     lastFetched.value = null
     if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
   }
 
-  // ─── Return ──────────────────────────────────────────────
+  /* ======================================================
+   * ====== EXPORT ========================================
+   * ====================================================== */
   return {
     // state
     deposits,
     withdrawals,
-    isLoadingDeposits,
-    isLoadingWithdrawals,
+    transactions,
+    isLoading,
     historyError,
     lastFetched,
 
     // computed
     hasHistory,
-    hasHistoryError,
+    hasTransactions,
+    hasError,
     isCacheValid,
-    isLoading,
 
     // actions
     fetchUserDeposits,
     fetchUserWithdrawals,
     fetchDepositById,
     fetchWithdrawalById,
+    fetchTokenTransactions,
     refreshHistory,
     clearHistory,
     invalidateCache,
+
+    // helpers passthrough from API (optional UI usage)
+    formatDate: api.formatDate,
+    formatAmount: api.formatAmount,
+    getTransactionLabel: api.getTransactionLabel,
+    getTransactionIcon: api.getTransactionIcon,
+    getTransactionSign: api.getTransactionSign,
+    getTransactionColor: api.getTransactionColor,
+    getStatusLabel: api.getStatusLabel,
+    getStatusBgClass: api.getStatusBgClass,
+    getStatusBadgeClass: api.getStatusBadgeClass,
+    groupedTransactions: api.groupedTransactions,
   }
 })
