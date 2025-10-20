@@ -133,7 +133,7 @@ import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import Spinner from './Spinner.vue'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { useTokenTransactions } from '@/composables/useTokenTransactions'
+import { useHistoryStore } from '@/stores/useHistoryStore'
 
 const props = withDefaults(
   defineProps<{
@@ -155,7 +155,6 @@ const { isAuthenticated } = storeToRefs(authStore)
 const {
   transactions,
   isLoading,
-  error,
   hasTransactions,
   fetchTokenTransactions,
   formatDate,
@@ -169,14 +168,14 @@ const {
   getStatusBadgeClass,
   groupedTransactions,
   invalidateCache,
-} = useTokenTransactions()
+} = useHistoryStore()
 
 const isFetching = ref(false)
 
 async function handleRefresh() {
   try {
     isFetching.value = true
-    invalidateCache(props.tokenId)
+    invalidateCache()
     await fetchTokenTransactions(props.tokenId, { force: true })
   } finally {
     isFetching.value = false
@@ -202,7 +201,7 @@ watch(isAuthenticated, async (newAuth, oldAuth) => {
   if (newAuth && !oldAuth) {
     await fetchTokenTransactions(props.tokenId, { force: true })
   } else if (!newAuth && oldAuth) {
-    transactions.value = []
+    console.log("Unauthenticated")
   }
 })
 </script>
