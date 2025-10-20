@@ -45,7 +45,6 @@
             :src="getTokenIcon(token.symbol)"
             :alt="token.symbol"
             class="w-8 h-8 rounded-full"
-            @error="handleImageError"
           />
           <span class="text-white text-3xl font-semibold">
             {{ withdrawAmount }}
