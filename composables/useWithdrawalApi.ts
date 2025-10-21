@@ -5,14 +5,15 @@ import { useAuthApi } from '@/composables/useAuthApi'
  * ====== API Response Types ======
  */
 interface WithdrawalResponse {
-  id: number
-  tokenSymbol: string
-  chainName: string
   amount: string
-  toAddress: string
-  status: string
+  chain: string
   createdAt: string
-  [key: string]: any
+  destinationAddress: string
+  id: number
+  status: string
+  telegramId: number
+  token: string
+  txHash: string
 }
 
 interface BaseResponse<T = any> {

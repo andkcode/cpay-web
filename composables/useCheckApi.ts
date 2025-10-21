@@ -5,13 +5,16 @@ import { useAuthApi } from '@/composables/useAuthApi'
  * ====== Inline Types ======
  */
 export interface Check {
+  id: number
   publicId: string
-  userId: string
+  token: string
+  activatedByTelegramId: number
+  activatedByUsername: string
   amount: number
-  status: 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
   createdAt: string
-  updatedAt?: string
-  [key: string]: any
+  creatorTelegramId: number
+  expiresAt: string
+  statusCheck: string
 }
 
 export interface CheckPayload {
