@@ -1,6 +1,6 @@
 // stores/useDepositStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { shallowRef } from 'vue'
 import { useDepositApi } from '@/composables/useDepositApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -9,168 +9,191 @@ export interface DepositWithQr {
   qrDataUrl: string | null
 }
 
-export const useDepositStore = defineStore('deposit', () => {
-  const auth = useAuthStore()
-  const api = useDepositApi()
+interface CachedValue<T> {
+  value: T
+  expiresAt: number
+}
 
-  // ─── State ──────────────────────────────────────────────
-  const depositAddressMap = ref<Record<string, string>>({})
-  const qrMap = ref<Record<string, string | null>>({})
-  const isLoadingAddress = ref(false)
-  const isLoadingQr = ref(false)
-  const depositError = ref<string | null>(null)
-  const lastFetched = ref<number | null>(null)
+const DEPOSIT_CACHE_TTL = 5 * 60 * 1000 // 5 минут
 
-  // ─── Watch Auth ─────────────────────────────────────────
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) clearDeposits()
-    }
-  )
+export const useDepositStore = defineStore('deposit', {
+  state: () => ({
+    depositAddressMap: shallowRef<Record<string, CachedValue<string>>>({}),
+    qrMap: shallowRef<Record<string, CachedValue<string | null>>>({}),
+    isLoadingAddress: false,
+    isLoadingQr: false,
+    depositError: null as string | null,
+    lastFetched: null as number | null,
+  }),
 
-  // ─── Computed ───────────────────────────────────────────
-  const hasDeposits = computed(() => Object.keys(depositAddressMap.value).length > 0)
-  const hasDepositsError = computed(() => !!depositError.value)
-  const allDeposits = computed(() => Object.values(depositAddressMap.value))
-  const isLoadingDeposits = computed(() => isLoadingAddress.value || isLoadingQr.value)
+  getters: {
+    hasDeposits: (state): boolean => Object.keys(state.depositAddressMap).length > 0,
+    hasDepositsError: (state): boolean => !!state.depositError,
+    allDeposits: (state): string[] =>
+      Object.values(state.depositAddressMap).map((c) => c.value),
+    isLoadingDeposits: (state): boolean => state.isLoadingAddress || state.isLoadingQr,
+  },
 
-  // ─── Helpers ────────────────────────────────────────────
-  function getCachedAddress(chainSymbol: string): string | null {
-    return depositAddressMap.value[chainSymbol] || null
-  }
+  actions: {
+    isExpired(entry?: CachedValue<unknown>): boolean {
+      return !entry || Date.now() > entry.expiresAt
+    },
 
-  function getCachedQr(chainSymbol: string, tokenSymbol: string): string | null {
-    const key = `${chainSymbol}|${tokenSymbol}`
-    return qrMap.value[key] || null
-  }
+    getCachedAddress(chainSymbol: string): string | null {
+      const cached = this.depositAddressMap[chainSymbol]
+      if (!cached) return null
+      return cached.value
+    },
 
-  // ─── Actions ─────────────────────────────────────────────
-  async function fetchDepositAddress(chainSymbol: string, options?: { force?: boolean }): Promise<string> {
-    const force = options?.force ?? false
-    if (!chainSymbol) throw new Error('Chain symbol is required')
+    getCachedQr(chainSymbol: string, tokenSymbol: string): string | null {
+      const key = `${chainSymbol}|${tokenSymbol}`
+      const cached = this.qrMap[key]
+      if (!cached) return null
+      return cached.value
+    },
 
-    if (!force && depositAddressMap.value[chainSymbol]) {
-      return depositAddressMap.value[chainSymbol]
-    }
+    /**
+     * Fetch deposit address with stale-while-revalidate
+     */
+    async fetchDepositAddress(chainSymbol: string, options?: { force?: boolean }): Promise<string> {
+      const force = options?.force ?? false
+      if (!chainSymbol) throw new Error('Chain symbol is required')
 
-    if (!auth.isAuthenticated) {
-      const error = 'Not authenticated'
-      depositError.value = error
-      throw new Error(error)
-    }
+      const cached = this.depositAddressMap[chainSymbol]
+      const auth = useAuthStore()
+      const api = useDepositApi()
 
-    try {
-      isLoadingAddress.value = true
-      depositError.value = null
+      if (!auth.isAuthenticated) {
+        const error = 'Not authenticated'
+        this.depositError = error
+        throw new Error(error)
+      }
 
-      const address = await api.getDepositAddress(chainSymbol)
-      depositAddressMap.value[chainSymbol] = address
-      lastFetched.value = Date.now()
-      return address
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch deposit address'
-      depositError.value = msg
-      console.error('[DepositStore] fetchDepositAddress failed:', err)
-      throw err
-    } finally {
-      isLoadingAddress.value = false
-    }
-  }
+      // Stale-while-revalidate: если есть данные и не force → возвращаем сразу
+      if (!force && cached) {
+        if (!this.isExpired(cached)) {
+          // данные свежие
+          return cached.value
+        }
+        // данные устарели → отдаём stale, но обновляем в фоне
+        this.revalidateDepositAddress(chainSymbol)
+        return cached.value
+      }
 
-  async function fetchDepositQr(
-    chainSymbol: string,
-    tokenSymbol: string,
-    address: string,
-    options?: { force?: boolean }
-  ): Promise<string | null> {
-    const force = options?.force ?? false
-    if (!chainSymbol || !tokenSymbol || !address) return null
+      // Полностью отсутствуют данные или force → fetch напрямую
+      return await this.revalidateDepositAddress(chainSymbol)
+    },
 
-    const key = `${chainSymbol}|${tokenSymbol}`
-    if (!force && qrMap.value[key]) {
-      return qrMap.value[key]
-    }
+    /**
+     * Background refresh / revalidate helper
+     */
+    async revalidateDepositAddress(chainSymbol: string): Promise<string> {
+      const api = useDepositApi()
+      try {
+        this.isLoadingAddress = true
+        const address = await api.getDepositAddress(chainSymbol)
+        this.depositAddressMap = {
+          ...this.depositAddressMap,
+          [chainSymbol]: { value: address, expiresAt: Date.now() + DEPOSIT_CACHE_TTL },
+        }
+        this.lastFetched = Date.now()
+        return address
+      } catch (err: unknown) {
+        console.error('[DepositStore] revalidateDepositAddress failed:', err)
+        // не трогаем stale в случае ошибки
+        return this.depositAddressMap[chainSymbol]?.value ?? ''
+      } finally {
+        this.isLoadingAddress = false
+      }
+    },
 
-    if (!auth.isAuthenticated) {
-      const error = 'Not authenticated'
-      depositError.value = error
-      throw new Error(error)
-    }
+    /**
+     * Fetch deposit QR with stale-while-revalidate
+     */
+    async fetchDepositQr(
+      chainSymbol: string,
+      tokenSymbol: string,
+      address: string,
+      options?: { force?: boolean }
+    ): Promise<string | null> {
+      const force = options?.force ?? false
+      if (!chainSymbol || !tokenSymbol || !address) return null
 
-    try {
-      isLoadingQr.value = true
-      depositError.value = null
+      const key = `${chainSymbol}|${tokenSymbol}`
+      const cached = this.qrMap[key]
+      const auth = useAuthStore()
+      const api = useDepositApi()
 
-      const qr = await api.getDepositQr(chainSymbol, tokenSymbol, address)
-      qrMap.value[key] = qr
-      lastFetched.value = Date.now()
-      return qr
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch deposit QR'
-      depositError.value = msg
-      console.error('[DepositStore] fetchDepositQr failed:', err)
-      return null
-    } finally {
-      isLoadingQr.value = false
-    }
-  }
+      if (!auth.isAuthenticated) {
+        const error = 'Not authenticated'
+        this.depositError = error
+        throw new Error(error)
+      }
 
-  async function getDepositWithQr(
-    chainSymbol: string,
-    tokenSymbol: string,
-    options?: { force?: boolean }
-  ): Promise<DepositWithQr> {
-    const address = await fetchDepositAddress(chainSymbol, options)
-    const qrDataUrl = await fetchDepositQr(chainSymbol, tokenSymbol, address, options)
-    return { address, qrDataUrl }
-  }
+      if (!force && cached) {
+        if (!this.isExpired(cached)) {
+          return cached.value
+        }
+        this.revalidateDepositQr(chainSymbol, tokenSymbol, address)
+        return cached.value
+      }
 
-  async function refreshDeposits(): Promise<void> {
-    const chains = Object.keys(depositAddressMap.value)
-    await Promise.all(chains.map((chainSymbol) => fetchDepositAddress(chainSymbol, { force: true })))
-  }
+      return await this.revalidateDepositQr(chainSymbol, tokenSymbol, address)
+    },
 
-  // ─── Cache Control ───────────────────────────────────────
-  function clearDeposits() {
-    depositAddressMap.value = {}
-    qrMap.value = {}
-    depositError.value = null
-    lastFetched.value = null
-    isLoadingAddress.value = false
-    isLoadingQr.value = false
-  }
+    async revalidateDepositQr(chainSymbol: string, tokenSymbol: string, address: string): Promise<string | null> {
+      const api = useDepositApi()
+      const key = `${chainSymbol}|${tokenSymbol}`
+      try {
+        this.isLoadingQr = true
+        const qr = await api.getDepositQr(chainSymbol, tokenSymbol, address)
+        this.qrMap = {
+          ...this.qrMap,
+          [key]: { value: qr, expiresAt: Date.now() + DEPOSIT_CACHE_TTL },
+        }
+        this.lastFetched = Date.now()
+        return qr
+      } catch (err: unknown) {
+        console.error('[DepositStore] revalidateDepositQr failed:', err)
+        return this.qrMap[key]?.value ?? null
+      } finally {
+        this.isLoadingQr = false
+      }
+    },
 
-  function invalidateCache() {
-    lastFetched.value = null
-  }
+    async getDepositWithQr(
+      chainSymbol: string,
+      tokenSymbol: string,
+      options?: { force?: boolean }
+    ): Promise<DepositWithQr> {
+      const address = await this.fetchDepositAddress(chainSymbol, options)
+      const qrDataUrl = await this.fetchDepositQr(chainSymbol, tokenSymbol, address, options)
+      return { address, qrDataUrl }
+    },
 
-  // ─── Return ──────────────────────────────────────────────
-  return {
-    // state
-    depositAddressMap,
-    qrMap,
-    isLoadingAddress,
-    isLoadingQr,
-    depositError,
-    lastFetched,
+    async refreshDeposits(): Promise<void> {
+      const chains = Object.keys(this.depositAddressMap)
+      await Promise.all(chains.map((chainSymbol) => this.fetchDepositAddress(chainSymbol, { force: true })))
+    },
 
-    // computed
-    hasDeposits,
-    hasDepositsError,
-    allDeposits,
-    isLoadingDeposits,
+    clearDeposits(): void {
+      this.depositAddressMap = {}
+      this.qrMap = {}
+      this.depositError = null
+      this.lastFetched = null
+      this.isLoadingAddress = false
+      this.isLoadingQr = false
+    },
 
-    // helpers
-    getCachedAddress,
-    getCachedQr,
-
-    // actions
-    fetchDepositAddress,
-    fetchDepositQr,
-    getDepositWithQr,
-    refreshDeposits,
-    clearDeposits,
-    invalidateCache,
-  }
+    invalidateCache(): void {
+      const now = Date.now()
+      Object.keys(this.depositAddressMap).forEach((k) => {
+        this.depositAddressMap[k].expiresAt = now - 1
+      })
+      Object.keys(this.qrMap).forEach((k) => {
+        this.qrMap[k].expiresAt = now - 1
+      })
+      this.lastFetched = null
+    },
+  },
 })
