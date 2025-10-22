@@ -1,147 +1,171 @@
 // stores/useTransferStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
-import { useTransferApi } from '@/composables/useTransferApi'
+import { shallowRef, computed } from 'vue'
+import { useTransferApi, handleApiError, ApiError, Transfer } from '@/composables/useTransferApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
-export const useTransferStore = defineStore('transfer', () => {
-  const auth = useAuthStore()
-  const api = useTransferApi()
-
+/**
+ * Pinia store: transfer
+ * - state/getters/actions разделены
+ * - имена методов и интерфейсы сохранены
+ * - строгая типизация, отсутствие any
+ */
+export const useTransferStore = defineStore('transfer', {
   // ===== STATE =====
-  const transfers = ref<any[]>([])
-  const isLoading = ref(false)
-  const transferError = ref<string | null>(null)
-  const lastFetched = ref<number | null>(null)
+  state: (): {
+    transfers: ReturnType<typeof shallowRef> extends infer R ? R : unknown
+    isLoading: boolean
+    transferError: string | null
+    lastFetched: number | null
+  } => ({
+    // shallowRef уменьшает стоимость реактивности для коллекций объектов,
+    // т.к. мы не хотим глубокую рекурсивную наблюдаемость на каждом поле Transfer
+    transfers: shallowRef<Transfer[]>([]),
+    isLoading: false,
+    transferError: null,
+    lastFetched: null,
+  }),
 
-  // ===== COMPUTED =====
-  const hasTransfers = computed(() => transfers.value.length > 0)
-  const isCacheValid = computed(() =>
-    lastFetched.value ? Date.now() - lastFetched.value < 1000 * 60 * 5 : false // 5 min TTL in memory only
-  )
-  const hasError = computed(() => !!transferError.value)
-  const sortedTransfers = computed(() => {
-    return [...transfers.value].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    )
-  })
-
-  // ===== WATCHERS =====
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) clearTransfers()
-    }
-  )
+  // ===== GETTERS =====
+  getters: {
+    hasTransfers: (state) => Array.isArray(state.transfers) && state.transfers.length > 0,
+    isCacheValid: (state) => {
+      const ttlMs = 1000 * 60 * 5 // 5 minutes
+      return !!state.lastFetched && Date.now() - state.lastFetched < ttlMs
+    },
+    hasError: (state) => !!state.transferError,
+    sortedTransfers: (state): Transfer[] => {
+      // безопасная копия + сортировка по createdAt (desc)
+      const arr = Array.isArray(state.transfers) ? [...(state.transfers as Transfer[])] : []
+      return arr.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    },
+    // helper to get transfer by id
+    getTransferByIdFromState: (state) => {
+      return (id: number) => (state.transfers as Transfer[]).find((t) => t.id === id) ?? null
+    },
+  },
 
   // ===== ACTIONS =====
-  async function fetchTransfers(options?: { force?: boolean }): Promise<void> {
-    const force = options?.force ?? false
-    if (!force && isCacheValid.value && hasTransfers.value) return
+  actions: {
+    /**
+     * fetchTransfers
+     * - options.force?: boolean — принудительное обновление, минует кеш
+     */
+    async fetchTransfers(options?: { force?: boolean }): Promise<void> {
+      const force = options?.force ?? false
+      // быстрые проверки кеша/аутентификации
+      if (!force && this.isCacheValid && this.hasTransfers) return
 
-    if (!auth.isAuthenticated) {
-      const error = 'Not authenticated'
-      transferError.value = error
-      throw new Error(error)
-    }
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) {
+        const msg = 'Not authenticated'
+        this.transferError = msg
+        throw new ApiError(msg, { status: 'unauthenticated' })
+      }
 
-    try {
-      isLoading.value = true
-      transferError.value = null
-      const data = await api.getUserTransfers()
-      transfers.value = data
-      lastFetched.value = Date.now()
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch transfers'
-      transferError.value = msg
-      console.error('[TransferStore] fetchTransfers failed:', err)
-    } finally {
-      isLoading.value = false
-    }
-  }
+      const api = useTransferApi()
+      try {
+        this.isLoading = true
+        this.transferError = null
+        const data = await api.getUserTransfers()
+        // присвоение в shallowRef
+        this.transfers = data
+        this.lastFetched = Date.now()
+      } catch (err) {
+        const apiErr = handleApiError(err)
+        this.transferError = apiErr.message
+        // логирование в консоль — допустимо на уровне store
+        console.error('[TransferStore] fetchTransfers failed:', apiErr)
+        // НЕ бросаем дальше, если хотим, чтобы UI просто получил transferError;
+        // но поведение сохраняется — в исходнике ошибка логировалась и не пробрасывалась
+      } finally {
+        this.isLoading = false
+      }
+    },
 
-  async function fetchTransferById(id: number): Promise<any | null> {
-    if (!auth.isAuthenticated) {
-      const error = 'Not authenticated'
-      transferError.value = error
-      throw new Error(error)
-    }
+    /**
+     * fetchTransferById
+     * - Получает трансфер и обновляет локальный массив (merge/insert)
+     */
+    async fetchTransferById(id: number): Promise<Transfer | null> {
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) {
+        const msg = 'Not authenticated'
+        this.transferError = msg
+        throw new ApiError(msg, { status: 'unauthenticated' })
+      }
 
-    try {
-      isLoading.value = true
-      transferError.value = null
-      const transfer = await api.getTransferById(id)
-      const index = transfers.value.findIndex((t) => t.id === transfer.id)
-      if (index !== -1) transfers.value[index] = transfer
-      else transfers.value.unshift(transfer)
-      return transfer
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch transfer'
-      transferError.value = msg
-      console.error('[TransferStore] fetchTransferById failed:', err)
-      return null
-    } finally {
-      isLoading.value = false
-    }
-  }
+      const api = useTransferApi()
+      try {
+        this.isLoading = true
+        this.transferError = null
+        const transfer = await api.getTransferById(id)
 
-  async function createTransfer(data: {
-    receiverTelegramId: number
-    tokenSymbol: string
-    amount: number
-  }): Promise<any | null> {
-    if (!auth.isAuthenticated) {
-      const error = 'Not authenticated'
-      transferError.value = error
-      throw new Error(error)
-    }
+        // merge/update local cache
+        const existingIndex = (this.transfers as Transfer[]).findIndex((t) => t.id === transfer.id)
+        if (existingIndex !== -1) {
+          // обновляем конкретный элемент - сохраняем shallowRef
+          const copy = [...(this.transfers as Transfer[])]
+          copy[existingIndex] = transfer
+          this.transfers = copy
+        } else {
+          this.transfers = [transfer, ...(this.transfers as Transfer[])]
+        }
 
-    try {
-      isLoading.value = true
-      transferError.value = null
-      const newTransfer = await api.createTransfer(data)
-      transfers.value.unshift(newTransfer)
-      return newTransfer
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to create transfer'
-      transferError.value = msg
-      console.error('[TransferStore] createTransfer failed:', err)
-      return null
-    } finally {
-      isLoading.value = false
-    }
-  }
+        return transfer
+      } catch (err) {
+        const apiErr = handleApiError(err)
+        this.transferError = apiErr.message
+        console.error('[TransferStore] fetchTransferById failed:', apiErr)
+        return null
+      } finally {
+        this.isLoading = false
+      }
+    },
 
-  function clearTransfers() {
-    transfers.value = []
-    transferError.value = null
-    lastFetched.value = null
-    isLoading.value = false
-  }
+    /**
+     * createTransfer
+     * - Создаёт трансфер через API и добавляет его в state
+     */
+    async createTransfer(data: {
+      receiverTelegramId: number
+      tokenSymbol: string
+      amount: number
+    }): Promise<Transfer | null> {
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) {
+        const msg = 'Not authenticated'
+        this.transferError = msg
+        throw new ApiError(msg, { status: 'unauthenticated' })
+      }
 
-  function invalidateCache() {
-    lastFetched.value = null
-  }
+      const api = useTransferApi()
+      try {
+        this.isLoading = true
+        this.transferError = null
+        const newTransfer = await api.createTransfer(data)
+        // prepend
+        this.transfers = [newTransfer, ...(this.transfers as Transfer[])]
+        return newTransfer
+      } catch (err) {
+        const apiErr = handleApiError(err)
+        this.transferError = apiErr.message
+        console.error('[TransferStore] createTransfer failed:', apiErr)
+        return null
+      } finally {
+        this.isLoading = false
+      }
+    },
 
-  // ===== RETURN =====
-  return {
-    // state
-    transfers,
-    isLoading,
-    transferError,
-    lastFetched,
+    clearTransfers() {
+      this.transfers = []
+      this.transferError = null
+      this.lastFetched = null
+      this.isLoading = false
+    },
 
-    // computed
-    sortedTransfers,
-    hasTransfers,
-    hasError,
-    isCacheValid,
-
-    // actions
-    fetchTransfers,
-    fetchTransferById,
-    createTransfer,
-    clearTransfers,
-    invalidateCache,
-  }
+    invalidateCache() {
+      this.lastFetched = null
+    },
+  },
 })

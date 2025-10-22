@@ -1,9 +1,12 @@
+// composables/useTransferApi.ts
+import { ref } from 'vue'
 import { useAuthApi } from '@/composables/useAuthApi'
 
 /**
  * ====== API Response Types ======
+ * (Имена интерфейсов оставлены как в исходнике)
  */
-interface BaseResponse<T = any> {
+interface BaseResponse<T = unknown> {
   status: string
   message?: string
   data?: T
@@ -21,17 +24,8 @@ export interface Transfer {
   status: string
 }
 
-interface TransferResponse {
-  status: string
-  data: Transfer
-  message?: string
-}
-
-interface TransfersResponse {
-  status: string
-  data: Transfer[]
-  message?: string
-}
+interface TransferResponse extends BaseResponse<Transfer> {}
+interface TransfersResponse extends BaseResponse<Transfer[]> {}
 
 export interface CreateTransferRequest {
   receiverTelegramId: number
@@ -40,93 +34,125 @@ export interface CreateTransferRequest {
 }
 
 /**
+ * Простая типизированная ошибка API для унифицированной обработки
+ */
+export class ApiError extends Error {
+  public code?: string | number
+  public status?: string
+  constructor(message: string, opts?: { code?: string | number; status?: string }) {
+    super(message)
+    this.name = 'ApiError'
+    if (opts?.code) this.code = opts.code
+    if (opts?.status) this.status = opts.status
+  }
+}
+
+/**
+ * handleApiError — централизованный парсер ошибок для composable-ов и store
+ */
+export function handleApiError(err: unknown): ApiError {
+  // простая, но надёжная детекция сообщения
+  if (!err) return new ApiError('Unknown error')
+
+  if (err instanceof ApiError) return err
+
+  if (err instanceof Error) {
+    return new ApiError(err.message)
+  }
+
+  try {
+    // try to parse any structure-like response
+    const obj = err as Record<string, any>
+    const msg = obj?.message ?? obj?.error ?? JSON.stringify(obj)
+    return new ApiError(String(msg))
+  } catch {
+    return new ApiError('Unknown error')
+  }
+}
+
+/**
  * ====== useTransferApi Composable ======
  * Low-level API wrapper for transfer-related endpoints
  * - Uses useAuthApi for JWT handling (auto refresh)
- * - Does NOT manage state — that’s the store’s job
+ * - Does NOT manage store state — that's the store's responsibility
  */
 export function useTransferApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
-  /**
-   * Create a new transfer
-   * POST /transfers/create
-   */
+  // локальный флаг (read-only) — может быть полезен для UI при вызове напрямую из компонента
+  const isFetching = ref(false)
+
   async function createTransfer(data: CreateTransferRequest): Promise<Transfer> {
     if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
+      throw new ApiError('Not authenticated', { status: 'unauthenticated' })
     }
 
     if (!data?.receiverTelegramId || !data?.tokenSymbol || !data?.amount) {
-      throw new Error('Invalid transfer data')
+      throw new ApiError('Invalid transfer data', { status: 'validation_error' })
     }
 
     try {
-      const response = await fetchWithJwt<TransferResponse>('/transfers/create', {
+      isFetching.value = true
+      const res = await fetchWithJwt<TransferResponse>('/transfers/create', {
         method: 'POST',
         body: data,
       })
 
-      const transfer = response?.data
-      if (!transfer) {
-        throw new Error(response?.message || 'Failed to create transfer')
+      if (!res || !res.data) {
+        throw new ApiError(res?.message ?? 'Failed to create transfer')
       }
 
-      return transfer
-    } catch (err: any) {
-      console.error('createTransfer error:', err)
-      throw new Error(err?.message || 'Transfer creation failed')
+      return res.data
+    } catch (err) {
+      throw handleApiError(err)
+    } finally {
+      isFetching.value = false
     }
   }
 
-  /**
-   * Get a specific transfer by ID
-   * GET /transfers/{id}
-   */
   async function getTransferById(id: number): Promise<Transfer> {
     if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
+      throw new ApiError('Not authenticated', { status: 'unauthenticated' })
     }
 
     if (!id) {
-      throw new Error('Transfer ID is required')
+      throw new ApiError('Transfer ID is required', { status: 'validation_error' })
     }
 
     try {
-      const response = await fetchWithJwt<TransferResponse>(`/transfers/${id}`, {
+      isFetching.value = true
+      const res = await fetchWithJwt<TransferResponse>(`/transfers/${id}`, {
         method: 'GET',
       })
 
-      const transfer = response?.data
-      if (!transfer) {
-        throw new Error('Transfer not found')
+      if (!res || !res.data) {
+        throw new ApiError(res?.message ?? 'Transfer not found', { status: 'not_found' })
       }
 
-      return transfer
-    } catch (err: any) {
-      console.error(`getTransferById(${id}) error:`, err)
-      throw new Error(err?.message || 'Failed to fetch transfer')
+      return res.data
+    } catch (err) {
+      throw handleApiError(err)
+    } finally {
+      isFetching.value = false
     }
   }
 
-  /**
-   * Get all user transfers
-   * GET /transfers/user
-   */
   async function getUserTransfers(): Promise<Transfer[]> {
     if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
+      throw new ApiError('Not authenticated', { status: 'unauthenticated' })
     }
 
     try {
-      const response = await fetchWithJwt<TransfersResponse>('/transfers/user', {
+      isFetching.value = true
+      const res = await fetchWithJwt<TransfersResponse>('/transfers/user', {
         method: 'GET',
       })
 
-      return response?.data ?? []
-    } catch (err: any) {
-      console.error('getUserTransfers error:', err)
-      throw new Error(err?.message || 'Failed to fetch user transfers')
+      return res?.data ?? []
+    } catch (err) {
+      throw handleApiError(err)
+    } finally {
+      isFetching.value = false
     }
   }
 
@@ -135,20 +161,20 @@ export function useTransferApi() {
     getTransferById,
     getUserTransfers,
     isAuthenticated,
+    // read-only indicator
+    isFetching: readonly(isFetching),
   }
 }
 
 /**
  * ====== useFullTransferApi Composable ======
- * High-level wrapper combining API with store integration
- * Use this in components for automatic state management
+ * High-level wrapper keeping backward compatibility (альясы)
  */
 export function useFullTransferApi() {
   const api = useTransferApi()
 
   return {
     ...api,
-    // Optional backward compatibility aliases
     fetchAllTransfers: api.getUserTransfers,
     fetchTransferById: api.getTransferById,
     sendTransfer: api.createTransfer,
