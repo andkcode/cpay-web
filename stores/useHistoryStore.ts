@@ -202,14 +202,33 @@ export const useHistoryStore = defineStore('history', {
       options?: { force?: boolean }
     ) {
       const api = useHistoryApi()
+
       try {
         const detail = await this.handleFetch(() => api.getTransactionDetails(id, type, options))
-        // Optionally update main transactions list if relevant
+
         if (detail) {
-          const index = this.transactions.findIndex((t) => String(t.id) === String(id) && t.type === type)
-          if (index >= 0) this.transactions[index] = detail
-          else this.transactions.unshift(detail)
+          // Normalize ID type for reliable comparison
+          const normalizedId = String(detail.id)
+
+          // Find existing transaction by ID + type
+          const index = this.transactions.findIndex(
+            (t) => String(t.id) === normalizedId && t.type === type
+          )
+
+          if (index >= 0) {
+            // Update the existing transaction in place
+            this.transactions.splice(index, 1, detail)
+          } else {
+            // Add new transaction to the top of the list
+            this.transactions.unshift(detail)
+          }
+
+          // ✅ Deduplicate transactions (defensive measure)
+          this.transactions = this.transactions.filter(
+            (v, i, a) => i === a.findIndex(t => String(t.id) === String(v.id) && t.type === v.type)
+          )
         }
+
         return detail
       } catch (err) {
         console.error('[HistoryStore] Failed to fetch transaction details:', err)

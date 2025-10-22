@@ -165,7 +165,7 @@
               <div class="flex flex-col space-y-1 items-start justify-center">
                 <span class="text-xs text-[#9b9b9b]">{{ $t('chain') }}</span>
                 <h3 class="text-sm text-white font-semibold">
-                  {{ chain.fullName }}
+                  {{ chainData.fullName }}
                 </h3>
               </div>
             </div>
@@ -348,7 +348,10 @@ const tokenData = computed(() => {
 const tokenPrice = computed(() => tokenData.value?.price || 0)
 const withdrawalFee = computed(() => tokenData.value?.withdrawalFee || 0)
 
-const chain = computed(() => tokenStore.getChainByName(transaction.value?.chain || ''))
+const chainData = computed(() => {
+  if (!transaction.value?.chain) return null
+  return tokenStore.getChainByName(transaction.value.chain, transaction.value.token)
+})
 
 const tokenIcon = computed(() => {
   if (!transaction.value?.token) return null
@@ -357,7 +360,6 @@ const tokenIcon = computed(() => {
 
 const chainIcon = computed(() => {
   if (!transaction.value?.chain) return '/chain/default-chain.png'
-  console.log(transaction.value.chain)
   return tokenStore.getChainIcon(transaction.value.chain)
 })
 
@@ -459,9 +461,8 @@ function formatDate(dateStr: string) {
 
   // Otherwise
   const options: Intl.DateTimeFormatOptions = {
-    month: 'long',
+    month: 'short',
     day: 'numeric',
-    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
@@ -513,7 +514,13 @@ async function fetchTransaction() {
       if (!token) {
         await tokenStore.fetchTokens({ force: true })
       }
+
+      if (transaction.value.chain) {
+        await tokenStore.fetchChains(transaction.value.token)
+        console.log('Chains loaded:', tokenStore.getTokenChains(transaction.value.token))
+      }
     }
+
   } catch (err: any) {
     console.error('Error fetching transaction:', err)
     error.value = err.message || 'Failed to fetch transaction'
