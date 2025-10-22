@@ -1,4 +1,5 @@
 // composables/useWithdrawalApi.ts
+import { computed } from 'vue'
 import { useAuthApi } from '@/composables/useAuthApi'
 
 /**
@@ -35,6 +36,42 @@ interface WithdrawalListResponse {
 }
 
 /**
+ * ====== Helper Error Types & Utils ======
+ */
+class ApiError extends Error {
+  public status?: string
+  public code?: string | number | undefined
+  public original?: unknown
+
+  constructor(message: string, opts?: { status?: string; code?: string | number; original?: unknown }) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = opts?.status
+    this.code = opts?.code
+    this.original = opts?.original
+  }
+}
+
+/**
+ * Centralized API error handler used by this composable.
+ * It normalizes different error shapes to ApiError.
+ */
+function handleApiError(err: unknown, fallbackMessage = 'API request failed'): never {
+  // try to pull message/status from common shapes (fetch, axios, etc.)
+  const anyErr = err as any
+  const message =
+    anyErr?.message ??
+    anyErr?.response?.data?.message ??
+    anyErr?.response?.data?.error ??
+    anyErr?.response?.statusText ??
+    fallbackMessage
+
+  const status = anyErr?.response?.data?.status ?? anyErr?.response?.status ?? undefined
+
+  throw new ApiError(message, { status, original: err })
+}
+
+/**
  * ====== useWithdrawalApi Composable ======
  * Low-level API wrapper for withdrawal-related endpoints
  * Works with useAuthApi for JWT handling
@@ -43,8 +80,11 @@ interface WithdrawalListResponse {
 export function useWithdrawalApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
 
+  const authOk = computed(() => !!isAuthenticated.value)
+
   /**
    * Create a new withdrawal
+   * NOTE: original signature uses amount: string (kept intentionally to preserve names & types)
    */
   async function createWithdrawal(
     tokenSymbol: string,
@@ -52,12 +92,12 @@ export function useWithdrawalApi() {
     amount: string,
     toAddress: string
   ): Promise<WithdrawalResponse> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
+    if (!authOk.value) {
+      throw new ApiError('Not authenticated')
     }
 
     if (!tokenSymbol || !chainName || !amount || !toAddress) {
-      throw new Error('Missing required fields')
+      throw new ApiError('Missing required fields')
     }
 
     try {
@@ -66,14 +106,16 @@ export function useWithdrawalApi() {
         body: { tokenSymbol, chainName, amount, toAddress },
       })
 
-      if (response.status !== 'success' || !response.data) {
-        throw new Error(response.message || 'Failed to create withdrawal')
+      if (!response || response.status !== 'success' || !response.data) {
+        throw new ApiError(response?.message || 'Failed to create withdrawal', {
+          status: response?.status,
+          original: response,
+        })
       }
 
       return response.data
-    } catch (err: any) {
-      console.error('createWithdrawal error:', err)
-      throw new Error(err?.message || 'Withdrawal creation failed')
+    } catch (err: unknown) {
+      handleApiError(err, 'Withdrawal creation failed')
     }
   }
 
@@ -81,12 +123,12 @@ export function useWithdrawalApi() {
    * Get a specific withdrawal by ID
    */
   async function getWithdrawalById(id: number): Promise<WithdrawalResponse> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
+    if (!authOk.value) {
+      throw new ApiError('Not authenticated')
     }
 
-    if (!id) {
-      throw new Error('Withdrawal ID is required')
+    if (!id && id !== 0) {
+      throw new ApiError('Withdrawal ID is required')
     }
 
     try {
@@ -94,14 +136,13 @@ export function useWithdrawalApi() {
         method: 'GET',
       })
 
-      if (response.status !== 'success' || !response.data) {
-        throw new Error(response.message || 'Withdrawal not found')
+      if (!response || response.status !== 'success' || !response.data) {
+        throw new ApiError(response?.message || 'Withdrawal not found', { status: response?.status, original: response })
       }
 
       return response.data
-    } catch (err: any) {
-      console.error(`getWithdrawalById(${id}) error:`, err)
-      throw new Error(err?.message || 'Failed to fetch withdrawal')
+    } catch (err: unknown) {
+      handleApiError(err, `Failed to fetch withdrawal id=${id}`)
     }
   }
 
@@ -109,11 +150,9 @@ export function useWithdrawalApi() {
    * Get all withdrawals for the current user
    * Optionally filter by status or token
    */
-  async function getUserWithdrawals(
-    params?: { status?: string; token?: string }
-  ): Promise<WithdrawalResponse[]> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
+  async function getUserWithdrawals(params?: { status?: string; token?: string }): Promise<WithdrawalResponse[]> {
+    if (!authOk.value) {
+      throw new ApiError('Not authenticated')
     }
 
     try {
@@ -122,10 +161,10 @@ export function useWithdrawalApi() {
         params,
       })
 
+      // return empty array gracefully if API returns no data
       return response?.data ?? []
-    } catch (err: any) {
-      console.error('getUserWithdrawals error:', err)
-      throw new Error(err?.message || 'Failed to fetch user withdrawals')
+    } catch (err: unknown) {
+      handleApiError(err, 'Failed to fetch user withdrawals')
     }
   }
 
@@ -133,7 +172,7 @@ export function useWithdrawalApi() {
     createWithdrawal,
     getWithdrawalById,
     getUserWithdrawals,
-    isAuthenticated,
+    isAuthenticated, // original export preserved
   }
 }
 

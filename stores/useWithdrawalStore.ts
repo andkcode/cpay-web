@@ -1,6 +1,6 @@
 // stores/useWithdrawalStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { shallowRef, computed, watch } from 'vue'
 import { useWithdrawalApi } from '@/composables/useWithdrawalApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -19,30 +19,31 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
   const auth = useAuthStore()
   const api = useWithdrawalApi()
 
-  // ─── State ──────────────────────────────────────────────
-  const withdrawals = ref<Withdrawal[]>([])
-  const isLoadingList = ref(false)
-  const isProcessing = ref(false)
-  const withdrawalError = ref<string | null>(null)
-  const lastFetched = ref<number | null>(null)
+  // ─── State (use shallowRef to avoid deep reactivity on arrays/objects) ──────────────────────────────
+  const withdrawals = shallowRef<Withdrawal[]>([]) // preserves structure but avoids deep reactive overhead
+  const isLoadingList = shallowRef(false)
+  const isProcessing = shallowRef(false)
+  const withdrawalError = shallowRef<string | null>(null)
+  const lastFetched = shallowRef<number | null>(null)
 
   // ─── Computed ───────────────────────────────────────────
-  const hasWithdrawals = computed(() => withdrawals.value.length > 0)
+  const hasWithdrawals = computed(() => (withdrawals.value?.length ?? 0) > 0)
   const isBusy = computed(() => isLoadingList.value || isProcessing.value)
   const hasWithdrawalError = computed(() => !!withdrawalError.value)
 
   const completedWithdrawals = computed(() =>
-    withdrawals.value.filter(w => w.status === 'completed')
+    (withdrawals.value ?? []).filter((w) => w.status === 'completed')
   )
 
   const pendingWithdrawals = computed(() =>
-    withdrawals.value.filter(w => w.status === 'pending')
+    (withdrawals.value ?? []).filter((w) => w.status === 'pending')
   )
 
   // ─── Actions ─────────────────────────────────────────────
 
   /**
    * Fetch all user withdrawals
+   * options.force bypasses in-flight guard and reloads data
    */
   async function fetchWithdrawals(options?: { force?: boolean }): Promise<Withdrawal[]> {
     if (!auth.isAuthenticated) {
@@ -51,6 +52,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
       throw new Error(error)
     }
 
+    // Prevent duplicate parallel list loads unless forced
     if (isLoadingList.value && !options?.force) return withdrawals.value
 
     try {
@@ -58,6 +60,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
       withdrawalError.value = null
 
       const data = await api.getUserWithdrawals()
+      // Normalize & map to internal Withdrawal shape if needed (keeps same shape here)
       withdrawals.value = Array.isArray(data) ? data : []
       lastFetched.value = Date.now()
       return withdrawals.value
@@ -65,7 +68,8 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
       const msg = err?.message || 'Failed to fetch withdrawals'
       withdrawalError.value = msg
       console.error('[WithdrawalStore] fetchWithdrawals failed:', err)
-      return []
+      // Return current list (possibly empty) to preserve non-throwing callers, as original behavior implied
+      return withdrawals.value
     } finally {
       isLoadingList.value = false
     }
@@ -73,6 +77,9 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
 
   /**
    * Create a new withdrawal
+   *
+   * NOTE: original store signature uses amount: number (preserved).
+   * The API expects amount: string — convert here explicitly to avoid type mismatch.
    */
   async function createWithdrawal(
     tokenSymbol: string,
@@ -90,9 +97,16 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
       isProcessing.value = true
       withdrawalError.value = null
 
-      const newWithdrawal = await api.createWithdrawal(tokenSymbol, chainName, amount, toAddress)
+      // convert numeric amount to string because API type is string
+      const amountStr = String(amount)
+      const newWithdrawal = await api.createWithdrawal(tokenSymbol, chainName, amountStr, toAddress)
+
       // Optimistic update — add to list immediately
-      withdrawals.value.unshift(newWithdrawal)
+      if (newWithdrawal) {
+        // unshift on a shallowRef array
+        withdrawals.value = [newWithdrawal, ...(withdrawals.value ?? [])]
+      }
+
       return newWithdrawal
     } catch (err: any) {
       const msg = err?.message || 'Failed to create withdrawal'
@@ -112,11 +126,17 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
 
     try {
       const updated = await api.getWithdrawalById(id)
-      const index = withdrawals.value.findIndex(w => w.id === id)
+      if (!updated) return null
+
+      const existing = withdrawals.value ?? []
+      const index = existing.findIndex((w) => w.id === id)
       if (index !== -1) {
-        withdrawals.value[index] = updated
+        // immutable update to keep change detection predictable
+        const next = existing.slice()
+        next[index] = updated
+        withdrawals.value = next
       } else {
-        withdrawals.value.unshift(updated)
+        withdrawals.value = [updated, ...existing]
       }
       return updated
     } catch (err: any) {
@@ -137,6 +157,7 @@ export const useWithdrawalStore = defineStore('withdrawal', () => {
   }
 
   // ─── Watch Authentication ───────────────────────────────
+  // When user logs out, clear sensitive data
   watch(
     () => auth.isAuthenticated,
     (loggedIn) => {
