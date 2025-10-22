@@ -1,3 +1,4 @@
+// stores/useAuthStore.ts
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
@@ -15,13 +16,18 @@ const STORAGE_TOKEN_KEY = 'cpay_jwt' // localStorage key (persistent)
 const STORAGE_EXPIRES_KEY = 'cpay_jwt_expires'
 
 export const useAuthStore = defineStore('auth', () => {
-  // In-memory reactive token + user (primary source)
+  /**
+   * state:
+   * token, expiresAt, user — единственные реактивные источники состояния
+   * (минимально необходимые, чтобы избежать избыточной реактивности)
+   */
   const token = ref<string | null>(null)
   const expiresAt = ref<number | null>(null)
   const user = ref<TelegramUser | null>(null)
 
-  // Load from localStorage on client init
-  function hydrateFromStorage() {
+  /* ------------------------ Helpers (local) --------------------- */
+
+  function hydrateFromStorage(): void {
     if (!process.client) return
     try {
       const t = localStorage.getItem(STORAGE_TOKEN_KEY)
@@ -34,8 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // Persist helpers: write to localStorage (or remove)
-  function setToken(t: string | null, eAt: number | null = null) {
+  function setToken(t: string | null, eAt: number | null = null): void {
     token.value = t
     expiresAt.value = eAt
     if (!process.client) return
@@ -46,23 +51,27 @@ export const useAuthStore = defineStore('auth', () => {
       if (eAt !== null) localStorage.setItem(STORAGE_EXPIRES_KEY, String(eAt))
       else localStorage.removeItem(STORAGE_EXPIRES_KEY)
     } catch {
-      // silent fail (quota/etc) - token still in memory
+      // silent fail: local copy still available in memory
     }
   }
 
-  function clearToken() {
+  function clearToken(): void {
     setToken(null, null)
   }
 
   function getToken(): string | null {
     if (token.value) return token.value
     if (!process.client) return null
-    const t = localStorage.getItem(STORAGE_TOKEN_KEY)
-    if (t) {
-      token.value = t
-      const e = localStorage.getItem(STORAGE_EXPIRES_KEY)
-      expiresAt.value = e ? Number(e) : null
-      return t
+    try {
+      const t = localStorage.getItem(STORAGE_TOKEN_KEY)
+      if (t) {
+        token.value = t
+        const e = localStorage.getItem(STORAGE_EXPIRES_KEY)
+        expiresAt.value = e ? Number(e) : null
+        return t
+      }
+    } catch {
+      // ignore
     }
     return null
   }
@@ -71,21 +80,22 @@ export const useAuthStore = defineStore('auth', () => {
     return expiresAt.value
   }
 
-  function setUser(u: TelegramUser | null) {
+  function setUser(u: TelegramUser | null): void {
     user.value = u
   }
 
   function getUser(): TelegramUser | null {
     return user.value
   }
-  function clearAuth() {
+
+  function clearAuth(): void {
     clearToken()
     setUser(null)
   }
 
-  const isAuthenticated = computed(() => !!getToken())
+  const isAuthenticated = computed<boolean>(() => !!getToken())
 
-  // initialize once on client
+  /* Initialize from storage on client once (keeps behavior) */
   if (process.client) {
     hydrateFromStorage()
   }
