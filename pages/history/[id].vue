@@ -162,10 +162,10 @@
                 :src="chainIcon"
                 class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
               />
-              <div class="flex flex-col space-y-0.5 items-start justify-center">
+              <div class="flex flex-col space-y-1 items-start justify-center">
                 <span class="text-xs text-[#9b9b9b]">{{ $t('chain') }}</span>
                 <h3 class="text-sm text-white font-semibold">
-                  {{ transaction.chain }}
+                  {{ chain.fullName }}
                 </h3>
               </div>
             </div>
@@ -348,6 +348,8 @@ const tokenData = computed(() => {
 const tokenPrice = computed(() => tokenData.value?.price || 0)
 const withdrawalFee = computed(() => tokenData.value?.withdrawalFee || 0)
 
+const chain = computed(() => tokenStore.getChainByName(transaction.value?.chain || ''))
+
 const tokenIcon = computed(() => {
   if (!transaction.value?.token) return null
   return tokenStore.getTokenIcon(transaction.value.token)
@@ -457,8 +459,9 @@ function formatDate(dateStr: string) {
 
   // Otherwise
   const options: Intl.DateTimeFormatOptions = {
-    month: 'short',
+    month: 'long',
     day: 'numeric',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

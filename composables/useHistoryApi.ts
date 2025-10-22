@@ -405,6 +405,11 @@ export function useHistoryApi() {
     if (tx.type === 'invoice') {
       return Number(tx.creatorTelegramId) === Number(userId) ? '+' : '-'
     }
+
+    if(tx.type === 'deposit') return '+'
+
+    if(tx.type === 'withdrawal') return '-'
+
     return ''
   }
 
@@ -422,6 +427,9 @@ export function useHistoryApi() {
     if (tx.type === 'invoice')
       return Number(tx.creatorTelegramId) === Number(userId) ? 'text-green-500' : 'text-white'
 
+    if(tx.type === 'deposit') return 'text-green-500'
+
+    if(tx.type === 'withdrawal') return 'text-red-500'
     return 'text-white'
   }
 
