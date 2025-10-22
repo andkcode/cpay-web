@@ -1,6 +1,7 @@
 // stores/useHistoryStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch, storeToRefs } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
 

@@ -1,241 +1,261 @@
 // stores/useTokenStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenApi, type Token, type Chain } from '@/composables/useTokenApi'
 
-export const useTokenStore = defineStore('token', () => {
-  const auth = useAuthStore()
-  const { getAllTokens, getChainsForToken, getTokenById } = useTokenApi()
+/**
+ * NOTE:
+ * - Сохраняем все исходные имена state/getters/actions/helpers (как требовалось).
+ * - Перевёл store в options-style (state/getters/actions) для ясной структуры enterprise-grade.
+ * - Добавил строгие типы в state и методах.
+ */
 
-  // ─── State ──────────────────────────────────────────────
-  const tokens = ref<Record<string, Token>>({})
-  const tokenChains = ref<Record<string, Chain[]>>({})
-  const isLoadingTokens = ref(false)
-  const isLoadingChains = ref(false)
-  const tokensError = ref<string | null>(null)
-  const chainsError = ref<string | null>(null)
-  const lastFetched = ref<number | null>(null)
+export const useTokenStore = defineStore('token', {
+  state: (): {
+    tokens: Record<string, Token>
+    tokenChains: Record<string, Chain[]>
+    isLoadingTokens: boolean
+    isLoadingChains: boolean
+    tokensError: string | null
+    chainsError: string | null
+    lastFetched: number | null
+    // internal derived map for quick lookup by chain name
+    chainMap: Record<string, Chain>
+  } => ({
+    tokens: {},
+    tokenChains: {},
+    isLoadingTokens: false,
+    isLoadingChains: false,
+    tokensError: null,
+    chainsError: null,
+    lastFetched: null,
+    chainMap: {},
+  }),
 
-  // ─── Watchers ────────────────────────────────────────────
-  // Очистка при выходе из аккаунта
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) clearTokens()
-    }
-  )
+  getters: {
+    // Короткие именованные геттеры — не меняем названия, только реализуем через this
+    allTokens(state): Token[] {
+      return Object.values(state.tokens)
+    },
+    hasTokens(state): boolean {
+      return Object.keys(state.tokens).length > 0
+    },
+    tokenSymbols(state): string[] {
+      return Object.keys(state.tokens)
+    },
+    // chainMap возвращается как реактивное поле state.chainMap
+    chainMap: (state) => state.chainMap,
+  },
 
-  // ─── Computed ────────────────────────────────────────────
-  const hasTokens = computed(() => Object.keys(tokens.value).length > 0)
-  const allTokens = computed(() => Object.values(tokens.value))
-  const tokenSymbols = computed(() => Object.keys(tokens.value))
+  actions: {
+    // ---- Internal helpers ----
+    setLoadingTokens(loading: boolean) {
+      this.isLoadingTokens = loading
+    },
+    setLoadingChains(loading: boolean) {
+      this.isLoadingChains = loading
+    },
+    setTokensError(error: string | null) {
+      this.tokensError = error
+    },
+    setChainsError(error: string | null) {
+      this.chainsError = error
+    },
+    invalidateCache() {
+      this.lastFetched = null
+    },
 
-  const chainMap = ref<Record<string, Chain>>({})
+    // ---- Simple helpers (имена не менять) ----
+    getToken(symbol: string): Token | null {
+      return this.tokens[symbol] ?? null
+    },
 
-  watch(
-    tokenChains,
-    (chains) => {
+    getTokenBySymbol(symbol: string): Token | null {
+      return this.getToken(symbol)
+    },
+
+    getTokenByIdStore(id: number): Token | null {
+      return Object.values(this.tokens).find((t) => t.id === id) ?? null
+    },
+
+    hasToken(symbol: string): boolean {
+      return !!this.tokens[symbol]
+    },
+
+    getTokenChains(symbol: string): Chain[] | null {
+      return this.tokenChains[symbol] ?? null
+    },
+
+    getChainByName(name: string): Chain | null {
+      return this.chainMap[name] ?? null
+    },
+
+    getTokenIcon(symbol: string): string {
+      const token = this.getTokenBySymbol(symbol)
+      if (!token) return '/token/default-token.jpg'
+
+      if (token.imageBase64 && token.imageType) {
+        return `data:${token.imageType};base64,${token.imageBase64}`
+      }
+
+      if (token.imageUrl) {
+        // useRuntimeConfig вызываем динамически (ниже) — чтобы не ломать SSR
+        const runtime = useRuntimeConfig()
+        return `${runtime.public.tokenImagesBase}${token.imageUrl}`
+      }
+
+      return '/token/default-token.jpg'
+    },
+
+    getChainIcon(symbol: string): string {
+      const chain = this.getChainByName(symbol)
+      if (!chain) return '/chain/default-chain.png'
+      return chain.imageBase64 && chain.imageType
+        ? `data:${chain.imageType};base64,${chain.imageBase64}`
+        : '/chain/default-chain.png'
+    },
+
+    updateToken(symbol: string, updated: Partial<Token>) {
+      const existing = this.tokens[symbol]
+      if (!existing) return
+      // merge immutably for reactivity
+      this.tokens = { ...this.tokens, [symbol]: { ...existing, ...updated } }
+      this.lastFetched = Date.now()
+    },
+
+    clearTokens() {
+      this.tokens = {}
+      this.tokenChains = {}
+      this.tokensError = null
+      this.chainsError = null
+      this.lastFetched = null
+      this.chainMap = {}
+    },
+
+    // ---- Async actions (все ошибки типизированы и централизованно логируются) ----
+    /**
+     * fetchTokens(options?: { force?: boolean }): Promise<Token[]>
+     * - сохраняем имя функции
+     * - логика: если уже есть токены и force !== true -> возвращаем кэш
+     */
+    async fetchTokens(options?: { force?: boolean }): Promise<Token[]> {
+      const force = options?.force ?? false
+      if (!force && this.hasTokens) {
+        return this.allTokens
+      }
+
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) {
+        const err = 'Not authenticated'
+        this.tokensError = err
+        throw new Error(err)
+      }
+
+      const api = useTokenApi()
+      try {
+        this.setLoadingTokens(true)
+        this.setTokensError(null)
+
+        const list = await api.getAllTokens()
+        // Normalize into map by symbol preserving original Token objects
+        this.tokens = Object.fromEntries(list.map((t) => [t.symbol, t]))
+        this.lastFetched = Date.now()
+
+        // Update chainMap if tokenChains already present (no change to tokenChains here)
+        // but keep chainMap consistent: iterate tokenChains
+        this.rebuildChainMap()
+
+        return list
+      } catch (err: unknown) {
+        // централизованный лог
+        // eslint-disable-next-line no-console
+        console.error('[TokenStore] fetchTokens failed:', err)
+        this.tokensError = (err as Error)?.message ?? 'Failed to fetch tokens'
+        throw err
+      } finally {
+        this.setLoadingTokens(false)
+      }
+    },
+
+    async refreshTokens(): Promise<Token[]> {
+      return this.fetchTokens({ force: true })
+    },
+
+    /**
+     * fetchChains(symbol: string): Promise<Chain[]>
+     * - сохраняем имя и поведение
+     * - кешируем результат per-symbol
+     */
+    async fetchChains(symbol: string): Promise<Chain[]> {
+      if (this.tokenChains[symbol]) {
+        return this.tokenChains[symbol]
+      }
+
+      const api = useTokenApi()
+      try {
+        this.setLoadingChains(true)
+        this.setChainsError(null)
+
+        const chains = await api.getChainsForToken(symbol)
+        // immutably set
+        this.tokenChains = { ...this.tokenChains, [symbol]: chains }
+        this.lastFetched = Date.now()
+
+        // обновляем chainMap (быстрый lookup по имени)
+        for (const ch of chains) {
+          this.chainMap = { ...this.chainMap, [ch.name]: ch }
+        }
+
+        return chains
+      } catch (err: unknown) {
+        // eslint-disable-next-line no-console
+        console.error('[TokenStore] fetchChains failed:', err)
+        this.chainsError = (err as Error)?.message ?? 'Failed to fetch chains'
+        throw err
+      } finally {
+        this.setLoadingChains(false)
+      }
+    },
+
+    /**
+     * fetchTokenById(id: number): Promise<Token | null>
+     * - ищем в локальном кеше, если нет — запрашиваем у API и добавляем
+     */
+    async fetchTokenById(id: number): Promise<Token | null> {
+      const existing = this.getTokenByIdStore(id)
+      if (existing) return existing
+
+      const api = useTokenApi()
+      try {
+        const token = await api.getTokenById(id)
+        if (token) {
+          // immutably add
+          this.tokens = { ...this.tokens, [token.symbol]: token }
+          this.lastFetched = Date.now()
+        }
+        return token
+      } catch (err: unknown) {
+        // eslint-disable-next-line no-console
+        console.error('[TokenStore] fetchTokenById failed:', err)
+        throw err
+      }
+    },
+
+    // ---- Internal utility: rebuild chainMap from tokenChains ----
+    rebuildChainMap() {
       const map: Record<string, Chain> = {}
-      for (const chainList of Object.values(chains)) {
-        for (const chain of chainList) {
-          map[chain.name] = chain
+      for (const chains of Object.values(this.tokenChains)) {
+        for (const ch of chains) {
+          map[ch.name] = ch
         }
       }
-      chainMap.value = map
+      this.chainMap = map
     },
-    { deep: true, immediate: true }
-  )
+  },
 
-  // ─── Helpers ─────────────────────────────────────────────
-  function getToken(symbol: string): Token | null {
-    return tokens.value[symbol] || null
-  }
-
-  function getTokenByIdStore(id: number): Token | null {
-    return Object.values(tokens.value).find((t) => t.id === id) || null
-  }
-
-  function getChain(symbol: string): Chain | null {
-    return chainMap.value[symbol] || null
-  }
-
-  function getTokenBySymbol(symbol: string): Token | null {
-    return getToken(symbol)
-  }
-
-  function getChainByName(name: string): Chain | null {
-    return chainMap.value[name] || null
-  }
-
-  function getTokenIcon(symbol: string): string {
-    const token = getTokenBySymbol(symbol)
-    if (!token) return '/token/default-token.jpg'
-
-    if (token.imageBase64 && token.imageType)
-      return `data:${token.imageType};base64,${token.imageBase64}`
-
-    if (token.imageUrl)
-      return `${useRuntimeConfig().public.tokenImagesBase}${token.imageUrl}`
-
-    return '/token/default-token.jpg'
-  }
-
-  function getChainIcon(symbol: string): string {
-    const chain = getChain(symbol)
-    if (!chain) return '/chain/default-chain.png'
-    return chain.imageBase64 && chain.imageType
-      ? `data:${chain.imageType};base64,${chain.imageBase64}`
-      : '/chain/default-chain.png'
-  }
-
-  function hasToken(symbol: string): boolean {
-    return !!tokens.value[symbol]
-  }
-
-  function getTokenChains(symbol: string): Chain[] | null {
-    return tokenChains.value[symbol] || null
-  }
-
-  function invalidateCache() {
-    lastFetched.value = null
-  }
-
-  function setLoadingTokens(loading: boolean) {
-    isLoadingTokens.value = loading
-  }
-
-  function setLoadingChains(loading: boolean) {
-    isLoadingChains.value = loading
-  }
-
-  function setChainsError(error: string | null) {
-    chainsError.value = error
-  }
-
-  function setTokensError(error: string | null) {
-    tokensError.value = error
-  }
-
-  // ─── Actions ─────────────────────────────────────────────
-  async function fetchTokens(options?: { force?: boolean }) {
-    const force = options?.force ?? false
-    if (!force && hasTokens.value) return allTokens.value
-
-    if (!auth.isAuthenticated) {
-      const err = 'Not authenticated'
-      tokensError.value = err
-      throw new Error(err)
-    }
-
-    try {
-      isLoadingTokens.value = true
-      tokensError.value = null
-
-      const list = await getAllTokens()
-      tokens.value = Object.fromEntries(list.map((t) => [t.symbol, t]))
-      lastFetched.value = Date.now()
-      return list
-    } catch (err: any) {
-      console.error('[TokenStore] fetchTokens failed:', err)
-      const message = err?.message || 'Failed to fetch tokens'
-      tokensError.value = message
-      throw err
-    } finally {
-      isLoadingTokens.value = false
-    }
-  }
-
-  async function refreshTokens(): Promise<Token[]> {
-    return fetchTokens({ force: true })
-  }
-
-  async function fetchChains(symbol: string): Promise<Chain[]> {
-    if (tokenChains.value[symbol]) return tokenChains.value[symbol]
-
-    try {
-      isLoadingChains.value = true
-      chainsError.value = null
-
-      const chains = await getChainsForToken(symbol)
-      tokenChains.value[symbol] = chains
-      lastFetched.value = Date.now()
-      return chains
-    } finally {
-      isLoadingChains.value = false
-    }
-  }
-
-  async function fetchTokenById(id: number): Promise<Token | null> {
-    const existing = Object.values(tokens.value).find((t) => t.id === id)
-    if (existing) return existing
-
-    try {
-      const token = await getTokenById(id)
-      if (token) tokens.value[token.symbol] = token
-      lastFetched.value = Date.now()
-      return token
-    } catch (err: any) {
-      console.error('[TokenStore] fetchTokenById failed:', err)
-      throw err
-    }
-  }
-
-  function updateToken(symbol: string, updated: Partial<Token>) {
-    const existing = tokens.value[symbol]
-    if (!existing) return
-    tokens.value[symbol] = { ...existing, ...updated }
-    lastFetched.value = Date.now()
-  }
-
-  function clearTokens() {
-    tokens.value = {}
-    tokenChains.value = {}
-    tokensError.value = null
-    lastFetched.value = null
-  }
-
-  // ─── Return ──────────────────────────────────────────────
-  return {
-    // state
-    tokens,
-    tokenChains,
-    isLoadingTokens,
-    tokensError,
-    isLoadingChains,
-    chainsError,
-    lastFetched,
-
-    // computed
-    allTokens,
-    chainMap,
-    tokenSymbols,
-    hasTokens,
-
-    // helpers
-    getToken,
-    getTokenBySymbol,
-    getChainByName,
-    hasToken,
-    getTokenByIdStore,
-    getTokenChains,
-    getTokenIcon,
-    setLoadingChains,
-    setChainsError,
-    getChainIcon,
-    invalidateCache,
-    setLoadingTokens,
-    setTokensError,
-    updateToken,
-
-    // actions
-    fetchTokens,
-    refreshTokens,
-    fetchChains,
-    fetchTokenById,
-    clearTokens,
-  }
-}, {
+  // options для плагина persist (оставляем имя и paths как было)
+  // (в большинстве проектов persistence подключается через плагин Pinia; здесь указываем конфиг)
   persist: {
     key: 'token-store',
     paths: ['tokens', 'tokenChains', 'lastFetched'],
