@@ -38,26 +38,31 @@ interface WithdrawalListResponse {
 /**
  * ====== Helper Error Types & Utils ======
  */
-class ApiError extends Error {
-  public status?: string
-  public code?: string | number | undefined
-  public original?: unknown
+// Guard to avoid redeclaration during hot reload
+if (!(globalThis as any).ApiError) {
+  class ApiError extends Error {
+    public status?: string
+    public code?: string | number | undefined
+    public original?: unknown
 
-  constructor(message: string, opts?: { status?: string; code?: string | number; original?: unknown }) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = opts?.status
-    this.code = opts?.code
-    this.original = opts?.original
+    constructor(message: string, opts?: { status?: string; code?: string | number; original?: unknown }) {
+      super(message)
+      this.name = 'ApiError'
+      this.status = opts?.status
+      this.code = opts?.code
+      this.original = opts?.original
+    }
   }
+  (globalThis as any).ApiError = ApiError
 }
+
+const ApiError = (globalThis as any).ApiError
 
 /**
  * Centralized API error handler used by this composable.
  * It normalizes different error shapes to ApiError.
  */
 function handleApiError(err: unknown, fallbackMessage = 'API request failed'): never {
-  // try to pull message/status from common shapes (fetch, axios, etc.)
   const anyErr = err as any
   const message =
     anyErr?.message ??
@@ -82,10 +87,6 @@ export function useWithdrawalApi() {
 
   const authOk = computed(() => !!isAuthenticated.value)
 
-  /**
-   * Create a new withdrawal
-   * NOTE: original signature uses amount: string (kept intentionally to preserve names & types)
-   */
   async function createWithdrawal(
     tokenSymbol: string,
     chainName: string,
@@ -119,9 +120,6 @@ export function useWithdrawalApi() {
     }
   }
 
-  /**
-   * Get a specific withdrawal by ID
-   */
   async function getWithdrawalById(id: number): Promise<WithdrawalResponse> {
     if (!authOk.value) {
       throw new ApiError('Not authenticated')
@@ -146,10 +144,6 @@ export function useWithdrawalApi() {
     }
   }
 
-  /**
-   * Get all withdrawals for the current user
-   * Optionally filter by status or token
-   */
   async function getUserWithdrawals(params?: { status?: string; token?: string }): Promise<WithdrawalResponse[]> {
     if (!authOk.value) {
       throw new ApiError('Not authenticated')
@@ -161,7 +155,6 @@ export function useWithdrawalApi() {
         params,
       })
 
-      // return empty array gracefully if API returns no data
       return response?.data ?? []
     } catch (err: unknown) {
       handleApiError(err, 'Failed to fetch user withdrawals')
@@ -172,20 +165,18 @@ export function useWithdrawalApi() {
     createWithdrawal,
     getWithdrawalById,
     getUserWithdrawals,
-    isAuthenticated, // original export preserved
+    isAuthenticated,
   }
 }
 
 /**
  * ====== useFullWithdrawalApi Composable ======
- * High-level wrapper for backward compatibility or extra logic in the future
  */
 export function useFullWithdrawalApi() {
   const api = useWithdrawalApi()
 
   return {
     ...api,
-    // alias if needed for consistency
     fetchUserWithdrawals: api.getUserWithdrawals,
   }
 }

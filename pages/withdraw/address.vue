@@ -195,16 +195,6 @@ const { getTokenIcon, getChainIcon } = tokenStore
 const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- DATA ----------
-onMounted(() => {
-  if(getAvailableBalance(token.value.symbol) <= token.value?.withdrawalFee)
-    router.push({
-      path: '/withdraw/not-enough-balance',
-      query: {
-        token: token.value?.symbol,
-        chain: chain.value?.name,
-      },
-    }
-)})
 const chain = computed(() => {
   const key = String(route.params.chain || route.query.chain || '')
   return tokenStore.chainMap[key]
