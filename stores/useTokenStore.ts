@@ -4,13 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenApi, type Token, type Chain } from '@/composables/useTokenApi'
 
-/**
- * NOTE:
- * - Сохраняем все исходные имена state/getters/actions/helpers (как требовалось).
- * - Перевёл store в options-style (state/getters/actions) для ясной структуры enterprise-grade.
- * - Добавил строгие типы в state и методах.
- */
-
 export const useTokenStore = defineStore('token', {
   state: (): {
     tokens: Record<string, Token>
@@ -20,8 +13,6 @@ export const useTokenStore = defineStore('token', {
     tokensError: string | null
     chainsError: string | null
     lastFetched: number | null
-    // internal derived map for quick lookup by chain name
-    chainMap: Record<string, Chain>
   } => ({
     tokens: {},
     tokenChains: {},
@@ -30,11 +21,9 @@ export const useTokenStore = defineStore('token', {
     tokensError: null,
     chainsError: null,
     lastFetched: null,
-    chainMap: {},
   }),
 
   getters: {
-    // Короткие именованные геттеры — не меняем названия, только реализуем через this
     allTokens(state): Token[] {
       return Object.values(state.tokens)
     },
@@ -44,12 +33,22 @@ export const useTokenStore = defineStore('token', {
     tokenSymbols(state): string[] {
       return Object.keys(state.tokens)
     },
-    // chainMap возвращается как реактивное поле state.chainMap
-    chainMap: (state) => state.chainMap,
+    // Fixed: Create unique keys using chainId instead of name to prevent collisions
+    chainMap(state): Record<string, Chain> {
+      const map: Record<string, Chain> = {}
+      for (const chains of Object.values(state.tokenChains)) {
+        for (const ch of chains) {
+          // Use chain ID as key for uniqueness
+          map[ch.id.toString()] = ch
+          // Also map by name for backward compatibility, but last write wins
+          map[ch.name] = ch
+        }
+      }
+      return map
+    },
   },
 
   actions: {
-    // ---- Internal helpers ----
     setLoadingTokens(loading: boolean) {
       this.isLoadingTokens = loading
     },
@@ -66,7 +65,6 @@ export const useTokenStore = defineStore('token', {
       this.lastFetched = null
     },
 
-    // ---- Simple helpers (имена не менять) ----
     getToken(symbol: string): Token | null {
       return this.tokens[symbol] ?? null
     },
@@ -87,8 +85,24 @@ export const useTokenStore = defineStore('token', {
       return this.tokenChains[symbol] ?? null
     },
 
-    getChainByName(name: string): Chain | null {
+    // Fixed: Added optional tokenSymbol parameter for more precise chain lookup
+    getChainByName(name: string, tokenSymbol?: string): Chain | null {
+      // If token symbol provided, search in that token's chains first
+      if (tokenSymbol && this.tokenChains[tokenSymbol]) {
+        const chain = this.tokenChains[tokenSymbol].find(ch => ch.name === name)
+        if (chain) return chain
+      }
+      // Fallback to global chainMap
       return this.chainMap[name] ?? null
+    },
+
+    // New: Get chain by ID for more precise lookups
+    getChainById(id: number, tokenSymbol?: string): Chain | null {
+      if (tokenSymbol && this.tokenChains[tokenSymbol]) {
+        const chain = this.tokenChains[tokenSymbol].find(ch => ch.id === id)
+        if (chain) return chain
+      }
+      return this.chainMap[id.toString()] ?? null
     },
 
     getTokenIcon(symbol: string): string {
@@ -100,7 +114,6 @@ export const useTokenStore = defineStore('token', {
       }
 
       if (token.imageUrl) {
-        // useRuntimeConfig вызываем динамически (ниже) — чтобы не ломать SSR
         const runtime = useRuntimeConfig()
         return `${runtime.public.tokenImagesBase}${token.imageUrl}`
       }
@@ -119,7 +132,6 @@ export const useTokenStore = defineStore('token', {
     updateToken(symbol: string, updated: Partial<Token>) {
       const existing = this.tokens[symbol]
       if (!existing) return
-      // merge immutably for reactivity
       this.tokens = { ...this.tokens, [symbol]: { ...existing, ...updated } }
       this.lastFetched = Date.now()
     },
@@ -130,15 +142,8 @@ export const useTokenStore = defineStore('token', {
       this.tokensError = null
       this.chainsError = null
       this.lastFetched = null
-      this.chainMap = {}
     },
 
-    // ---- Async actions (все ошибки типизированы и централизованно логируются) ----
-    /**
-     * fetchTokens(options?: { force?: boolean }): Promise<Token[]>
-     * - сохраняем имя функции
-     * - логика: если уже есть токены и force !== true -> возвращаем кэш
-     */
     async fetchTokens(options?: { force?: boolean }): Promise<Token[]> {
       const force = options?.force ?? false
       if (!force && this.hasTokens) {
@@ -158,18 +163,11 @@ export const useTokenStore = defineStore('token', {
         this.setTokensError(null)
 
         const list = await api.getAllTokens()
-        // Normalize into map by symbol preserving original Token objects
         this.tokens = Object.fromEntries(list.map((t) => [t.symbol, t]))
         this.lastFetched = Date.now()
 
-        // Update chainMap if tokenChains already present (no change to tokenChains here)
-        // but keep chainMap consistent: iterate tokenChains
-        this.rebuildChainMap()
-
         return list
       } catch (err: unknown) {
-        // централизованный лог
-        // eslint-disable-next-line no-console
         console.error('[TokenStore] fetchTokens failed:', err)
         this.tokensError = (err as Error)?.message ?? 'Failed to fetch tokens'
         throw err
@@ -182,13 +180,12 @@ export const useTokenStore = defineStore('token', {
       return this.fetchTokens({ force: true })
     },
 
-    /**
-     * fetchChains(symbol: string): Promise<Chain[]>
-     * - сохраняем имя и поведение
-     * - кешируем результат per-symbol
-     */
-    async fetchChains(symbol: string): Promise<Chain[]> {
-      if (this.tokenChains[symbol]) {
+    // Fixed: Added force option and better error handling
+    async fetchChains(symbol: string, options?: { force?: boolean }): Promise<Chain[]> {
+      const force = options?.force ?? false
+      
+      // Return cached chains unless force refresh
+      if (!force && this.tokenChains[symbol]) {
         return this.tokenChains[symbol]
       }
 
@@ -198,30 +195,36 @@ export const useTokenStore = defineStore('token', {
         this.setChainsError(null)
 
         const chains = await api.getChainsForToken(symbol)
-        // immutably set
+        
+        // Validate response
+        if (!Array.isArray(chains)) {
+          throw new Error(`Invalid chains response for ${symbol}: expected array`)
+        }
+
+        // Update chains immutably
         this.tokenChains = { ...this.tokenChains, [symbol]: chains }
         this.lastFetched = Date.now()
 
-        // обновляем chainMap (быстрый lookup по имени)
-        for (const ch of chains) {
-          this.chainMap = { ...this.chainMap, [ch.name]: ch }
-        }
+        console.log(`[TokenStore] Fetched ${chains.length} chains for ${symbol}:`, chains)
 
         return chains
       } catch (err: unknown) {
-        // eslint-disable-next-line no-console
-        console.error('[TokenStore] fetchChains failed:', err)
+        console.error(`[TokenStore] fetchChains failed for ${symbol}:`, err)
         this.chainsError = (err as Error)?.message ?? 'Failed to fetch chains'
+        // Clear failed cache entry
+        const { [symbol]: _, ...rest } = this.tokenChains
+        this.tokenChains = rest
         throw err
       } finally {
         this.setLoadingChains(false)
       }
     },
 
-    /**
-     * fetchTokenById(id: number): Promise<Token | null>
-     * - ищем в локальном кеше, если нет — запрашиваем у API и добавляем
-     */
+    // New: Refresh chains for a specific token
+    async refreshChains(symbol: string): Promise<Chain[]> {
+      return this.fetchChains(symbol, { force: true })
+    },
+
     async fetchTokenById(id: number): Promise<Token | null> {
       const existing = this.getTokenByIdStore(id)
       if (existing) return existing
@@ -230,32 +233,17 @@ export const useTokenStore = defineStore('token', {
       try {
         const token = await api.getTokenById(id)
         if (token) {
-          // immutably add
           this.tokens = { ...this.tokens, [token.symbol]: token }
           this.lastFetched = Date.now()
         }
         return token
       } catch (err: unknown) {
-        // eslint-disable-next-line no-console
         console.error('[TokenStore] fetchTokenById failed:', err)
         throw err
       }
     },
-
-    // ---- Internal utility: rebuild chainMap from tokenChains ----
-    rebuildChainMap() {
-      const map: Record<string, Chain> = {}
-      for (const chains of Object.values(this.tokenChains)) {
-        for (const ch of chains) {
-          map[ch.name] = ch
-        }
-      }
-      this.chainMap = map
-    },
   },
 
-  // options для плагина persist (оставляем имя и paths как было)
-  // (в большинстве проектов persistence подключается через плагин Pinia; здесь указываем конфиг)
   persist: {
     key: 'token-store',
     paths: ['tokens', 'tokenChains', 'lastFetched'],
