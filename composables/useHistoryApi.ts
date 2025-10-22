@@ -1,4 +1,5 @@
-import { ref, computed } from 'vue'
+// composables/useHistoryApi.ts
+import { ref, computed, shallowRef, type Ref } from 'vue'
 import { useAuthApi } from '@/composables/useAuthApi'
 import { useTokenApi } from '@/composables/useTokenApi'
 import { useI18n } from 'vue-i18n'
@@ -23,6 +24,9 @@ export interface TransactionUI {
   receiverId?: number
 }
 
+/**
+ * Internal cache shape keyed by tokenId
+ */
 interface TransactionCache {
   [tokenId: number]: {
     data: TransactionUI[]
@@ -30,19 +34,43 @@ interface TransactionCache {
   }
 }
 
+/**
+ * Generic API response shape used by existing endpoints
+ */
 interface HistoryResponse<T> {
   status: string
-  statusCheck: string
+  statusCheck?: string
   data: T
   message?: string
 }
 
+/**
+ * Small centralized error handler for API errors to keep behavior consistent.
+ */
+function handleApiError(err: unknown): Error {
+  // Normalize unknown error into Error with message
+  if (err instanceof Error) return err
+  try {
+    return new Error(String((err as any)?.message ?? JSON.stringify(err)))
+  } catch {
+    return new Error('Unknown API error')
+  }
+}
+
 export function useHistoryApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
-  const { locale } = useI18n()
   const tokenApi = useTokenApi()
+  const { locale } = useI18n()
 
-  function buildQuery(params: Record<string, any>): string {
+  // Reactive state
+  const transactions: Ref<TransactionUI[]> = ref([])
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
+  const cache: TransactionCache = {}
+  const TTL_MS = 1000 * 60 * 5 // 5 minutes
+
+  // --- Utilities ---
+  function buildQuery(params: Record<string, unknown>): string {
     const qs = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined && value !== null && value !== '') {
@@ -52,118 +80,131 @@ export function useHistoryApi() {
     return qs.toString() ? `?${qs.toString()}` : ''
   }
 
+  function isCacheValid(tokenId: number): boolean {
+    const item = cache[tokenId]
+    return !!item && Date.now() - item.lastFetched < TTL_MS
+  }
+
+  function normalizeStatus(s: unknown): string {
+    if (s === undefined || s === null || s === '') return ''
+    return String(s).trim().toLowerCase()
+  }
+
+  // Helper to safely read fields from a raw API object
+  type RawTx = Record<string, unknown>
+  const read = <T = unknown>(obj: RawTx, keys: (string | number)[], fallback?: T): T | undefined => {
+    for (const k of keys) {
+      if (k in obj) {
+        return obj[k] as T
+      }
+    }
+    return fallback
+  }
+
+  // Map various possible shapes of back-end transaction objects to TransactionUI
+  const mapTx = (
+    txRaw: RawTx,
+    type: TransactionType,
+    tokenSymbol: string,
+    tokenIdFromArg: number
+  ): TransactionUI => {
+    const senderCandidate = read(txRaw, ['senderId', 'fromUserId', 'creatorTelegramId', 'creator_id', 'from'])
+    const receiverCandidate = read(txRaw, ['receiverId', 'toUserId', 'activatedByTelegramId', 'activated_by', 'to'])
+
+    const rawStatus = type === 'check'
+      ? read(txRaw, ['statusCheck', 'status_check', 'status', 'state'], '')
+      : read(txRaw, ['status', 'state', 'statusCheck', 'status_check'], '')
+
+    const rawStatusCheck = read(txRaw, ['statusCheck', 'status_check', 'state', 'status'], '')
+
+    const symbol = read<string>(txRaw, ['token', 'tokenSymbol', 'token_symbol'], tokenSymbol) ?? tokenSymbol ?? ''
+
+    const id = read<number | string>(txRaw, ['id', 'txId', 'transaction_id'], '') as number | string
+    const publicId = read<string>(txRaw, ['publicId', 'public_id'], '') ?? ''
+    const amount = Number(read(txRaw, ['amount', 'value'], 0) as unknown) || 0
+    const tokenId = Number(read(txRaw, ['tokenId', 'token_id'], tokenIdFromArg) as unknown) || Number(tokenIdFromArg || 0)
+    const tokenPrice = Number(read(txRaw, ['tokenPrice', 'price', 'token_price'], 0) as unknown) || 0
+    const date = (read<string>(txRaw, ['createdAt', 'created_at', 'timestamp'], new Date().toISOString()) ?? '') as string
+    const address = read<string>(txRaw, ['depositAddress', 'destinationAddress', 'address'], '') ?? ''
+
+    const result: TransactionUI = {
+      id,
+      publicId,
+      amount,
+      token: symbol,
+      tokenId,
+      tokenPrice,
+      date,
+      status: normalizeStatus(rawStatus),
+      address,
+      type,
+    }
+
+    // optional fields
+    const creatorTelegramId = read<number>(txRaw, ['creatorTelegramId', 'creator_id'], undefined) as number | undefined
+    const activatedByTelegramId = read<number>(txRaw, ['activatedByTelegramId', 'activated_by'], undefined) as number | undefined
+    if (creatorTelegramId !== undefined) result.creatorTelegramId = Number(creatorTelegramId)
+    if (activatedByTelegramId !== undefined) result.activatedByTelegramId = Number(activatedByTelegramId)
+    if (senderCandidate !== undefined) result.senderId = Number(senderCandidate as unknown)
+    if (receiverCandidate !== undefined) result.receiverId = Number(receiverCandidate as unknown)
+
+    return result
+  }
+
+  // --- Typed endpoint calls ---
   async function getUserDeposits(status?: string, token?: string): Promise<DepositItem[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ status, token })
       const response = await fetchWithJwt<HistoryResponse<DepositItem[]>>(`/deposits/user${query}`, { method: 'GET' })
       return response?.data ?? []
-    } catch (err: any) {
-      console.error('getUserDeposits error:', err)
-      throw err
+    } catch (err: unknown) {
+      throw handleApiError(err)
     }
   }
 
-  async function getUserWithdrawals(status?: string, token?: string): Promise<any[]> {
+  async function getUserWithdrawals(status?: string, token?: string): Promise<unknown[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ status, token })
-      const response = await fetchWithJwt<HistoryResponse<any[]>>(`/withdrawals/user${query}`, { method: 'GET' })
+      const response = await fetchWithJwt<HistoryResponse<unknown[]>>(`/withdrawals/user${query}`, { method: 'GET' })
       return Array.isArray(response?.data) ? response.data : []
-    } catch (err: any) {
-      console.error('getUserWithdrawals error:', err)
-      throw err
+    } catch (err: unknown) {
+      throw handleApiError(err)
     }
   }
 
-  async function getUserChecks(statusCheck?: string, token?: string): Promise<any[]> {
+  async function getUserChecks(statusCheck?: string, token?: string): Promise<unknown[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ statusCheck, token })
-      const response = await fetchWithJwt<HistoryResponse<any[]>>(`/checks/user${query}`, { method: 'GET' })
+      const response = await fetchWithJwt<HistoryResponse<unknown[]>>(`/checks/user${query}`, { method: 'GET' })
       return response?.data ?? []
-    } catch (err: any) {
-      console.error('getUserChecks error:', err)
-      throw err
+    } catch (err: unknown) {
+      throw handleApiError(err)
     }
   }
 
-  async function getUserInvoices(status?: string, token?: string): Promise<any[]> {
+  async function getUserInvoices(status?: string, token?: string): Promise<unknown[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ status, token })
-      const response = await fetchWithJwt<HistoryResponse<any[]>>(`/invoices/user${query}`, { method: 'GET' })
+      const response = await fetchWithJwt<HistoryResponse<unknown[]>>(`/invoices/user${query}`, { method: 'GET' })
       return response?.data ?? []
-    } catch (err: any) {
-      console.error('getUserInvoices error:', err)
-      throw err
+    } catch (err: unknown) {
+      throw handleApiError(err)
     }
   }
 
-  const transactions = ref<TransactionUI[]>([])
-  const isLoading = ref(false)
-  const error = ref<string | null>(null)
-  const cache: TransactionCache = {}
-
-  const hasTransactions = computed(() => transactions.value.length > 0)
-  const hasError = computed(() => !!error.value)
-
-  const TTL_MS = 1000 * 60 * 5 // 5 minutes
-
-  const isCacheValid = (tokenId: number) =>
-    !!cache[tokenId] && Date.now() - cache[tokenId].lastFetched < TTL_MS
-
-  function normalizeStatus(s: any) {
-    if (s === undefined || s === null || s === '') return ''
-    return String(s).trim().toLowerCase()
-  }
-
-  const mapTx = (tx: any, type: TransactionType, tokenSymbol: string, tokenIdFromArg: number): TransactionUI => {
-    // detect sender/receiver from multiple possible fields
-    const senderCandidate = tx.senderId ?? tx.fromUserId ?? tx.creatorTelegramId ?? tx.creator_id ?? tx.from
-    const receiverCandidate = tx.receiverId ?? tx.toUserId ?? tx.activatedByTelegramId ?? tx.activated_by ?? tx.to
-
-    // For checks, prioritize statusCheck field
-    const rawStatus = type === 'check' 
-      ? (tx.statusCheck ?? tx.status_check ?? tx.status ?? tx.state)
-      : (tx.status ?? tx.state ?? tx.statusCheck ?? tx.status_check)
-    
-    const rawStatusCheck = tx.statusCheck ?? tx.status_check ?? tx.state ?? tx.status
-
-    const status = normalizeStatus(rawStatus)
-    const statusCheck = normalizeStatus(rawStatusCheck)
-
-    const symbol = tx.token ?? tx.tokenSymbol ?? tokenSymbol ?? ''
-
-    return {
-      id: tx.id,
-      publicId: tx.publicId ?? tx.public_id ?? '',
-      amount: Number(tx.amount) || 0,
-      token: symbol,
-      tokenId: Number(tx.tokenId ?? tokenIdFromArg ?? tx.token_id ?? 0),
-      tokenPrice: Number(tx.tokenPrice ?? tx.price ?? tx.tokenPrice ?? 0),
-      date: tx.createdAt ?? tx.created_at ?? tx.timestamp ?? new Date().toISOString(),
-      status,
-      statusCheck,
-      address: tx.depositAddress ?? tx.destinationAddress ?? tx.address ?? '',
-      type,
-      creatorTelegramId: tx.creatorTelegramId ?? tx.creator_id ?? undefined,
-      activatedByTelegramId: tx.activatedByTelegramId ?? tx.activated_by ?? undefined,
-      ...(senderCandidate ? { senderId: Number(senderCandidate) } : {}),
-      ...(receiverCandidate ? { receiverId: Number(receiverCandidate) } : {}),
-    }
-  }
-
+  // Public: fetch and normalize all transactions for a tokenId, with caching & forced refresh
   async function fetchTokenTransactions(tokenId: number, options?: { force?: boolean }): Promise<TransactionUI[]> {
     const force = options?.force ?? false
 
-    // ✅ Use cache if valid
     if (!force && isCacheValid(tokenId)) {
       transactions.value = cache[tokenId].data
       return transactions.value
     }
 
-    // ✅ Require authentication before proceeding
     if (!isAuthenticated.value) {
       error.value = 'Not authenticated'
       throw new Error('Not authenticated')
@@ -173,16 +214,12 @@ export function useHistoryApi() {
       isLoading.value = true
       error.value = null
 
-      // ✅ Fetch token first — we need its symbol to filter transactions
       const token = await tokenApi.getTokenById(tokenId)
-      if (!token) {
-        throw new Error(`Token with ID ${tokenId} not found`)
-      }
+      if (!token) throw new Error(`Token with ID ${tokenId} not found`)
+      const symbol = (token.symbol ?? '') as string
+      const tokenPrice = Number(token.price ?? 0) || 0
 
-      const symbol = token.symbol ?? ''
-      const tokenPrice = Number(token.price ?? 0)
-
-      // ✅ Fetch all history endpoints in parallel
+      // fetch endpoints in parallel
       const [invoices, checks, deposits, withdrawals] = await Promise.all([
         getUserInvoices(undefined, symbol),
         getUserChecks(undefined, symbol),
@@ -190,38 +227,33 @@ export function useHistoryApi() {
         getUserWithdrawals(undefined, symbol),
       ])
 
-      // ✅ Map transactions consistently
+      // normalize all into TransactionUI
       const txs: TransactionUI[] = [
-        ...(deposits ?? []).map((t) => mapTx(t, 'deposit', symbol, tokenId)),
-        ...(withdrawals ?? []).map((t) => mapTx(t, 'withdrawal', symbol, tokenId)),
-        ...(invoices ?? []).map((t) => mapTx(t, 'invoice', symbol, tokenId)),
-        ...(checks ?? []).map((t) => mapTx(t, 'check', symbol, tokenId)),
+        ...(Array.isArray(deposits) ? deposits.map((t) => mapTx(t as RawTx, 'deposit', symbol, tokenId)) : []),
+        ...(Array.isArray(withdrawals) ? (withdrawals as RawTx[]).map((t) => mapTx(t as RawTx, 'withdrawal', symbol, tokenId)) : []),
+        ...(Array.isArray(invoices) ? (invoices as RawTx[]).map((t) => mapTx(t as RawTx, 'invoice', symbol, tokenId)) : []),
+        ...(Array.isArray(checks) ? (checks as RawTx[]).map((t) => mapTx(t as RawTx, 'check', symbol, tokenId)) : []),
       ]
 
-      // ✅ Filter by tokenId and symbol to prevent mixing tokens
+      // filter + sort
       const filtered = txs.filter((t) => {
         const matchesSymbol = !symbol || String(t.token).toLowerCase() === String(symbol).toLowerCase()
         const matchesTokenId = !t.tokenId || Number(t.tokenId) === Number(tokenId)
         return matchesSymbol && matchesTokenId
       })
 
-      // ✅ Sort newest first
       filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
-      // ✅ Fill missing tokenPrice
-      const finalTxs = filtered.map((t) => ({
-        ...t,
-        tokenPrice: t.tokenPrice || tokenPrice,
-      }))
+      const finalTxs = filtered.map((t) => ({ ...t, tokenPrice: t.tokenPrice || tokenPrice }))
 
-      // ✅ Update cache and reactive list
       cache[tokenId] = { data: finalTxs, lastFetched: Date.now() }
       transactions.value = finalTxs
 
       return transactions.value
-    } catch (err: any) {
-      console.error('[useHistoryApi] fetchTokenTransactions failed:', err)
-      error.value = err?.message || 'Failed to fetch token transactions'
+    } catch (err: unknown) {
+      const e = handleApiError(err)
+      console.error('[useHistoryApi] fetchTokenTransactions failed:', e)
+      error.value = e.message
       transactions.value = []
       return []
     } finally {
@@ -229,18 +261,18 @@ export function useHistoryApi() {
     }
   }
 
-
   function clearTransactions(tokenId?: number) {
-    if (tokenId && cache[tokenId]) delete cache[tokenId]
+    if (typeof tokenId === 'number' && cache[tokenId]) delete cache[tokenId]
     else Object.keys(cache).forEach((id) => delete cache[Number(id)])
     transactions.value = []
   }
 
   function invalidateCache(tokenId?: number) {
-    if (tokenId && cache[tokenId]) cache[tokenId].lastFetched = 0
+    if (typeof tokenId === 'number' && cache[tokenId]) cache[tokenId].lastFetched = 0
     else Object.keys(cache).forEach((id) => (cache[Number(id)].lastFetched = 0))
   }
 
+  // Presentation helpers (pure, deterministic)
   function capitalizeFirst(str: string) {
     if (!str) return ''
     return str.charAt(0).toUpperCase() + str.slice(1)
@@ -283,36 +315,34 @@ export function useHistoryApi() {
     return map[type] || 'radix-icons:dot-filled'
   }
 
-  function getTransactionSign(tx: any, userId?: number) {
-    const sender = tx.senderId ?? tx.creatorTelegramId ?? tx.fromUserId ?? undefined
-    const receiver = tx.receiverId ?? tx.activatedByTelegramId ?? tx.toUserId ?? undefined
+  // presentation helpers which rely on transaction shape
+  function getTransactionSign(tx: TransactionUI, userId?: number) {
+    const sender = tx.senderId ?? tx.creatorTelegramId ?? undefined
+    const receiver = tx.receiverId ?? tx.activatedByTelegramId ?? undefined
 
     if (userId !== undefined && userId !== null) {
       if (sender !== undefined && Number(sender) === Number(userId)) return '-'
       if (receiver !== undefined && Number(receiver) === Number(userId)) return '+'
     }
 
-    // fallback logic
     if (tx.type === 'check') {
       return Number(tx.creatorTelegramId) === Number(userId) ? '-' : '+'
     }
     if (tx.type === 'invoice') {
       return Number(tx.creatorTelegramId) === Number(userId) ? '+' : '-'
     }
-
     return ''
   }
 
-  function getTransactionColor(tx: any, userId?: number): string {
-    const sender = tx.senderId ?? tx.creatorTelegramId ?? tx.fromUserId ?? undefined
-    const receiver = tx.receiverId ?? tx.activatedByTelegramId ?? tx.toUserId ?? undefined
+  function getTransactionColor(tx: TransactionUI, userId?: number): string {
+    const sender = tx.senderId ?? tx.creatorTelegramId ?? undefined
+    const receiver = tx.receiverId ?? tx.activatedByTelegramId ?? undefined
 
     if (userId !== undefined && userId !== null) {
       if (sender !== undefined && Number(sender) === Number(userId)) return 'text-red-500'
       if (receiver !== undefined && Number(receiver) === Number(userId)) return 'text-green-500'
     }
 
-    // fallback for check/invoice
     if (tx.type === 'check')
       return Number(tx.creatorTelegramId) === Number(userId) ? 'text-white' : 'text-green-500'
     if (tx.type === 'invoice')
@@ -332,13 +362,11 @@ export function useHistoryApi() {
       activated: 'Activated',
       unknown: 'Unknown',
     }
-    // Check statusCheck first, then status
     if (sc && map[sc]) return map[sc]
     if (s && map[s]) return map[s]
     return 'Unknown'
   }
 
-  // Updated getStatusBgClass
   function getStatusBgClass(status: string, statusCheck: string): string {
     const s = normalizeStatus(status)
     const sc = normalizeStatus(statusCheck)
@@ -350,13 +378,11 @@ export function useHistoryApi() {
       cancelled: 'bg-gray-600',
       unknown: 'bg-gray-700',
     }
-    // Check statusCheck first for checks, then status
     if (sc && map[sc]) return map[sc]
     if (s && map[s]) return map[s]
     return 'bg-gray-600'
   }
 
-  // Updated getStatusBadgeClass
   function getStatusBadgeClass(status: string, statusCheck: string): string {
     const s = normalizeStatus(status)
     const sc = normalizeStatus(statusCheck)
@@ -368,12 +394,12 @@ export function useHistoryApi() {
       completed: 'bg-blue-500/20 text-blue-500',
       unknown: 'bg-gray-500/20 text-gray-500',
     }
-    // Check statusCheck first, then status
     if (sc && map[sc]) return map[sc]
     if (s && map[s]) return map[s]
     return 'bg-gray-500/20 text-gray-500'
   }
 
+  // grouping is pure and memoized via computed in the store; exposing helper
   function groupByDate(list: TransactionUI[]) {
     const groups: Record<string, TransactionUI[]> = {}
     list.forEach((tx) => {
@@ -384,24 +410,28 @@ export function useHistoryApi() {
     })
     return Object.entries(groups).map(([date, items]) => ({ date, displayDate: date, items }))
   }
-  const groupedTransactions = computed(() => groupByDate(transactions.value))
+
+  const hasTransactions = computed(() => transactions.value.length > 0)
+  const hasError = computed(() => !!error.value)
 
   return {
-    isAuthenticated,
-    getUserDeposits,
-    getUserWithdrawals,
-    getUserChecks,
-    getUserInvoices,
-
-    transactions,
+    // state
+    transactions: shallowRef(transactions.value) as Ref<TransactionUI[]>, // shallowRef wrapper for consumers that don't need deep reactivity
     isLoading,
     error,
     hasTransactions,
     hasError,
+
+    // API functions
+    getUserDeposits,
+    getUserWithdrawals,
+    getUserChecks,
+    getUserInvoices,
     fetchTokenTransactions,
     clearTransactions,
     invalidateCache,
 
+    // presentation helpers
     formatDate,
     formatAmount,
     getTransactionLabel,
@@ -411,7 +441,6 @@ export function useHistoryApi() {
     getStatusLabel,
     getStatusBgClass,
     getStatusBadgeClass,
-    groupedTransactions,
     groupByDate,
   }
 }

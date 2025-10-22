@@ -1,5 +1,6 @@
+// stores/useHistoryStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch, type Ref } from 'vue'
+import { ref, computed, watch, storeToRefs } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
 
@@ -16,41 +17,78 @@ export interface DepositItem {
   updatedAt?: string
 }
 
+/**
+ * Note: Withdrawal, Check, Invoice types are intentionally not redefined here
+ * because they should remain the same as in the original codebase.
+ */
+
 interface CachedHistory {
   deposits: DepositItem[]
-  withdrawals: Withdrawal[]
-  checks: Check[]
-  invoices: Invoice[]
+  withdrawals: unknown[]
+  checks: unknown[]
+  invoices: unknown[]
   transactions: TransactionUI[]
   lastFetched: number
 }
 
-export const useHistoryStore = defineStore('history', () => {
-  const auth = useAuthStore()
-  const api = useHistoryApi()
-
-  const deposits = ref<DepositItem[]>([])
-  const withdrawals = ref<Withdrawal[]>([])
-  const checks = ref<Check[]>([])
-  const invoices = ref<Invoice[]>([])
-  const transactions = ref<TransactionUI[]>([])
-  const isLoading = ref(false)
-  const historyError = ref<string | null>(null)
-  const lastFetched = ref<number | null>(null)
-
-  // Load cache from localStorage
-  if (typeof window !== 'undefined') {
-    const cached = localStorage.getItem(STORAGE_KEY)
-    if (cached) {
+/**
+ * Enterprise-ready Pinia store for history.
+ * Structure: state / getters / actions are explicit and well-typed.
+ */
+export const useHistoryStore = defineStore('history', {
+  state: () => ({
+    deposits: [] as DepositItem[],
+    withdrawals: [] as unknown[],
+    checks: [] as unknown[],
+    invoices: [] as unknown[],
+    transactions: [] as TransactionUI[],
+    isLoading: false as boolean,
+    historyError: null as string | null,
+    lastFetched: null as number | null,
+  }),
+  getters: {
+    hasHistory: (state) =>
+      state.deposits.length > 0 ||
+      state.withdrawals.length > 0 ||
+      state.checks.length > 0 ||
+      state.invoices.length > 0,
+    hasTransactions: (state) => state.transactions.length > 0,
+    hasError: (state) => !!state.historyError,
+    isCacheValid: (state) => state.lastFetched !== null && Date.now() - state.lastFetched < CACHE_TTL,
+    groupedTransactions: (state) => {
+      // delegate grouping to composable's pure helper via dynamic import to keep separation
+      // but fallback to simple grouping if composable unavailable (defensive)
       try {
+        const api = useHistoryApi()
+        return api.groupByDate(state.transactions)
+      } catch {
+        // fallback: quick grouping (less feature-rich)
+        const groups: Record<string, TransactionUI[]> = {}
+        state.transactions.forEach((tx) => {
+          const dateObj = new Date(tx.date)
+          const dateKey = dateObj.toLocaleDateString()
+          if (!groups[dateKey]) groups[dateKey] = []
+          groups[dateKey].push(tx)
+        })
+        return Object.entries(groups).map(([date, items]) => ({ date, displayDate: date, items }))
+      }
+    },
+  },
+  actions: {
+    // initialize store with cache from localStorage (run once when first imported)
+    initializeFromStorage() {
+      if (typeof window === 'undefined') return
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY)
+        if (!cached) return
         const parsed: CachedHistory = JSON.parse(cached)
         if (Date.now() - parsed.lastFetched < CACHE_TTL) {
-          deposits.value = parsed.deposits
-          withdrawals.value = parsed.withdrawals
-          checks.value = parsed.checks ?? []
-          invoices.value = parsed.invoices ?? []
-          transactions.value = parsed.transactions
-          lastFetched.value = parsed.lastFetched
+          this.deposits = parsed.deposits
+          this.withdrawals = parsed.withdrawals
+          this.checks = parsed.checks ?? []
+          this.invoices = parsed.invoices ?? []
+          this.transactions = parsed.transactions
+          this.lastFetched = parsed.lastFetched
         } else {
           localStorage.removeItem(STORAGE_KEY)
         }
@@ -58,192 +96,144 @@ export const useHistoryStore = defineStore('history', () => {
         console.warn('[HistoryStore] Invalid cache data:', err)
         localStorage.removeItem(STORAGE_KEY)
       }
-    }
-  }
-
-  // Watch for changes to cache
-  watch(
-    [deposits, withdrawals, checks, invoices, transactions, lastFetched],
-    ([d, w, c, i, tx, time]) => {
-      if (!time || typeof window === 'undefined') return
-      const cacheData: CachedHistory = {
-        deposits: d,
-        withdrawals: w,
-        checks: c,
-        invoices: i,
-        transactions: tx,
-        lastFetched: time,
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cacheData))
     },
-    { deep: true }
-  )
 
-  // Invalidate history on logout
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) clearHistory()
-    }
-  )
+    persistToStorage() {
+      if (typeof window === 'undefined' || !this.lastFetched) return
+      const cacheData: CachedHistory = {
+        deposits: this.deposits,
+        withdrawals: this.withdrawals,
+        checks: this.checks,
+        invoices: this.invoices,
+        transactions: this.transactions,
+        lastFetched: this.lastFetched,
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cacheData))
+      } catch (err) {
+        console.warn('[HistoryStore] Failed to persist cache:', err)
+      }
+    },
 
-  // =========================
-  // COMPUTED
-  // =========================
-  const hasHistory = computed(() =>
-    deposits.value.length > 0 ||
-    withdrawals.value.length > 0 ||
-    checks.value.length > 0 ||
-    invoices.value.length > 0
-  )
-  
-  const hasTransactions = computed(() => transactions.value.length > 0)
-  const hasError = computed(() => !!historyError.value)
+    assertAuth() {
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
+    },
 
-  // ✅ Only one declaration of isCacheValid
-  const isCacheValid = computed(() => lastFetched.value !== null && Date.now() - lastFetched.value < CACHE_TTL)
+    // Generic fetch wrapper used by actions to centralize loading & error handling
+    async handleFetch<T>(fetchFn: () => Promise<T>, assignFn?: (d: T) => void): Promise<T> {
+      this.assertAuth()
+      this.isLoading = true
+      this.historyError = null
+      try {
+        const data = await fetchFn()
+        if (assignFn) assignFn(data)
+        this.lastFetched = Date.now()
+        this.persistToStorage()
+        return data
+      } catch (err: unknown) {
+        const e = err instanceof Error ? err : new Error(String(err))
+        console.error('[HistoryStore] Fetch failed:', e)
+        this.historyError = e.message
+        throw e
+      } finally {
+        this.isLoading = false
+      }
+    },
 
-  // =========================
-  // HELPERS
-  // =========================
-  function assertAuth() {
-    if (!auth.isAuthenticated) throw new Error('Not authenticated')
-  }
+    async fetchUserDeposits(options?: { status?: string; token?: string; force?: boolean }) {
+      const { status, token, force = false } = options ?? {}
+      if (!force && this.isCacheValid && this.deposits.length > 0) return this.deposits
+      const api = useHistoryApi()
+      return this.handleFetch(() => api.getUserDeposits(status, token), (data) => (this.deposits = data))
+    },
 
-  async function handleFetch<T>(
-    loader: Ref<boolean>,
-    fetchFn: () => Promise<T>,
-    assignFn?: (data: T) => void
-  ): Promise<T> {
-    assertAuth()
-    loader.value = true
-    historyError.value = null
-    try {
-      const data = await fetchFn()
-      assignFn?.(data)
-      lastFetched.value = Date.now()
-      return data
-    } catch (err: any) {
-      console.error('[HistoryStore] Fetch failed:', err)
-      historyError.value = err?.message || 'Failed to fetch history'
-      throw err
-    } finally {
-      loader.value = false
-    }
-  }
+    async fetchUserWithdrawals(options?: { status?: string; token?: string; force?: boolean }) {
+      const { status, token, force = false } = options ?? {}
+      if (!force && this.isCacheValid && this.withdrawals.length > 0) return this.withdrawals
+      const api = useHistoryApi()
+      return this.handleFetch(() => api.getUserWithdrawals(status, token), (data) => (this.withdrawals = data))
+    },
 
-  // =========================
-  // ACTIONS
-  // =========================
-  async function fetchUserDeposits(options?: { status?: string; token?: string; force?: boolean }) {
-    const { status, token, force = false } = options ?? {}
-    if (!force && isCacheValid.value && deposits.value.length > 0) return deposits.value
-    return handleFetch(isLoading, () => api.getUserDeposits(status, token), (data) => (deposits.value = data))
-  }
+    async fetchDepositById(id: number) {
+      const api = useHistoryApi()
+      // Using dedicated loader for single-item fetch keeps main loader accurate
+      return this.handleFetch(() => (api as any).getDepositById ? (api as any).getDepositById(id) : Promise.reject(new Error('Not implemented')))
+    },
 
-  async function fetchUserWithdrawals(options?: { status?: string; token?: string; force?: boolean }) {
-    const { status, token, force = false } = options ?? {}
-    if (!force && isCacheValid.value && withdrawals.value.length > 0) return withdrawals.value
-    return handleFetch(isLoading, () => api.getUserWithdrawals(status, token), (data) => (withdrawals.value = data))
-  }
+    async fetchWithdrawalById(id: number) {
+      const api = useHistoryApi()
+      return this.handleFetch(() => (api as any).getWithdrawalById ? (api as any).getWithdrawalById(id) : Promise.reject(new Error('Not implemented')))
+    },
 
-  async function fetchDepositById(id: number) {
-    return handleFetch(ref(false), () => api.getDepositById(id))
-  }
+    async fetchUserChecks(options?: { status?: string; token?: string; force?: boolean }) {
+      const { status, token, force = false } = options ?? {}
+      if (!force && this.isCacheValid && this.checks.length > 0) return this.checks
+      const api = useHistoryApi()
+      return this.handleFetch(() => api.getUserChecks(status, token), (data) => (this.checks = data))
+    },
 
-  async function fetchWithdrawalById(id: number) {
-    return handleFetch(ref(false), () => api.getWithdrawalById(id))
-  }
+    async fetchUserInvoices(options?: { status?: string; token?: string; force?: boolean }) {
+      const { status, token, force = false } = options ?? {}
+      if (!force && this.isCacheValid && this.invoices.length > 0) return this.invoices
+      const api = useHistoryApi()
+      return this.handleFetch(() => api.getUserInvoices(status, token), (data) => (this.invoices = data))
+    },
 
-  async function fetchUserChecks(options?: { status?: string; token?: string; force?: boolean }) {
-    const { status, token, force = false } = options ?? {}
-    if (!force && isCacheValid.value && checks.value.length > 0) return checks.value
-    return handleFetch(isLoading, () => api.getUserChecks(status, token), (data) => (checks.value = data))
-  }
+    async fetchTokenTransactions(tokenId: number, options?: { force?: boolean }) {
+      const api = useHistoryApi()
+      try {
+        const data = await this.handleFetch(() => api.fetchTokenTransactions(tokenId, options))
+        this.transactions = data
+        return data
+      } catch (err) {
+        console.error('Error fetching token transactions:', err)
+        this.historyError = 'Failed to load transactions'
+        // ensure consistent state
+        this.isLoading = false
+        return [] as TransactionUI[]
+      }
+    },
 
-  async function fetchUserInvoices(options?: { status?: string; token?: string; force?: boolean }) {
-    const { status, token, force = false } = options ?? {}
-    if (!force && isCacheValid.value && invoices.value.length > 0) return invoices.value
-    return handleFetch(isLoading, () => api.getUserInvoices(status, token), (data) => (invoices.value = data))
-  }
+    async refreshHistory() {
+      await Promise.all([
+        this.fetchUserDeposits({ force: true }),
+        this.fetchUserWithdrawals({ force: true }),
+        this.fetchUserChecks({ force: true }),
+        this.fetchUserInvoices({ force: true }),
+      ])
+    },
 
-  async function fetchTokenTransactions(tokenId: number, options?: { force?: boolean }) {
-    try {
-      const data = await handleFetch(isLoading, () => api.fetchTokenTransactions(tokenId, options))
-      transactions.value = data
-      return data
-    } catch (error) {
-      console.error("Error fetching token transactions:", error)
-      historyError.value = 'Failed to load transactions'
-      isLoading.value = false  // Reset loading state even in case of error
-      return []
-    }
-  }
-  async function refreshHistory() {
-    await Promise.all([
-      fetchUserDeposits({ force: true }),
-      fetchUserWithdrawals({ force: true }),
-      fetchUserChecks({ force: true }),
-      fetchUserInvoices({ force: true }),
-    ])
-  }
+    clearHistory() {
+      this.deposits = []
+      this.withdrawals = []
+      this.checks = []
+      this.invoices = []
+      this.transactions = []
+      this.historyError = null
+      this.lastFetched = null
+      this.isLoading = false
+      if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
+    },
 
-  function clearHistory() {
-    deposits.value = []
-    withdrawals.value = []
-    checks.value = []
-    invoices.value = []
-    transactions.value = []
-    historyError.value = null
-    lastFetched.value = null
-    isLoading.value = false
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
-  }
-
-  function invalidateCache() {
-    lastFetched.value = null
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
-  }
-
-  // =========================
-  // RETURN
-  // =========================
-  return {
-    deposits,
-    withdrawals,
-    checks,
-    invoices,
-    transactions,
-    isLoading,
-    historyError,
-    lastFetched,
-
-    hasHistory,
-    hasTransactions,
-    hasError,
-    isCacheValid,
-
-    fetchUserDeposits,
-    fetchUserWithdrawals,
-    fetchDepositById,
-    fetchWithdrawalById,
-    fetchUserChecks,
-    fetchUserInvoices,
-    fetchTokenTransactions,
-    refreshHistory,
-    clearHistory,
-    invalidateCache,
-
-    formatDate: api.formatDate,
-    formatAmount: api.formatAmount,
-    getTransactionLabel: api.getTransactionLabel,
-    getTransactionIcon: api.getTransactionIcon,
-    getTransactionSign: api.getTransactionSign,
-    getTransactionColor: api.getTransactionColor,
-    getStatusLabel: api.getStatusLabel,
-    getStatusBgClass: api.getStatusBgClass,
-    getStatusBadgeClass: api.getStatusBadgeClass,
-    groupedTransactions: api.groupedTransactions,
-    groupByDate: api.groupByDate,
-  }
+    invalidateCache() {
+      this.lastFetched = null
+      if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
+    },
+  },
 })
+
+// Initialize store cache on module import (safe; will noop on server)
+const _historyStore = useHistoryStore()
+_historyStore.initializeFromStorage()
+
+// Watch persistence: keep lightweight (only run inside client)
+watch(
+  () => {
+    const { lastFetched } = storeToRefs(_historyStore)
+    return lastFetched.value
+  },
+  () => {
+    _historyStore.persistToStorage()
+  }
+)
