@@ -516,8 +516,7 @@ async function fetchTransaction() {
       }
 
       if (transaction.value.chain) {
-        await tokenStore.fetchChains(transaction.value.token)
-        console.log('Chains loaded:', tokenStore.getTokenChains(transaction.value.token))
+        await tokenStore.getChainByName(transaction.value.chain, transaction.value.token)
       }
     }
 
