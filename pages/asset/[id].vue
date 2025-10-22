@@ -13,7 +13,7 @@
         <!-- Token Icon -->
         <div class="w-20 h-20 rounded-full bg-white flex self-center overflow-hidden">
           <img
-            :src="getTokenIcon(token.value?.symbol)"
+            :src="tokenIcon"
             :alt="token.value?.symbol"
             class="w-20 h-20"
           />
@@ -21,7 +21,7 @@
 
         <!-- Balance -->
         <div class="relative flex flex-col items-center justify-center text-center space-y-1.5 w-full">
-          <h1>{{ $t('your') }} {{ token.value?.name }} {{ $t('balance') }}</h1>
+          <h1>{{ $t('your') }} {{ token.name }} {{ $t('balance') }}</h1>
 
           <!-- USD Balance + eye -->
           <div class="flex items-center justify-center relative">
@@ -57,17 +57,6 @@
           />
           <p class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</p>
         </button>
-      </section>
-
-      <!-- Manual Refresh -->
-      <section class="flex justify-center mt-2">
-        <UButton
-          icon="ic:round-refresh"
-          @click="loadTokenTransactions(true)"
-          class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded-lg"
-        >
-          {{ $t('refresh') }}
-        </UButton>
       </section>
 
       <!-- Error -->
@@ -130,7 +119,7 @@ const {
 } = storeToRefs(historyStore)
 
 const { fetchTokenTransactions } = historyStore
-const { getTokenIcon, getTokenByIdStore } = tokenStore
+const { getTokenByIdStore, getTokenIcon } = tokenStore
 
 /* -------------------------
    UI Helpers
@@ -144,6 +133,7 @@ const toggleShowBalance = () => {
    ------------------------- */
 const token = computed(() => getTokenByIdStore(Number(route.params.id)))
 const userId = computed(() => authStore.user?.id || 0)
+
 
 /* -------------------------
    Balance display
@@ -162,12 +152,17 @@ const totalBalance = computed(() => {
 
 const itemBalance = computed(() => {
   if (showBalance.value) {
-    const v = balanceStore.getBalanceItem
+    const v = balanceStore.getBalanceItem(token.value?.symbol)
       ? balanceStore.getBalanceItem(token.value?.symbol)?.available
       : 0
     return `${v} $`
   }
   return hiddenBalance
+})
+
+const tokenIcon = computed(() => {
+  if (!token.value?.symbol) return '/token/default-token.jpg'
+  return tokenStore.getTokenIcon(token.value.symbol)
 })
 
 /* -------------------------
