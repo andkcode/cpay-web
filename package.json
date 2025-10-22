@@ -45,6 +45,7 @@
     "nuxt-swiper": "^2.0.1",
     "nuxt-toast": "^1.1.4",
     "pinia": "^3.0.3",
+    "pinia-plugin-persistedstate": "^4.5.0",
     "tailwindcss": "^4.1.13",
     "vue": "^3.5.20",
     "vue-qrcode-reader": "^5.7.3",

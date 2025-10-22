@@ -72,9 +72,13 @@ export const useTokenStore = defineStore('token', () => {
     const token = getTokenBySymbol(symbol)
     if (!token) return '/token/default-token.jpg'
 
-    return token.imageBase64 && token.imageType
-      ? `data:${token.imageType};base64,${token.imageBase64}`
-      : '/token/default-token.jpg'
+    if (token.imageBase64 && token.imageType)
+      return `data:${token.imageType};base64,${token.imageBase64}`
+
+    if (token.imageUrl)
+      return `${useRuntimeConfig().public.tokenImagesBase}${token.imageUrl}`
+
+    return '/token/default-token.jpg'
   }
 
   function getChainIcon(symbol: string): string {
@@ -231,4 +235,9 @@ export const useTokenStore = defineStore('token', () => {
     fetchTokenById,
     clearTokens,
   }
+}, {
+  persist: {
+    key: 'token-store',
+    paths: ['tokens', 'tokenChains', 'lastFetched'],
+  },
 })
