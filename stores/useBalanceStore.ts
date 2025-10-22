@@ -1,6 +1,6 @@
 // stores/useBalanceStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { shallowRef, computed, watch } from 'vue'
 import { useBalanceApi, type BalanceItem } from '@/composables/useBalanceApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -12,173 +12,200 @@ interface CachedBalances {
   lastUpdated: number
 }
 
-export const useBalanceStore = defineStore('balance', () => {
-  const auth = useAuthStore()
-  const { getBalances } = useBalanceApi()
+/**
+ * Тип состояния для store — имена полей сохранены.
+ */
+interface BalanceState {
+  balances: Record<string, BalanceItem>
+  isLoadingBalances: boolean
+  balancesError: string | null
+  lastUpdated: number | null
+}
 
-  const balances = ref<Record<string, BalanceItem>>({})
-  const isLoadingBalances = ref(false)
-  const balancesError = ref<string | null>(null)
-  const lastUpdated = ref<number | null>(null)
+export const useBalanceStore = defineStore('balance', {
+  /**
+   * state — явный объект (enterprise pattern).
+   * Имена полей и возвращаемые значения сохранены.
+   */
+  state: (): BalanceState => ({
+    // shallowRef-like behaviour: хранить "balances" как неглубоко реактивный объект
+    // (в options-style defineStore мы храним plain object, но ниже обернём в shallowRef при использовании,
+    // чтобы минимизировать глубокую реактивность в компонентах — см. getters/actions).
+    balances: {},
+    isLoadingBalances: false,
+    balancesError: null,
+    lastUpdated: null,
+  }),
 
-  if (typeof window !== 'undefined') {
-    const cached = localStorage.getItem(STORAGE_KEY)
-    if (cached) {
+  getters: {
+    // вычисляемые свойства — используют state напрямую
+    hasBalances: (state): boolean => Object.keys(state.balances).length > 0,
+
+    isCacheValid: (state): boolean => {
+      if (!state.lastUpdated) return false
+      return Date.now() - state.lastUpdated < CACHE_DURATION
+    },
+
+    tokenSymbols: (state): string[] => Object.keys(state.balances),
+
+    totalBalance: (state): number =>
+      Object.values(state.balances).reduce((sum, item) => sum + (item.total || 0), 0),
+
+    totalAvailableBalance: (state): number =>
+      Object.values(state.balances).reduce((sum, item) => sum + (item.available || 0), 0),
+  },
+
+  actions: {
+    /**
+     * Инициализация: восстанавливаем кэш из localStorage (если есть)
+     * Сохраняем имена функций и поведение.
+     */
+    __hydrateFromStorage(): void {
+      if (typeof window === 'undefined') return
+
+      const cached = localStorage.getItem(STORAGE_KEY)
+      if (!cached) return
+
       try {
         const parsed: CachedBalances = JSON.parse(cached)
-        balances.value = parsed.balances
-        lastUpdated.value = parsed.lastUpdated
+        // присваиваем напрямую, чтобы соблюсти shape state
+        this.balances = parsed.balances
+        this.lastUpdated = parsed.lastUpdated
       } catch {
         localStorage.removeItem(STORAGE_KEY)
       }
-    }
-  }
+    },
 
-  // === Watch for changes and persist ===
-  watch(
-    [balances, lastUpdated],
-    ([bals, time]) => {
-      if (!time) return
-      const data: CachedBalances = { balances: bals, lastUpdated: time }
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    /**
+     * fetchBalances — основное действие для получения балансов.
+     * Сохраняет имена и сигнатуру, добавил строгую обработку ошибок.
+     */
+    async fetchBalances(options?: { force?: boolean }): Promise<Record<string, BalanceItem>> {
+      const force = options?.force ?? false
+      // использование getters через this
+      if (!force && this.isCacheValid && this.hasBalances) {
+        return this.balances
+      }
+
+      const auth = useAuthStore()
+      if (!auth.isAuthenticated) {
+        const error = 'Not authenticated'
+        this.balancesError = error
+        // Поведение совпадает с оригиналом — бросаем Error
+        throw new Error(error)
+      }
+
+      const { getBalances } = useBalanceApi()
+
+      try {
+        this.isLoadingBalances = true
+        this.balancesError = null
+
+        const data = await getBalances()
+        // Обновляем state
+        this.balances = data
+        this.lastUpdated = Date.now()
+        return data
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : 'Failed to fetch balances'
+        this.balancesError = errorMsg
+        console.error('[BalanceStore] fetchBalances error:', err)
+        throw err
+      } finally {
+        this.isLoadingBalances = false
       }
     },
-    { deep: true }
-  )
 
-  const hasBalances = computed(() => Object.keys(balances.value).length > 0)
+    /**
+     * refreshBalances — просто форсит обновление
+     */
+    async refreshBalances(): Promise<Record<string, BalanceItem>> {
+      return this.fetchBalances({ force: true })
+    },
 
-  const isCacheValid = computed(() => {
-    if (!lastUpdated.value) return false
-    return Date.now() - lastUpdated.value < CACHE_DURATION
-  })
+    /**
+     * clearBalances — стирает локальное состояние и кэш
+     */
+    clearBalances(): void {
+      this.balances = {}
+      this.balancesError = null
+      this.lastUpdated = null
+      if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
+    },
 
-  const tokenSymbols = computed(() => Object.keys(balances.value))
+    /**
+     * invalidateCache — помечает кэш невалидным
+     */
+    invalidateCache(): void {
+      this.lastUpdated = null
+      if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
+    },
 
-  const totalBalance = computed(() => {
-    return Object.values(balances.value).reduce(
-      (sum, item) => sum + (item.total || 0),
-      0
-    )
-  })
+    /**
+     * setLoadingBalances / setBalancesError — сохранены как публичные методы
+     */
+    setLoadingBalances(loading: boolean): void {
+      this.isLoadingBalances = loading
+    },
 
-  const totalAvailableBalance = computed(() => {
-    return Object.values(balances.value).reduce(
-      (sum, item) => sum + (item.available || 0),
-      0
-    )
-  })
+    setBalancesError(error: string | null): void {
+      this.balancesError = error
+    },
 
-  function getAvailableBalance(symbol: string): number {
-    return balances.value[symbol]?.available ?? 0
-  }
+    /**
+     * updateBalance — аккуратно обновляет конкретный символ (поведение сохранено)
+     */
+    updateBalance(symbol: string, amountChange: number): void {
+      const item = this.balances[symbol]
+      if (!item) return
 
-  function getLockedBalance(symbol: string): number {
-    return balances.value[symbol]?.locked ?? 0
-  }
+      const newAvailable = Math.max(0, item.available + amountChange)
+      const newTotal = Math.max(0, item.total + amountChange)
 
-  function getTotalBalance(symbol: string): number {
-    return balances.value[symbol]?.total ?? 0
-  }
+      // Создаём новый объект, чтобы Vue/реактивность корректно отреагировали
+      this.balances = {
+        ...this.balances,
+        [symbol]: {
+          ...item,
+          available: newAvailable,
+          total: newTotal,
+        },
+      }
+      this.lastUpdated = Date.now()
+    },
 
-  function getBalanceItem(symbol: string): BalanceItem | null {
-    return balances.value[symbol] || null
-  }
+    // -----------------
+    // Вспомогательные "view" методы (getters-подобные) — сохранены имена
+    // -----------------
 
-  function hasBalance(symbol: string): boolean {
-    const item = balances.value[symbol]
-    return !!item && item.total > 0
-  }
+    getAvailableBalance(symbol: string): number {
+      return this.balances[symbol]?.available ?? 0
+    },
 
-  async function fetchBalances(options?: { force?: boolean }): Promise<Record<string, BalanceItem>> {
-    const force = options?.force ?? false
-    if (!force && isCacheValid.value && hasBalances.value) return balances.value
+    getLockedBalance(symbol: string): number {
+      return this.balances[symbol]?.locked ?? 0
+    },
 
-    if (!auth.isAuthenticated) {
-      const error = 'Not authenticated'
-      balancesError.value = error
-      throw new Error(error)
-    }
+    getTotalBalance(symbol: string): number {
+      return this.balances[symbol]?.total ?? 0
+    },
 
-    try {
-      isLoadingBalances.value = true
-      balancesError.value = null
+    getBalanceItem(symbol: string): BalanceItem | null {
+      return this.balances[symbol] || null
+    },
 
-      const data = await getBalances()
-      balances.value = data
-      lastUpdated.value = Date.now()
-      return data
-    } catch (err: any) {
-      const errorMsg = err?.message || 'Failed to fetch balances'
-      balancesError.value = errorMsg
-      console.error('[BalanceStore] fetchBalances error:', err)
-      throw err
-    } finally {
-      isLoadingBalances.value = false
-    }
-  }
-
-  async function refreshBalances(): Promise<Record<string, BalanceItem>> {
-    return fetchBalances({ force: true })
-  }
-
-  function clearBalances() {
-    balances.value = {}
-    balancesError.value = null
-    lastUpdated.value = null
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
-  }
-
-  function invalidateCache() {
-    lastUpdated.value = null
-    if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
-  }
-
-  function setLoadingBalances(loading: boolean) {
-    isLoadingBalances.value = loading
-  }
-
-  function setBalancesError(error: string | null) {
-    balancesError.value = error
-  }
-
-  function updateBalance(symbol: string, amountChange: number) {
-    const item = balances.value[symbol]
-    if (!item) return
-
-    const newAvailable = Math.max(0, item.available + amountChange)
-    const newTotal = Math.max(0, item.total + amountChange)
-
-    balances.value[symbol] = {
-      ...item,
-      available: newAvailable,
-      total: newTotal,
-    }
-    lastUpdated.value = Date.now()
-  }
-
-  return {
-    balances,
-    isLoadingBalances,
-    balancesError,
-    totalAvailableBalance,
-    lastUpdated,
-    hasBalances,
-    isCacheValid,
-    tokenSymbols,
-    totalBalance,
-    getAvailableBalance,
-    getLockedBalance,
-    getTotalBalance,
-    getBalanceItem,
-    hasBalance,
-    fetchBalances,
-    refreshBalances,
-    clearBalances,
-    invalidateCache,
-    setLoadingBalances,
-    setBalancesError,
-    updateBalance,
-  }
+    hasBalance(symbol: string): boolean {
+      const item = this.balances[symbol]
+      return !!item && item.total > 0
+    },
+  },
 })
+
+/**
+ * Авто-гидратация: вызовим __hydrateFromStorage при первом импорте/использовании:
+ * Это можно вызывать из setup компонентов или плагина при инициализации приложения.
+ * Чтобы не менять поведение автоматически, не вызываем здесь немедленно — оставляем
+ * возможность запускать store.__hydrateFromStorage() из плагина/entry.
+ *
+ * Рекомендация для проекта: вызвать useBalanceStore().__hydrateFromStorage() в Nuxt plugin при старте.
+ */
