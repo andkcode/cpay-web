@@ -1,264 +1,254 @@
 // stores/useInvoiceStore.ts
+// Pinia store (enterprise style): state / getters / actions separated, строгая типизация,
+// уменьшенная реактивность с shallowRef для больших объектов, централизованная обработка кеша.
+
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { computed, shallowRef, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useInvoiceApi } from '@/composables/useInvoiceApi'
-
-/**
- * Invoice Data Types (self-contained)
- */
-export interface InvoiceRequest {
-  amount: number
-  currency: string
-  description?: string
-}
-
-export interface InvoiceResponse {
-  publicId: string
-  status: string
-  amount: number
-  currency: string
-  createdAt: string
-  updatedAt?: string
-  [key: string]: any
-}
+import type { Invoice, InvoiceRequest } from '@/types/invoice'
 
 const CACHE_TTL = 1000 * 60 * 5 // 5 minutes
 
-export const useInvoiceStore = defineStore('invoice', () => {
-  const auth = useAuthStore()
-  const api = useInvoiceApi()
+export const useInvoiceStore = defineStore('invoice', {
+  state: () => ({
+    // большой объект — shallowRef уменьшит глубинную отслеживаемость реактивности
+    invoiceMap: shallowRef<Record<string, Invoice>>({}) as Record<string, Invoice>,
+    invoicesByStatus: shallowRef<Record<string, Invoice[]>>({}) as Record<string, Invoice[]>,
+    userInvoices: ref<Invoice[]>([]),
 
-  // ─── State ──────────────────────────────────────────────
-  const invoiceMap = ref<Record<string, InvoiceResponse>>({})
-  const invoicesByStatus = ref<Record<string, InvoiceResponse[]>>({})
-  const userInvoices = ref<InvoiceResponse[]>([])
-  const lastFetched = ref<Record<string, number>>({}) // key → timestamp
+    // timestamps cache (immutable primitive values)
+    lastFetched: ref<Record<string, number>>({}) as Record<string, number>,
 
-  const isLoadingInvoices = ref(false)
-  const invoicesError = ref<string | null>(null)
+    // ui state
+    isLoadingInvoices: ref(false),
+    invoicesError: ref<string | null>(null),
+  }),
+  getters: {
+    hasInvoices(state) {
+      return Object.keys(state.invoiceMap).length > 0
+    },
+    hasInvoiceException(state) {
+      return !!state.invoicesError
+    },
+    totalInvoicesCount(state) {
+      return state.userInvoices.length
+    },
+    availableStatuses(state) {
+      const s = new Set<string>(state.userInvoices.map((inv) => inv.status))
+      return Array.from(s)
+    },
+  },
+  actions: {
+    // ─── Helpers (private-ish, but kept inside actions) ─────────────────
+    isCacheValid(key: string): boolean {
+      const ts = this.lastFetched[key]
+      return !!ts && Date.now() - ts < CACHE_TTL
+    },
 
-  // ─── Computed ───────────────────────────────────────────
-  const totalInvoicesCount = computed(() => userInvoices.value.length)
+    getCachedInvoice(publicId: string): Invoice | null {
+      return this.invoiceMap[publicId] ?? null
+    },
 
-  const availableStatuses = computed(() => {
-    const statuses = new Set(userInvoices.value.map(inv => inv.status))
-    return Array.from(statuses)
-  })
+    getCachedInvoicesByStatus(status: string): Invoice[] | null {
+      return this.invoicesByStatus[status] ?? null
+    },
 
-  const hasInvoices = computed(() => Object.keys(invoiceMap.value).length > 0)
-  const hasInvoiceException = computed(() => !!invoicesError.value)
+    updateCacheTimestamp(key: string) {
+      // keep lastFetched reactive by replacing the object reference
+      this.lastFetched = { ...this.lastFetched, [key]: Date.now() }
+    },
 
-  // ─── Helpers ────────────────────────────────────────────
-  function isCacheValid(key: string): boolean {
-    const ts = lastFetched.value[key]
-    return ts ? Date.now() - ts < CACHE_TTL : false
-  }
+    clearCacheTimestamp(key: string) {
+      const copy = { ...this.lastFetched }
+      delete copy[key]
+      this.lastFetched = copy
+    },
 
-  function getCachedInvoice(publicId: string): InvoiceResponse | null {
-    return invoiceMap.value[publicId] || null
-  }
+    addInvoiceToCache(invoice: Invoice) {
+      // shallow update for performance
+      this.invoiceMap = { ...this.invoiceMap, [invoice.publicId]: invoice }
+      this.updateCacheTimestamp(`invoice:${invoice.publicId}`)
+    },
 
-  function getCachedInvoicesByStatus(status: string): InvoiceResponse[] | null {
-    return invoicesByStatus.value[status] || null
-  }
+    setInvoicesByStatus(status: string, invoices: Invoice[]) {
+      this.invoicesByStatus = { ...this.invoicesByStatus, [status]: invoices }
+      invoices.forEach((inv) => this.addInvoiceToCache(inv))
+      this.updateCacheTimestamp(`status:${status}`)
+    },
 
-  function updateCacheTimestamp(key: string) {
-    lastFetched.value[key] = Date.now()
-  }
+    setUserInvoices(invoices: Invoice[]) {
+      this.userInvoices = invoices
+      invoices.forEach((inv) => (this.invoiceMap = { ...this.invoiceMap, [inv.publicId]: inv }))
+      this.updateCacheTimestamp('user:invoices')
+    },
 
-  function clearCacheTimestamp(key: string) {
-    delete lastFetched.value[key]
-  }
+    clearAll() {
+      this.invoiceMap = {}
+      this.invoicesByStatus = {}
+      this.userInvoices = []
+      this.lastFetched = {}
+      this.invoicesError = null
+      this.isLoadingInvoices = false
+    },
 
-  function addInvoiceToCache(invoice: InvoiceResponse) {
-    invoiceMap.value[invoice.publicId] = invoice
-    updateCacheTimestamp(`invoice:${invoice.publicId}`)
-  }
+    // ─── API Actions (asynchronous) ───────────────────────────────────
+    /**
+     * Fetch user's invoices — uses store-level cache and can be forced.
+     * Возвращает Invoice[] or throws Error.
+     */
+    async fetchUserInvoices(options?: { force?: boolean }): Promise<Invoice[]> {
+      const force = options?.force ?? false
+      const auth = useAuthStore()
+      const api = useInvoiceApi()
 
-  function setInvoicesByStatus(status: string, invoices: InvoiceResponse[]) {
-    invoicesByStatus.value[status] = invoices
-    invoices.forEach(inv => addInvoiceToCache(inv))
-    updateCacheTimestamp(`status:${status}`)
-  }
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
-  function setUserInvoices(invoices: InvoiceResponse[]) {
-    userInvoices.value = invoices
-    invoices.forEach(inv => addInvoiceToCache(inv))
-    updateCacheTimestamp('user:invoices')
-  }
+      if (!force && this.isCacheValid('user:invoices') && this.userInvoices.length > 0) {
+        return this.userInvoices
+      }
 
-  function clearAll() {
-    invoiceMap.value = {}
-    invoicesByStatus.value = {}
-    userInvoices.value = []
-    lastFetched.value = {}
-    invoicesError.value = null
-  }
+      try {
+        this.isLoadingInvoices = true
+        this.invoicesError = null
+        const invoices = await api.getUserInvoices()
+        this.setUserInvoices(invoices)
+        return invoices
+      } catch (err: unknown) {
+        const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : 'Failed to fetch user invoices'
+        this.invoicesError = String(message)
+        throw err
+      } finally {
+        this.isLoadingInvoices = false
+      }
+    },
 
-  // ─── API Actions ────────────────────────────────────────
-  async function fetchUserInvoices(options?: { force?: boolean }) {
-    const force = options?.force ?? false
+    async fetchInvoicesByStatus(status: string, options?: { force?: boolean }): Promise<Invoice[]> {
+      const force = options?.force ?? false
+      const auth = useAuthStore()
+      const api = useInvoiceApi()
 
-    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
-    if (!force && isCacheValid('user:invoices') && userInvoices.value.length > 0) {
-      return userInvoices.value
-    }
+      if (!force && this.isCacheValid(`status:${status}`) && this.invoicesByStatus[status]) {
+        return this.invoicesByStatus[status]
+      }
 
-    try {
-      isLoadingInvoices.value = true
-      invoicesError.value = null
+      try {
+        this.isLoadingInvoices = true
+        this.invoicesError = null
+        const invoices = await api.getInvoicesByStatus(status)
+        this.setInvoicesByStatus(status, invoices)
+        return invoices
+      } catch (err: unknown) {
+        const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : 'Failed to fetch invoices by status'
+        this.invoicesError = String(message)
+        throw err
+      } finally {
+        this.isLoadingInvoices = false
+      }
+    },
 
-      const invoices = await api.getUserInvoices()
-      setUserInvoices(invoices)
-      return invoices
-    } catch (err: any) {
-      invoicesError.value = err?.message || 'Failed to fetch user invoices'
-      throw err
-    } finally {
-      isLoadingInvoices.value = false
-    }
-  }
+    async fetchInvoiceById(publicId: string, options?: { force?: boolean }): Promise<Invoice> {
+      const force = options?.force ?? false
+      const auth = useAuthStore()
+      const api = useInvoiceApi()
 
-  async function fetchInvoicesByStatus(status: string, options?: { force?: boolean }) {
-    const force = options?.force ?? false
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
-    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
+      if (!force && this.isCacheValid(`invoice:${publicId}`) && this.invoiceMap[publicId]) {
+        return this.invoiceMap[publicId]
+      }
 
-    if (!force && isCacheValid(`status:${status}`) && invoicesByStatus.value[status]) {
-      return invoicesByStatus.value[status]
-    }
+      try {
+        this.isLoadingInvoices = true
+        this.invoicesError = null
+        const invoice = await api.getInvoiceById(publicId)
+        this.addInvoiceToCache(invoice)
+        return invoice
+      } catch (err: unknown) {
+        const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : 'Failed to fetch invoice'
+        this.invoicesError = String(message)
+        throw err
+      } finally {
+        this.isLoadingInvoices = false
+      }
+    },
 
-    try {
-      isLoadingInvoices.value = true
-      invoicesError.value = null
+    async createInvoice(payload: InvoiceRequest): Promise<Invoice> {
+      const auth = useAuthStore()
+      const api = useInvoiceApi()
 
-      const invoices = await api.getInvoicesByStatus(status)
-      setInvoicesByStatus(status, invoices)
-      return invoices
-    } catch (err: any) {
-      invoicesError.value = err?.message || 'Failed to fetch invoices by status'
-      throw err
-    } finally {
-      isLoadingInvoices.value = false
-    }
-  }
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
-  async function fetchInvoiceById(publicId: string, options?: { force?: boolean }) {
-    const force = options?.force ?? false
+      try {
+        this.isLoadingInvoices = true
+        this.invoicesError = null
+        const invoice = await api.createInvoice(payload)
+        this.addInvoiceToCache(invoice)
+        this.userInvoices = [...this.userInvoices, invoice]
+        return invoice
+      } catch (err: unknown) {
+        const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : 'Failed to create invoice'
+        this.invoicesError = String(message)
+        throw err
+      } finally {
+        this.isLoadingInvoices = false
+      }
+    },
 
-    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
+    async activateInvoice(publicId: string): Promise<Invoice> {
+      const auth = useAuthStore()
+      const api = useInvoiceApi()
 
-    if (!force && isCacheValid(`invoice:${publicId}`) && invoiceMap.value[publicId]) {
-      return invoiceMap.value[publicId]
-    }
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
-    try {
-      isLoadingInvoices.value = true
-      invoicesError.value = null
+      try {
+        this.isLoadingInvoices = true
+        this.invoicesError = null
+        const invoice = await api.activateInvoice(publicId)
+        this.addInvoiceToCache(invoice)
+        return invoice
+      } catch (err: unknown) {
+        const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : 'Failed to activate invoice'
+        this.invoicesError = String(message)
+        throw err
+      } finally {
+        this.isLoadingInvoices = false
+      }
+    },
 
-      const invoice = await api.getInvoiceById(publicId)
-      addInvoiceToCache(invoice)
-      return invoice
-    } catch (err: any) {
-      invoicesError.value = err?.message || 'Failed to fetch invoice'
-      throw err
-    } finally {
-      isLoadingInvoices.value = false
-    }
-  }
+    async cancelInvoice(publicId: string): Promise<Invoice> {
+      const auth = useAuthStore()
+      const api = useInvoiceApi()
 
-  async function createInvoice(payload: InvoiceRequest) {
-    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
+      if (!auth.isAuthenticated) throw new Error('Not authenticated')
 
-    try {
-      isLoadingInvoices.value = true
-      invoicesError.value = null
-
-      const invoice = await api.createInvoice(payload)
-      addInvoiceToCache(invoice)
-      userInvoices.value.push(invoice)
-      return invoice
-    } catch (err: any) {
-      invoicesError.value = err?.message || 'Failed to create invoice'
-      throw err
-    } finally {
-      isLoadingInvoices.value = false
-    }
-  }
-
-  async function activateInvoice(publicId: string) {
-    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
-
-    try {
-      isLoadingInvoices.value = true
-      invoicesError.value = null
-
-      const invoice = await api.activateInvoice(publicId)
-      addInvoiceToCache(invoice)
-      return invoice
-    } catch (err: any) {
-      invoicesError.value = err?.message || 'Failed to activate invoice'
-      throw err
-    } finally {
-      isLoadingInvoices.value = false
-    }
-  }
-
-  async function cancelInvoice(publicId: string) {
-    if (!auth.isAuthenticated) throw new invoicesError('Not authenticated')
-
-    try {
-      isLoadingInvoices.value = true
-      invoicesError.value = null
-
-      const invoice = await api.cancelInvoice(publicId)
-      addInvoiceToCache(invoice)
-      return invoice
-    } catch (err: any) {
-      invoicesError.value = err?.message || 'Failed to cancel invoice'
-      throw err
-    } finally {
-      isLoadingInvoices.value = false
-    }
-  }
-
-  // ─── Watchers ───────────────────────────────────────────
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) clearAll()
-    }
-  )
-
-  // ─── Return ──────────────────────────────────────────────
-  return {
-    // state
-    invoiceMap,
-    invoicesByStatus,
-    userInvoices,
-    isLoadingInvoices,
-    invoicesError,
-
-    // computed
-    hasInvoices,
-    hasInvoiceException,
-    totalInvoicesCount,
-    availableStatuses,
-
-    // helpers
-    getCachedInvoice,
-    getCachedInvoicesByStatus,
-    isCacheValid,
-
-    // actions
-    fetchUserInvoices,
-    fetchInvoicesByStatus,
-    fetchInvoiceById,
-    createInvoice,
-    activateInvoice,
-    cancelInvoice,
-    clearAll,
-  }
+      try {
+        this.isLoadingInvoices = true
+        this.invoicesError = null
+        const invoice = await api.cancelInvoice(publicId)
+        this.addInvoiceToCache(invoice)
+        return invoice
+      } catch (err: unknown) {
+        const message = err && typeof err === 'object' && 'message' in err ? (err as any).message : 'Failed to cancel invoice'
+        this.invoicesError = String(message)
+        throw err
+      } finally {
+        this.isLoadingInvoices = false
+      }
+    },
+  },
 })
+
+// Clear store on logout — use in root component or plugin
+const auth = useAuthStore()
+watch(
+  () => auth.isAuthenticated,
+  (loggedIn) => {
+    if (!loggedIn) {
+      const s = useInvoiceStore()
+      s.clearAll()
+    }
+  }
+)
