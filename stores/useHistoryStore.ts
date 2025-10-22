@@ -196,6 +196,33 @@ export const useHistoryStore = defineStore('history', {
       }
     },
 
+    async fetchTransactionDetails(
+      id: number | string,
+      type: 'deposit' | 'withdrawal' | 'invoice' | 'check',
+      options?: { force?: boolean }
+    ) {
+      const api = useHistoryApi()
+      try {
+        const detail = await this.handleFetch(() => api.getTransactionDetails(id, type, options))
+        // Optionally update main transactions list if relevant
+        if (detail) {
+          const index = this.transactions.findIndex((t) => String(t.id) === String(id) && t.type === type)
+          if (index >= 0) this.transactions[index] = detail
+          else this.transactions.unshift(detail)
+        }
+        return detail
+      } catch (err) {
+        console.error('[HistoryStore] Failed to fetch transaction details:', err)
+        this.historyError = 'Failed to load transaction details'
+        return null
+      }
+    },
+
+    clearTransactionDetailsCache(type?: 'deposit' | 'withdrawal' | 'invoice' | 'check') {
+      const api = useHistoryApi()
+      api.clearTransactionDetailsCache(type)
+    },
+
     async refreshHistory() {
       await Promise.all([
         this.fetchUserDeposits({ force: true }),

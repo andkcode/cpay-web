@@ -8,15 +8,17 @@ import type { DepositItem } from '@/stores/useHistoryStore'
 export type TransactionType = 'deposit' | 'withdrawal' | 'invoice' | 'check'
 
 export interface TransactionUI {
-  id: number | string
+  id: number
   publicId: string
   amount: number
+  chain: string
   token: string
   tokenId: number
   tokenPrice: number
   date: string
   status: string
   address: string
+  txHash: string
   type: TransactionType
   creatorTelegramId?: number
   activatedByTelegramId?: number
@@ -120,16 +122,19 @@ export function useHistoryApi() {
     const symbol = read<string>(txRaw, ['token', 'tokenSymbol', 'token_symbol'], tokenSymbol) ?? tokenSymbol ?? ''
 
     const id = read<number | string>(txRaw, ['id', 'txId', 'transaction_id'], '') as number | string
+    const chain = read<string>(txRaw, ['chain', 'network', 'blockchain', 'chain_name'], '') ?? ''
     const publicId = read<string>(txRaw, ['publicId', 'public_id'], '') ?? ''
     const amount = Number(read(txRaw, ['amount', 'value'], 0) as unknown) || 0
     const tokenId = Number(read(txRaw, ['tokenId', 'token_id'], tokenIdFromArg) as unknown) || Number(tokenIdFromArg || 0)
     const tokenPrice = Number(read(txRaw, ['tokenPrice', 'price', 'token_price'], 0) as unknown) || 0
     const date = (read<string>(txRaw, ['createdAt', 'created_at', 'timestamp'], new Date().toISOString()) ?? '') as string
     const address = read<string>(txRaw, ['depositAddress', 'destinationAddress', 'address'], '') ?? ''
+    const txHash = read<string>(txRaw, ['txHash', 'transaction_hash', 'hash'], '')
 
     const result: TransactionUI = {
       id,
       publicId,
+      chain,
       amount,
       token: symbol,
       tokenId,
@@ -138,6 +143,7 @@ export function useHistoryApi() {
       status: normalizeStatus(rawStatus),
       address,
       type,
+      txHash
     }
 
     // optional fields
@@ -258,6 +264,74 @@ export function useHistoryApi() {
       return []
     } finally {
       isLoading.value = false
+    }
+  }
+
+  const detailsCache = new Map<string, { data: TransactionUI; lastFetched: number }>()
+  const DETAILS_TTL_MS = 1000 * 60 * 10 // 10 minutes
+
+  /**
+   * Fetch detailed transaction data by type and ID (cached)
+   */
+  async function getTransactionDetails(
+    id: number | string,
+    type: TransactionType,
+    options?: { force?: boolean }
+  ): Promise<TransactionUI | null> {
+    if (!isAuthenticated.value) throw new Error('Not authenticated')
+
+    const cacheKey = `${type}-${id}`
+    const cached = detailsCache.get(cacheKey)
+    const isCacheValid = cached && Date.now() - cached.lastFetched < DETAILS_TTL_MS
+
+    if (!options?.force && isCacheValid) {
+      return cached.data
+    }
+
+    try {
+      let endpoint = ''
+      switch (type) {
+        case 'deposit':
+          endpoint = `/deposits/${id}`
+          break
+        case 'withdrawal':
+          endpoint = `/withdrawals/${id}`
+          break
+        case 'invoice':
+          endpoint = `/invoices/${id}`
+          break
+        case 'check':
+          endpoint = `/checks/${id}`
+          break
+        default:
+          throw new Error(`Unknown transaction type: ${type}`)
+      }
+
+      const response = await fetchWithJwt<HistoryResponse<RawTx>>(endpoint, { method: 'GET' })
+      const raw = response?.data
+      if (!raw) return null
+
+      // Detect token context for normalization
+      const tokenId = Number(read(raw, ['tokenId', 'token_id'], 0))
+      const token = tokenId ? await tokenApi.getTokenById(tokenId) : null
+      const symbol = token?.symbol ?? (read<string>(raw, ['token', 'tokenSymbol', 'token_symbol'], '') ?? '')
+
+      const mapped = mapTx(raw, type, symbol, tokenId)
+      detailsCache.set(cacheKey, { data: mapped, lastFetched: Date.now() })
+
+      return mapped
+    } catch (err) {
+      throw handleApiError(err)
+    }
+  }
+
+  function clearTransactionDetailsCache(type?: TransactionType) {
+    if (type) {
+      for (const key of detailsCache.keys()) {
+        if (key.startsWith(`${type}-`)) detailsCache.delete(key)
+      }
+    } else {
+      detailsCache.clear()
     }
   }
 
@@ -428,6 +502,8 @@ export function useHistoryApi() {
     getUserChecks,
     getUserInvoices,
     fetchTokenTransactions,
+    getTransactionDetails,
+    clearTransactionDetailsCache,
     clearTransactions,
     invalidateCache,
 
