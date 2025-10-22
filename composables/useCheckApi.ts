@@ -1,8 +1,10 @@
 // composables/useCheckApi.ts
+import { ref } from 'vue'
 import { useAuthApi } from '@/composables/useAuthApi'
 
 /**
  * ====== Inline Types ======
+ * (Имена типов/интерфейсов сохранены)
  */
 export interface Check {
   id: number
@@ -36,165 +38,127 @@ interface CheckListResponse {
 }
 
 /**
+ * ====== Utilities ======
+ */
+type ApiFnResult<T> = Promise<T>
+
+function normalizeErrorMessage(err: unknown, fallback = 'Unknown API error'): string {
+  if (!err) return fallback
+  if (typeof err === 'string') return err
+  if (err instanceof Error) return err.message || fallback
+  try {
+    // try to extract message-like fields
+    const anyErr = err as Record<string, unknown>
+    if (typeof anyErr?.message === 'string') return anyErr.message
+    if (typeof anyErr?.error === 'string') return anyErr.error
+  } catch {
+    return fallback
+  }
+  return fallback
+}
+
+/**
  * ====== useCheckApi Composable ======
  * Low-level API wrapper for check-related endpoints
- * Uses useAuthApi for JWT handling and refresh
- * Does NOT manage state — store handles it
- * Production-ready and type-safe
+ * Uses useAuthApi for JWT handling/refresh.
+ * Не управляет хранилищем — store делает это.
  */
 export function useCheckApi() {
   const { fetchWithJwt, isAuthenticated } = useAuthApi()
+  const localBusy = ref(false)
 
   /**
-   * Create a new check
+   * Internal wrapper to call fetchWithJwt and normalize responses + errors.
+   * Keeps generics for full typing safety.
    */
-  async function createCheck(payload: CheckPayload): Promise<Check> {
+  async function callApi<TResponse, TData = TResponse extends { data: infer D } ? D : unknown>(
+    path: string,
+    init?: RequestInit & { params?: Record<string, unknown> },
+  ): ApiFnResult<TData> {
     if (!isAuthenticated.value) {
       throw new Error('Not authenticated')
     }
 
     try {
-      const response = await fetchWithJwt<CheckSingleResponse>('/checks/create', {
-        method: 'POST',
-        body: payload,
-      })
-
-      if (!response?.data) {
-        throw new Error(response?.message || 'Failed to create check')
+      localBusy.value = true
+      // fetchWithJwt is expected to return parsed JSON matching TResponse
+      const res = await fetchWithJwt<TResponse>(path, init ?? {})
+      // @ts-expect-error - index signature for 'data' is handled by TResponse
+      const data = (res as unknown as { data?: TData }).data
+      if (data === undefined || data === null) {
+        const message = (res as unknown as { message?: string })?.message ?? 'Empty response'
+        throw new Error(message)
       }
-
-      return response.data
-    } catch (err: any) {
-      console.error('createCheck error:', err)
-      throw new Error(err?.message || 'Create check failed')
+      return data
+    } catch (err: unknown) {
+      const msg = normalizeErrorMessage(err, 'API request failed')
+      // Keep error shape simple — store/actions will wrap or rethrow as needed
+      throw new Error(msg)
+    } finally {
+      localBusy.value = false
     }
+  }
+
+  /**
+   * Create a new check
+   */
+  async function createCheck(payload: CheckPayload): Promise<Check> {
+    return callApi<CheckSingleResponse, Check>('/checks/create', {
+      method: 'POST',
+      body: payload,
+    })
   }
 
   /**
    * Activate an existing check
    */
   async function activateCheck(publicId: string): Promise<Check> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
-    }
-    if (!publicId) {
-      throw new Error('Public ID is required')
-    }
-
-    try {
-      const response = await fetchWithJwt<CheckSingleResponse>('/checks/activate', {
-        method: 'POST',
-        params: { publicId },
-      })
-
-      if (!response?.data) {
-        throw new Error(response?.message || 'Failed to activate check')
-      }
-
-      return response.data
-    } catch (err: any) {
-      console.error(`activateCheck(${publicId}) error:`, err)
-      throw new Error(err?.message || 'Activate check failed')
-    }
+    if (!publicId) throw new Error('Public ID is required')
+    return callApi<CheckSingleResponse, Check>('/checks/activate', {
+      method: 'POST',
+      params: { publicId },
+    })
   }
 
   /**
    * Cancel a check
    */
   async function cancelCheck(publicId: string): Promise<Check> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
-    }
-    if (!publicId) {
-      throw new Error('Public ID is required')
-    }
-
-    try {
-      const response = await fetchWithJwt<CheckSingleResponse>('/checks/cancel', {
-        method: 'POST',
-        params: { publicId },
-      })
-
-      if (!response?.data) {
-        throw new Error(response?.message || 'Failed to cancel check')
-      }
-
-      return response.data
-    } catch (err: any) {
-      console.error(`cancelCheck(${publicId}) error:`, err)
-      throw new Error(err?.message || 'Cancel check failed')
-    }
+    if (!publicId) throw new Error('Public ID is required')
+    return callApi<CheckSingleResponse, Check>('/checks/cancel', {
+      method: 'POST',
+      params: { publicId },
+    })
   }
 
   /**
    * Fetch check by public ID
    */
   async function getCheckById(publicId: string): Promise<Check> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
-    }
-    if (!publicId) {
-      throw new Error('Public ID is required')
-    }
-
-    try {
-      const response = await fetchWithJwt<CheckSingleResponse>(`/checks/${publicId}`, {
-        method: 'GET',
-      })
-
-      if (!response?.data) {
-        throw new Error(response?.message || 'Check not found')
-      }
-
-      return response.data
-    } catch (err: any) {
-      console.error(`getCheckById(${publicId}) error:`, err)
-      throw new Error(err?.message || 'Get check failed')
-    }
+    if (!publicId) throw new Error('Public ID is required')
+    return callApi<CheckSingleResponse, Check>(`/checks/${publicId}`, {
+      method: 'GET',
+    })
   }
 
   /**
    * Fetch checks by status
    */
   async function getChecksByStatus(status: string): Promise<Check[]> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
-    }
-    if (!status) {
-      throw new Error('Status is required')
-    }
-
-    try {
-      const response = await fetchWithJwt<CheckListResponse>('/checks/status', {
-        method: 'GET',
-        params: { status },
-      })
-
-      return response?.data ?? []
-    } catch (err: any) {
-      console.error(`getChecksByStatus(${status}) error:`, err)
-      throw new Error(err?.message || 'Get checks by status failed')
-    }
+    if (!status) throw new Error('Status is required')
+    return callApi<CheckListResponse, Check[]>('/checks/status', {
+      method: 'GET',
+      params: { status },
+    })
   }
 
   /**
    * Fetch all checks for the current user
    */
   async function getUserChecks(): Promise<Check[]> {
-    if (!isAuthenticated.value) {
-      throw new Error('Not authenticated')
-    }
-
-    try {
-      const response = await fetchWithJwt<CheckListResponse>('/checks/user', {
-        method: 'GET',
-      })
-
-      return response?.data ?? []
-    } catch (err: any) {
-      console.error('getUserChecks error:', err)
-      throw new Error(err?.message || 'Get user checks failed')
-    }
+    return callApi<CheckListResponse, Check[]>('/checks/user', {
+      method: 'GET',
+    })
   }
 
   return {
@@ -210,20 +174,20 @@ export function useCheckApi() {
 
     // Auth helper
     isAuthenticated,
+
+    // internal
+    _localBusy: localBusy,
   }
 }
 
 /**
  * ====== useFullCheckApi Composable ======
- * High-level wrapper that can integrate store logic
- * Use this in components for reactive state & caching
+ * Backwards-compatible alias / higher-level wrapper
  */
 export function useFullCheckApi() {
   const api = useCheckApi()
-
   return {
     ...api,
-    // alias for backward compatibility or composition
     fetchUserChecks: api.getUserChecks,
   }
 }

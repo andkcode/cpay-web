@@ -1,12 +1,15 @@
 // stores/useCheckStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, shallowRef } from 'vue'
 import type { Ref } from 'vue'
 import { useCheckApi, type Check, type CheckPayload } from '@/composables/useCheckApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
-const CACHE_TTL = 1000 * 60 * 5 // 5 minutes
+const CACHE_TTL = 1000 * 60 * 5 // 5 minutes (оставлено прежним)
 
+/**
+ * Cache entry interfaces (сохранены имена)
+ */
 interface CacheEntry {
   data: Check
   timestamp: number
@@ -17,418 +20,409 @@ interface StatusCacheEntry {
   timestamp: number
 }
 
-export const useCheckStore = defineStore('check', () => {
-  const auth = useAuthStore()
-  const api = useCheckApi()
-
-  // ─── State ──────────────────────────────────────────────
-  // primary in-memory caches
-  const checksById = ref<Map<string, CacheEntry>>(new Map())
-  const checksByStatus = ref<Map<string, StatusCacheEntry>>(new Map())
-
-  // user's checks (source of truth for lists)
-  const userChecksData = ref<Check[]>([])
-
-  // loading flags
-  const isCreating = ref(false)
-  const isLoadingChecks = ref(false)
-  const loadingById = ref<Map<string, boolean>>(new Map())
-  const loadingByStatus = ref<Map<string, boolean>>(new Map())
-  const activatingMap = ref<Map<string, boolean>>(new Map())
-  const cancellingMap = ref<Map<string, boolean>>(new Map())
-
-  // errors
-  const createError = ref<string | null>(null)
-  const checksError = ref<string | null>(null)
-  const errorById = ref<Map<string, string>>(new Map())
-  const errorByStatus = ref<Map<string, string>>(new Map())
-  const activateError = ref<Map<string, string>>(new Map())
-  const cancelError = ref<Map<string, string>>(new Map())
-
-  // ─── Computed ───────────────────────────────────────────
-  const userChecks = computed(() =>
-    [...userChecksData.value].sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime()
-      const tb = new Date(b.createdAt || 0).getTime()
-      return tb - ta
-    })
-  )
-
-  const hasUserChecks = computed(() => userChecksData.value.length > 0)
-  const activeChecks = computed(() => userChecks.value.filter(c => c.status === 'ACTIVE'))
-  const pendingChecks = computed(() => userChecks.value.filter(c => c.status === 'PENDING'))
-  const completedChecks = computed(() =>
-    userChecks.value.filter(c => c.status === 'COMPLETED' || c.status === 'CANCELLED')
-  )
-
-  const hasAnyLoading = computed(() =>
-    isCreating.value ||
-    isLoadingChecks.value ||
-    loadingById.value.size > 0 ||
-    loadingByStatus.value.size > 0 ||
-    activatingMap.value.size > 0 ||
-    cancellingMap.value.size > 0
-  )
-
-  const hasAnyError = computed(() =>
-    !!createError.value ||
-    !!checksError.value ||
-    errorById.value.size > 0 ||
-    errorByStatus.value.size > 0 ||
-    activateError.value.size > 0 ||
-    cancelError.value.size > 0
-  )
-
-  // ─── Helpers / Cache utils ──────────────────────────────
-  function isEntryValid(ts: number) {
-    return Date.now() - ts < CACHE_TTL
+/**
+ * Centralized error normalization for store-level handling
+ */
+function normalizeStoreError(err: unknown, fallback = 'Store operation failed'): string {
+  if (!err) return fallback
+  if (err instanceof Error) return err.message || fallback
+  try {
+    const anyErr = err as Record<string, unknown>
+    if (typeof anyErr?.message === 'string') return anyErr.message
+  } catch {
+    return fallback
   }
+  return fallback
+}
 
-  function getCachedCheck(publicId: string): Check | null {
-    const e = checksById.value.get(publicId)
-    if (!e) return null
-    if (!isEntryValid(e.timestamp)) {
-      checksById.value.delete(publicId)
-      return null
-    }
-    return e.data
-  }
+/**
+ * Обновлённый Pinia store: options-style для ясной структуры state/getters/actions.
+ * Имена возвращаемых переменных / функций сохранены.
+ */
+export const useCheckStore = defineStore('check', {
+  state: () => ({
+    // primary in-memory caches (используем shallowRef-подход через инициализацию в state)
+    checksById: new Map<string, CacheEntry>() as Map<string, CacheEntry>,
+    checksByStatus: new Map<string, StatusCacheEntry>() as Map<string, StatusCacheEntry>,
 
-  function setCachedCheck(check: Check) {
-    checksById.value.set(check.publicId, { data: check, timestamp: Date.now() })
+    // user's checks (source of truth for lists)
+    userChecksData: [] as Check[],
 
-    // keep userChecksData in sync
-    const idx = userChecksData.value.findIndex(c => c.publicId === check.publicId)
-    if (idx !== -1) {
-      userChecksData.value[idx] = check
-    } else {
-      userChecksData.value.push(check)
-    }
-  }
+    // loading flags
+    isCreating: false,
+    isLoadingChecks: false,
+    loadingById: new Map<string, boolean>() as Map<string, boolean>,
+    loadingByStatus: new Map<string, boolean>() as Map<string, boolean>,
+    activatingMap: new Map<string, boolean>() as Map<string, boolean>,
+    cancellingMap: new Map<string, boolean>() as Map<string, boolean>,
 
-  function removeCachedCheck(publicId: string) {
-    checksById.value.delete(publicId)
-    const idx = userChecksData.value.findIndex(c => c.publicId === publicId)
-    if (idx !== -1) userChecksData.value.splice(idx, 1)
-  }
+    // errors
+    createError: null as string | null,
+    checksError: null as string | null,
+    errorById: new Map<string, string>() as Map<string, string>,
+    errorByStatus: new Map<string, string>() as Map<string, string>,
+    activateError: new Map<string, string>() as Map<string, string>,
+    cancelError: new Map<string, string>() as Map<string, string>,
+  }),
 
-  function getCachedStatusChecks(status: string): Check[] | null {
-    const e = checksByStatus.value.get(status)
-    if (!e) return null
-    if (!isEntryValid(e.timestamp)) {
-      checksByStatus.value.delete(status)
-      return null
-    }
-    return e.data
-  }
-
-  function setCachedStatusChecks(status: string, checks: Check[]) {
-    checksByStatus.value.set(status, { data: checks, timestamp: Date.now() })
-    // update per-id cache and userChecksData
-    for (const c of checks) {
-      setCachedCheck(c)
-    }
-  }
-
-  function setUserChecksArray(checks: Check[]) {
-    userChecksData.value = checks
-    // repopulate id-cache with fresh timestamps
-    for (const c of checks) {
-      checksById.value.set(c.publicId, { data: c, timestamp: Date.now() })
-    }
-  }
-
-  function invalidateCache() {
-    checksById.value.clear()
-    checksByStatus.value.clear()
-  }
-
-  // ─── Loading / Error helpers ────────────────────────────
-  function setLoadingMap(mapRef: Ref<Map<string, boolean>>, key: string, value: boolean) {
-    if (value) mapRef.value.set(key, true)
-    else mapRef.value.delete(key)
-  }
-
-  function setErrorMap(mapRef: Ref<Map<string, string>>, key: string, value: string | null) {
-    if (value) mapRef.value.set(key, value)
-    else mapRef.value.delete(key)
-  }
-
-  function clearAllErrors() {
-    createError.value = null
-    checksError.value = null
-    errorById.value.clear()
-    errorByStatus.value.clear()
-    activateError.value.clear()
-    cancelError.value.clear()
-  }
-
-  // ─── Actions ────────────────────────────────────────────
-
-  /**
-   * Fetch all checks for current user (with in-memory TTL caching)
-   */
-  async function fetchUserChecks(options?: { force?: boolean }) {
-    const force = options?.force ?? false
-
-    if (!api.isAuthenticated.value) {
-      const msg = 'Not authenticated'
-      checksError.value = msg
-      throw new Error(msg)
-    }
-
-    // If we have userChecks and TTL still valid for all items, return cached list (best-effort)
-    if (!force && userChecksData.value.length > 0) {
-      // basic TTL check: ensure at least one entry is valid (to avoid returning stale empty list)
-      const anyValid = userChecksData.value.some(c => {
-        const e = checksById.value.get(c.publicId)
-        return e ? isEntryValid(e.timestamp) : false
+  getters: {
+    // Sorted user checks (most recent first)
+    userChecks(state): Check[] {
+      // Defensive copy + sort to avoid mutating state directly
+      return [...state.userChecksData].sort((a, b) => {
+        const ta = new Date(a.createdAt || 0).getTime()
+        const tb = new Date(b.createdAt || 0).getTime()
+        return tb - ta
       })
-      if (anyValid) return userChecks.value
-    }
+    },
 
-    try {
-      isLoadingChecks.value = true
-      checksError.value = null
+    hasUserChecks(state): boolean {
+      return state.userChecksData.length > 0
+    },
 
-      const checks = await api.getUserChecks()
-      setUserChecksArray(checks)
-      return userChecks.value
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch user checks'
-      checksError.value = msg
-      console.error('[CheckStore] fetchUserChecks failed:', err)
-      throw err
-    } finally {
-      isLoadingChecks.value = false
-    }
-  }
+    activeChecks(state): Check[] {
+      return this.userChecks.filter(c => c.status === 'ACTIVE')
+    },
 
-  /**
-   * Fetch check by publicId (uses per-id cache)
-   */
-  async function fetchCheckById(publicId: string, options?: { force?: boolean }) {
-    const force = options?.force ?? false
-    if (!publicId) throw new Error('publicId is required')
+    pendingChecks(state): Check[] {
+      return this.userChecks.filter(c => c.status === 'PENDING')
+    },
 
-    const cached = !force ? getCachedCheck(publicId) : null
-    if (cached) return cached
+    completedChecks(state): Check[] {
+      return this.userChecks.filter(c => c.status === 'COMPLETED' || c.status === 'CANCELLED')
+    },
 
-    if (!api.isAuthenticated.value) {
-      const msg = 'Not authenticated'
-      setErrorMap(errorById, publicId, msg)
-      throw new Error(msg)
-    }
+    hasAnyLoading(state): boolean {
+      // A single boolean check on maps sizes is cheap and avoids creating reactive arrays
+      return (
+        state.isCreating ||
+        state.isLoadingChecks ||
+        state.loadingById.size > 0 ||
+        state.loadingByStatus.size > 0 ||
+        state.activatingMap.size > 0 ||
+        state.cancellingMap.size > 0
+      )
+    },
 
-    try {
-      setLoadingMap(loadingById, publicId, true)
-      setErrorMap(errorById, publicId, null)
+    hasAnyError(state): boolean {
+      return (
+        !!state.createError ||
+        !!state.checksError ||
+        state.errorById.size > 0 ||
+        state.errorByStatus.size > 0 ||
+        state.activateError.size > 0 ||
+        state.cancelError.size > 0
+      )
+    },
+  },
 
-      const check = await api.getCheckById(publicId)
-      setCachedCheck(check)
-      return check
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch check by id'
-      setErrorMap(errorById, publicId, msg)
-      console.error(`[CheckStore] fetchCheckById(${publicId}) failed:`, err)
-      throw err
-    } finally {
-      setLoadingMap(loadingById, publicId, false)
-    }
-  }
+  actions: {
+    // ─── Helpers / Cache utils ──────────────────────────────
+    isEntryValid(ts: number) {
+      return Date.now() - ts < CACHE_TTL
+    },
 
-  /**
-   * Fetch checks by status (cached)
-   */
-  async function fetchChecksByStatus(status: string, options?: { force?: boolean }) {
-    const force = options?.force ?? false
-    if (!status) throw new Error('status is required')
-
-    const cached = !force ? getCachedStatusChecks(status) : null
-    if (cached) return cached
-
-    if (!api.isAuthenticated.value) {
-      const msg = 'Not authenticated'
-      setErrorMap(errorByStatus, status, msg)
-      throw new Error(msg)
-    }
-
-    try {
-      setLoadingMap(loadingByStatus, status, true)
-      setErrorMap(errorByStatus, status, null)
-
-      const checks = await api.getChecksByStatus(status)
-      setCachedStatusChecks(status, checks)
-      return checks
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to fetch checks by status'
-      setErrorMap(errorByStatus, status, msg)
-      console.error(`[CheckStore] fetchChecksByStatus(${status}) failed:`, err)
-      throw err
-    } finally {
-      setLoadingMap(loadingByStatus, status, false)
-    }
-  }
-
-  /**
-   * Create a new check
-   */
-  async function createCheck(payload: CheckPayload) {
-    if (!api.isAuthenticated.value) {
-      const msg = 'Not authenticated'
-      createError.value = msg
-      throw new Error(msg)
-    }
-
-    try {
-      isCreating.value = true
-      createError.value = null
-
-      const created = await api.createCheck(payload)
-      setCachedCheck(created)
-      return created
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to create check'
-      createError.value = msg
-      console.error('[CheckStore] createCheck failed:', err)
-      throw err
-    } finally {
-      isCreating.value = false
-    }
-  }
-
-  /**
-   * Activate a check
-   */
-  async function activateCheck(publicId: string) {
-    if (!api.isAuthenticated.value) {
-      const msg = 'Not authenticated'
-      setErrorMap(activateError, publicId, msg)
-      throw new Error(msg)
-    }
-
-    try {
-      setLoadingMap(activatingMap, publicId, true)
-      setErrorMap(activateError, publicId, null)
-
-      const updated = await api.activateCheck(publicId)
-      setCachedCheck(updated)
-      return updated
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to activate check'
-      setErrorMap(activateError, publicId, msg)
-      console.error(`[CheckStore] activateCheck(${publicId}) failed:`, err)
-      throw err
-    } finally {
-      setLoadingMap(activatingMap, publicId, false)
-    }
-  }
-
-  /**
-   * Cancel a check
-   */
-  async function cancelCheck(publicId: string) {
-    if (!api.isAuthenticated.value) {
-      const msg = 'Not authenticated'
-      setErrorMap(cancelError, publicId, msg)
-      throw new Error(msg)
-    }
-
-    try {
-      setLoadingMap(cancellingMap, publicId, true)
-      setErrorMap(cancelError, publicId, null)
-
-      const updated = await api.cancelCheck(publicId)
-      setCachedCheck(updated)
-      return updated
-    } catch (err: any) {
-      const msg = err?.message || 'Failed to cancel check'
-      setErrorMap(cancelError, publicId, msg)
-      console.error(`[CheckStore] cancelCheck(${publicId}) failed:`, err)
-      throw err
-    } finally {
-      setLoadingMap(cancellingMap, publicId, false)
-    }
-  }
-
-  /**
-   * Force refresh all caches for user's checks
-   */
-  async function refreshUserChecks() {
-    await fetchUserChecks({ force: true })
-  }
-
-  // ─── Cleanup / lifecycle ────────────────────────────────
-  watch(
-    () => auth.isAuthenticated,
-    (loggedIn) => {
-      if (!loggedIn) {
-        // Clear all in-memory state on logout
-        checksById.value.clear()
-        checksByStatus.value.clear()
-        userChecksData.value = []
-        isCreating.value = false
-        isLoadingChecks.value = false
-        loadingById.value.clear()
-        loadingByStatus.value.clear()
-        activatingMap.value.clear()
-        cancellingMap.value.clear()
-        clearAllErrors()
+    getCachedCheck(publicId: string): Check | null {
+      const e = this.checksById.get(publicId)
+      if (!e) return null
+      if (!this.isEntryValid(e.timestamp)) {
+        this.checksById.delete(publicId)
+        return null
       }
-    }
-  )
+      return e.data
+    },
 
-  // ─── Return public API ──────────────────────────────────
-  return {
-    // state
-    userChecksData,
-    checksById,
-    checksByStatus,
+    setCachedCheck(check: Check) {
+      this.checksById.set(check.publicId, { data: check, timestamp: Date.now() })
 
-    // loading
-    isCreating,
-    isLoadingChecks,
-    loadingById,
-    loadingByStatus,
-    activatingMap,
-    cancellingMap,
+      // keep userChecksData in sync (replace or push)
+      const idx = this.userChecksData.findIndex(c => c.publicId === check.publicId)
+      if (idx !== -1) {
+        // replace in-place for reactivity
+        this.userChecksData.splice(idx, 1, check)
+      } else {
+        this.userChecksData.push(check)
+      }
+    },
 
-    // errors
-    createError,
-    checksError,
-    errorById,
-    errorByStatus,
-    activateError,
-    cancelError,
+    removeCachedCheck(publicId: string) {
+      this.checksById.delete(publicId)
+      const idx = this.userChecksData.findIndex(c => c.publicId === publicId)
+      if (idx !== -1) this.userChecksData.splice(idx, 1)
+    },
 
-    // computed
-    userChecks,
-    hasUserChecks,
-    activeChecks,
-    pendingChecks,
-    completedChecks,
-    hasAnyLoading,
-    hasAnyError,
+    getCachedStatusChecks(status: string): Check[] | null {
+      const e = this.checksByStatus.get(status)
+      if (!e) return null
+      if (!this.isEntryValid(e.timestamp)) {
+        this.checksByStatus.delete(status)
+        return null
+      }
+      return e.data
+    },
 
-    // cache & helpers
-    getCachedCheck,
-    getCachedStatusChecks: (status: string) => getCachedStatusChecks(status),
-    setCachedCheck,
-    removeCachedCheck,
-    setCachedStatusChecks,
-    setUserChecks: setUserChecksArray,
-    invalidateCache,
+    setCachedStatusChecks(status: string, checks: Check[]) {
+      this.checksByStatus.set(status, { data: checks, timestamp: Date.now() })
+      // update per-id cache and userChecksData
+      for (const c of checks) {
+        this.setCachedCheck(c)
+      }
+    },
 
-    // actions
-    fetchUserChecks,
-    fetchCheckById,
-    fetchChecksByStatus,
-    createCheck,
-    activateCheck,
-    cancelCheck,
-    refreshUserChecks,
+    setUserChecks(checks: Check[]) {
+      // replace entire array with fresh data (keeps timestamps updated)
+      this.userChecksData = checks.slice()
+      for (const c of checks) {
+        this.checksById.set(c.publicId, { data: c, timestamp: Date.now() })
+      }
+    },
 
-    // errors
-    clearAllErrors,
-  }
+    invalidateCache() {
+      this.checksById.clear()
+      this.checksByStatus.clear()
+    },
+
+    // ─── Loading / Error helpers ────────────────────────────
+    setLoadingMap(map: Map<string, boolean>, key: string, value: boolean) {
+      if (value) map.set(key, true)
+      else map.delete(key)
+    },
+
+    setErrorMap(map: Map<string, string>, key: string, value: string | null) {
+      if (value) map.set(key, value)
+      else map.delete(key)
+    },
+
+    clearAllErrors() {
+      this.createError = null
+      this.checksError = null
+      this.errorById.clear()
+      this.errorByStatus.clear()
+      this.activateError.clear()
+      this.cancelError.clear()
+    },
+
+    // ─── Actions (networking + state) ───────────────────────
+    /**
+     * Fetch all checks for current user (with in-memory TTL caching)
+     */
+    async fetchUserChecks(options?: { force?: boolean }) {
+      const api = useCheckApi()
+      const force = options?.force ?? false
+
+      if (!api.isAuthenticated.value) {
+        const msg = 'Not authenticated'
+        this.checksError = msg
+        throw new Error(msg)
+      }
+
+      // Best-effort TTL: if any entry is valid, return cached list
+      if (!force && this.userChecksData.length > 0) {
+        const anyValid = this.userChecksData.some(c => {
+          const e = this.checksById.get(c.publicId)
+          return e ? this.isEntryValid(e.timestamp) : false
+        })
+        if (anyValid) return this.userChecks
+      }
+
+      try {
+        this.isLoadingChecks = true
+        this.checksError = null
+        const checks = await api.getUserChecks()
+        this.setUserChecks(checks)
+        return this.userChecks
+      } catch (err: unknown) {
+        const msg = normalizeStoreError(err, 'Failed to fetch user checks')
+        this.checksError = msg
+        // keep console logging for debugging
+        console.error('[CheckStore] fetchUserChecks failed:', err)
+        throw new Error(msg)
+      } finally {
+        this.isLoadingChecks = false
+      }
+    },
+
+    /**
+     * Fetch check by publicId (uses per-id cache)
+     */
+    async fetchCheckById(publicId: string, options?: { force?: boolean }) {
+      const api = useCheckApi()
+      const force = options?.force ?? false
+      if (!publicId) throw new Error('publicId is required')
+
+      const cached = !force ? this.getCachedCheck(publicId) : null
+      if (cached) return cached
+
+      if (!api.isAuthenticated.value) {
+        const msg = 'Not authenticated'
+        this.setErrorMap(this.errorById, publicId, msg)
+        throw new Error(msg)
+      }
+
+      try {
+        this.setLoadingMap(this.loadingById, publicId, true)
+        this.setErrorMap(this.errorById, publicId, null)
+
+        const check = await api.getCheckById(publicId)
+        this.setCachedCheck(check)
+        return check
+      } catch (err: unknown) {
+        const msg = normalizeStoreError(err, 'Failed to fetch check by id')
+        this.setErrorMap(this.errorById, publicId, msg)
+        console.error(`[CheckStore] fetchCheckById(${publicId}) failed:`, err)
+        throw new Error(msg)
+      } finally {
+        this.setLoadingMap(this.loadingById, publicId, false)
+      }
+    },
+
+    /**
+     * Fetch checks by status (cached)
+     */
+    async fetchChecksByStatus(status: string, options?: { force?: boolean }) {
+      const api = useCheckApi()
+      const force = options?.force ?? false
+      if (!status) throw new Error('status is required')
+
+      const cached = !force ? this.getCachedStatusChecks(status) : null
+      if (cached) return cached
+
+      if (!api.isAuthenticated.value) {
+        const msg = 'Not authenticated'
+        this.setErrorMap(this.errorByStatus, status, msg)
+        throw new Error(msg)
+      }
+
+      try {
+        this.setLoadingMap(this.loadingByStatus, status, true)
+        this.setErrorMap(this.errorByStatus, status, null)
+
+        const checks = await api.getChecksByStatus(status)
+        this.setCachedStatusChecks(status, checks)
+        return checks
+      } catch (err: unknown) {
+        const msg = normalizeStoreError(err, 'Failed to fetch checks by status')
+        this.setErrorMap(this.errorByStatus, status, msg)
+        console.error(`[CheckStore] fetchChecksByStatus(${status}) failed:`, err)
+        throw new Error(msg)
+      } finally {
+        this.setLoadingMap(this.loadingByStatus, status, false)
+      }
+    },
+
+    /**
+     * Create a new check
+     */
+    async createCheck(payload: CheckPayload) {
+      const api = useCheckApi()
+      if (!api.isAuthenticated.value) {
+        const msg = 'Not authenticated'
+        this.createError = msg
+        throw new Error(msg)
+      }
+
+      try {
+        this.isCreating = true
+        this.createError = null
+
+        const created = await api.createCheck(payload)
+        this.setCachedCheck(created)
+        return created
+      } catch (err: unknown) {
+        const msg = normalizeStoreError(err, 'Failed to create check')
+        this.createError = msg
+        console.error('[CheckStore] createCheck failed:', err)
+        throw new Error(msg)
+      } finally {
+        this.isCreating = false
+      }
+    },
+
+    /**
+     * Activate a check
+     */
+    async activateCheck(publicId: string) {
+      const api = useCheckApi()
+      if (!api.isAuthenticated.value) {
+        const msg = 'Not authenticated'
+        this.setErrorMap(this.activateError, publicId, msg)
+        throw new Error(msg)
+      }
+
+      try {
+        this.setLoadingMap(this.activatingMap, publicId, true)
+        this.setErrorMap(this.activateError, publicId, null)
+
+        const updated = await api.activateCheck(publicId)
+        this.setCachedCheck(updated)
+        return updated
+      } catch (err: unknown) {
+        const msg = normalizeStoreError(err, 'Failed to activate check')
+        this.setErrorMap(this.activateError, publicId, msg)
+        console.error(`[CheckStore] activateCheck(${publicId}) failed:`, err)
+        throw new Error(msg)
+      } finally {
+        this.setLoadingMap(this.activatingMap, publicId, false)
+      }
+    },
+
+    /**
+     * Cancel a check
+     */
+    async cancelCheck(publicId: string) {
+      const api = useCheckApi()
+      if (!api.isAuthenticated.value) {
+        const msg = 'Not authenticated'
+        this.setErrorMap(this.cancelError, publicId, msg)
+        throw new Error(msg)
+      }
+
+      try {
+        this.setLoadingMap(this.cancellingMap, publicId, true)
+        this.setErrorMap(this.cancelError, publicId, null)
+
+        const updated = await api.cancelCheck(publicId)
+        this.setCachedCheck(updated)
+        return updated
+      } catch (err: unknown) {
+        const msg = normalizeStoreError(err, 'Failed to cancel check')
+        this.setErrorMap(this.cancelError, publicId, msg)
+        console.error(`[CheckStore] cancelCheck(${publicId}) failed:`, err)
+        throw new Error(msg)
+      } finally {
+        this.setLoadingMap(this.cancellingMap, publicId, false)
+      }
+    },
+
+    /**
+     * Force refresh all caches for user's checks
+     */
+    async refreshUserChecks() {
+      return this.fetchUserChecks({ force: true })
+    },
+
+    // ─── Cleanup / lifecycle ────────────────────────────────
+    _bindAuthWatcher() {
+      // internal helper — called lazily in plugin or on first use
+      const auth = useAuthStore()
+      // keep store clean on logout
+      watch(
+        () => auth.isAuthenticated,
+        (loggedIn) => {
+          if (!loggedIn) {
+            this.checksById.clear()
+            this.checksByStatus.clear()
+            this.userChecksData = []
+            this.isCreating = false
+            this.isLoadingChecks = false
+            this.loadingById.clear()
+            this.loadingByStatus.clear()
+            this.activatingMap.clear()
+            this.cancellingMap.clear()
+            this.clearAllErrors()
+          }
+        },
+      )
+    },
+  },
 })
