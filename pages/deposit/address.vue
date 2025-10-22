@@ -1,10 +1,5 @@
 <template>
-  <div class="flex flex-col mt-4 items-center justify-center w-full">
-    <!-- Loading State -->
-    <div v-if="isLoading" class="flex flex-col items-center justify-center">
-      <Spinner />
-      <span class="text-gray-400">{{ $t('loading') }}</span>
-    </div>
+  <div class="flex flex-col mt-4 items-center justify-center w-full overflow-hidden">
 
     <!-- Error State -->
     <div v-if="hasError" class="text-red-500 text-center px-4">
@@ -25,7 +20,10 @@
           v-else
           class="w-64 h-64 mt-2 bg-gray-700 rounded-lg flex items-center justify-center"
         >
-          <span class="text-gray-400">{{ $t('qrNotAvailable') }}</span>
+          <div v-if="isLoading" class="flex flex-col items-center justify-center">
+            <Spinner />
+            <span class="text-gray-400">{{ $t('loading') }}</span>
+        </div>
         </div>
 
         <!-- Token & Chain Info -->
