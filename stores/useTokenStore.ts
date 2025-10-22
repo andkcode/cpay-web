@@ -108,8 +108,8 @@ export const useTokenStore = defineStore('token', {
       return '/token/default-token.jpg'
     },
 
-    getChainIcon(symbol: string): string {
-      const chain = this.getChainByName(symbol)
+    getChainIcon(name: string): string {
+      const chain = this.getChainByName(name)
       if (!chain) return '/chain/default-chain.png'
       return chain.imageBase64 && chain.imageType
         ? `data:${chain.imageType};base64,${chain.imageBase64}`

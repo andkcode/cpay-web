@@ -223,18 +223,3 @@ export const useHistoryStore = defineStore('history', {
     },
   },
 })
-
-// Initialize store cache on module import (safe; will noop on server)
-const _historyStore = useHistoryStore()
-_historyStore.initializeFromStorage()
-
-// Watch persistence: keep lightweight (only run inside client)
-watch(
-  () => {
-    const { lastFetched } = storeToRefs(_historyStore)
-    return lastFetched.value
-  },
-  () => {
-    _historyStore.persistToStorage()
-  }
-)

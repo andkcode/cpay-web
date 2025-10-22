@@ -82,7 +82,6 @@ export const useBalanceStore = defineStore('balance', {
      */
     async fetchBalances(options?: { force?: boolean }): Promise<Record<string, BalanceItem>> {
       const force = options?.force ?? false
-      // использование getters через this
       if (!force && this.isCacheValid && this.hasBalances) {
         return this.balances
       }
@@ -91,7 +90,6 @@ export const useBalanceStore = defineStore('balance', {
       if (!auth.isAuthenticated) {
         const error = 'Not authenticated'
         this.balancesError = error
-        // Поведение совпадает с оригиналом — бросаем Error
         throw new Error(error)
       }
 
@@ -102,9 +100,17 @@ export const useBalanceStore = defineStore('balance', {
         this.balancesError = null
 
         const data = await getBalances()
-        // Обновляем state
         this.balances = data
         this.lastUpdated = Date.now()
+
+        // 🔹 Сохраняем в localStorage
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            balances: this.balances,
+            lastUpdated: this.lastUpdated,
+          }))
+        }
+
         return data
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'Failed to fetch balances'
