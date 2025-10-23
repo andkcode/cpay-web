@@ -66,7 +66,7 @@
             <div class="flex flex-col">
               <div class="flex items-center gap-2">
                 <span class="font-medium text-white">{{ getTransactionLabel(tx.type) }}</span>
-                <span v-if="tx.status !== 'completed'" class="text-xs px-2 py-0.5 rounded-full"
+                <span class="text-xs px-2 py-0.5 rounded-full"
                       :class="getStatusBadgeClass(tx.status, tx.statusCheck)">
                   {{ getStatusLabel(tx.status, tx.statusCheck) }}
                 </span>

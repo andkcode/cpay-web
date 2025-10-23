@@ -4,6 +4,7 @@ import { ref, computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
+import type { Invoice } from '~/types/invoice'
 
 const CACHE_TTL = 1000 * 60 * 60 * 24
 const STORAGE_KEY = 'transactions'
@@ -25,9 +26,9 @@ export interface DepositItem {
 
 interface CachedHistory {
   deposits: DepositItem[]
-  withdrawals: unknown[]
-  checks: unknown[]
-  invoices: unknown[]
+  withdrawals: Withdrawal[]
+  checks: Check[]
+  invoices: Invoice[]
   transactions: TransactionUI[]
   lastFetched: number
 }
@@ -39,9 +40,9 @@ interface CachedHistory {
 export const useHistoryStore = defineStore('history', {
   state: () => ({
     deposits: [] as DepositItem[],
-    withdrawals: [] as unknown[],
-    checks: [] as unknown[],
-    invoices: [] as unknown[],
+    withdrawals: [] as Withdrawal[],
+    checks: [] as Check[],
+    invoices: [] as Invoice[],
     transactions: [] as TransactionUI[],
     isLoading: false as boolean,
     historyError: null as string | null,
@@ -275,7 +276,7 @@ export const useHistoryStore = defineStore('history', {
         })
 
         // Convert withdrawals
-        this.withdrawals.forEach((withdrawal: any) => {
+        this.withdrawals.forEach((withdrawal) => {
           allTransactions.push({
             id: withdrawal.id,
             type: 'withdrawal',
@@ -288,7 +289,7 @@ export const useHistoryStore = defineStore('history', {
         })
 
         // Convert checks
-        this.checks.forEach((check: any) => {
+        this.checks.forEach((check) => {
           allTransactions.push({
             publicId: check.publicId,
             type: 'check',
@@ -298,9 +299,10 @@ export const useHistoryStore = defineStore('history', {
             date: check.createdAt,
           } as TransactionUI)
         })
+        console.log(this.checks)
 
         // Convert invoices
-        this.invoices.forEach((invoice: any) => {
+        this.invoices.forEach((invoice) => {
           allTransactions.push({
             publicId: invoice.publicId,
             type: 'invoice',
@@ -317,6 +319,7 @@ export const useHistoryStore = defineStore('history', {
         )
 
         this.transactions = allTransactions
+        console.log(this.transactions)
         
         // Persist updated transactions to storage
         this.persistToStorage()

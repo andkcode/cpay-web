@@ -4,6 +4,7 @@ import { useAuthApi } from '@/composables/useAuthApi'
 import { useTokenApi } from '@/composables/useTokenApi'
 import { useI18n } from 'vue-i18n'
 import type { DepositItem } from '@/stores/useHistoryStore'
+import type { Invoice } from '~/types/invoice'
 
 export type TransactionType = 'deposit' | 'withdrawal' | 'invoice' | 'check'
 
@@ -17,6 +18,7 @@ export interface TransactionUI {
   tokenPrice: number
   date: string
   status: string
+  statusCheck: string
   address: string
   txHash: string
   type: TransactionType
@@ -117,10 +119,7 @@ export function useHistoryApi() {
       ? read(txRaw, ['statusCheck', 'status_check', 'status', 'state'], '')
       : read(txRaw, ['status', 'state', 'statusCheck', 'status_check'], '')
 
-    const rawStatusCheck = read(txRaw, ['statusCheck', 'status_check', 'state', 'status'], '')
-
     const symbol = read<string>(txRaw, ['token', 'tokenSymbol', 'token_symbol'], tokenSymbol) ?? tokenSymbol ?? ''
-
     const id = read<number | string>(txRaw, ['id', 'txId', 'transaction_id'], '') as number | string
     const chain = read<string>(txRaw, ['chain', 'network', 'blockchain', 'chain_name'], '') ?? ''
     const publicId = read<string>(txRaw, ['publicId', 'public_id'], '') ?? ''
@@ -141,6 +140,7 @@ export function useHistoryApi() {
       tokenPrice,
       date,
       status: normalizeStatus(rawStatus),
+      statusCheck: normalizeStatus(rawStatus),
       address,
       type,
       txHash
@@ -169,33 +169,33 @@ export function useHistoryApi() {
     }
   }
 
-  async function getUserWithdrawals(status?: string, token?: string): Promise<unknown[]> {
+  async function getUserWithdrawals(status?: string, token?: string): Promise<Withdrawal[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ status, token })
-      const response = await fetchWithJwt<HistoryResponse<unknown[]>>(`/withdrawals/user${query}`, { method: 'GET' })
+      const response = await fetchWithJwt<HistoryResponse<Withdrawal[]>>(`/withdrawals/user${query}`, { method: 'GET' })
       return Array.isArray(response?.data) ? response.data : []
     } catch (err: unknown) {
       throw handleApiError(err)
     }
   }
 
-  async function getUserChecks(statusCheck?: string, token?: string): Promise<unknown[]> {
+  async function getUserChecks(statusCheck?: string, token?: string): Promise<Check[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ statusCheck, token })
-      const response = await fetchWithJwt<HistoryResponse<unknown[]>>(`/checks/user${query}`, { method: 'GET' })
+      const response = await fetchWithJwt<HistoryResponse<Check[]>>(`/checks/user${query}`, { method: 'GET' })
       return response?.data ?? []
     } catch (err: unknown) {
       throw handleApiError(err)
     }
   }
 
-  async function getUserInvoices(status?: string, token?: string): Promise<unknown[]> {
+  async function getUserInvoices(status?: string, token?: string): Promise<Invoice[]> {
     if (!isAuthenticated.value) throw new Error('Not authenticated')
     try {
       const query = buildQuery({ status, token })
-      const response = await fetchWithJwt<HistoryResponse<unknown[]>>(`/invoices/user${query}`, { method: 'GET' })
+      const response = await fetchWithJwt<HistoryResponse<Invoice[]>>(`/invoices/user${query}`, { method: 'GET' })
       return response?.data ?? []
     } catch (err: unknown) {
       throw handleApiError(err)
@@ -428,7 +428,6 @@ export function useHistoryApi() {
       return Number(tx.creatorTelegramId) === Number(userId) ? 'text-green-500' : 'text-white'
 
     if(tx.type === 'deposit') return 'text-green-500'
-
     if(tx.type === 'withdrawal') return 'text-red-500'
     return 'text-white'
   }
