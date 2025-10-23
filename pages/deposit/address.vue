@@ -165,6 +165,9 @@ const errorMessage = computed(() =>
   depositError.value || 'Unknown error'
 )
 
+const langCookie = useCookie('i18n_redirected')
+const currentLang = langCookie.value || 'en'
+
 const isCopied = ref(false)
 
 onMounted(async () => {
@@ -212,13 +215,34 @@ function openTonWallet() {
   window.open(tonLink, '_blank')
 }
 
+const messages: Record<string, (token: string, chain: string, address: string) => string> = {
+  en: (token, chain, address) =>
+    `\n🌐 Network: ${chain}\n🪙 Asset: ${token}\n\n${address}`,
+
+  es: (token, chain, address) =>
+    `\n🌐 Red: ${chain}\n🪙 Activo: ${token}\n\n${address}`,
+
+  pr: (token, chain, address) =>
+    `\n🌐 Rede: ${chain}\n🪙 Ativo: ${token}\n\n${address}`,
+
+  ru: (token, chain, address) =>
+    `\n🌐 Сеть: ${chain}\n🪙 Актив: ${token}\n\n${address}`,
+
+  ar: (token, chain, address) =>
+    `\n🌐 الشبكة: ${chain}\n🪙 الأصل: ${token}\n\n${address}`,
+
+  zh: (token, chain, address) =>
+    `\n🌐 网络: ${chain}\n🪙 资产: ${token}\n\n${address}`,
+}
+
 /**
  * Share deposit address via Telegram
  */
 function shareTelegram() {
   if (!depositInfo.value?.address) return
 
-  const message = `💰 Here's my address for 🪙 ${token?.symbol} on 💎 ${chain?.name}:\n\n${depositInfo.value?.address}`
+  const makeMessage = messages[currentLang] || messages.en
+  const message = makeMessage(token?.symbol || '', chain?.name || '', depositInfo.value?.address || '')
   
   if (window.Telegram?.WebApp) {
     const platform = window.Telegram.WebApp.platform
@@ -238,11 +262,20 @@ function shareTelegram() {
 }
 
 async function shareTelegramMobile(message: string) {
-  const encodedMessage = encodeURIComponent(message)
-  const tgWebShareUrl = `https://t.me/share/url?text=${encodedMessage}`
+  const translatedText = {
+    en: '💎 Cpay Wallet Signature Address 💎',
+    es: '💎 Dirección de firma de la billetera Cpay 💎',
+    pr: '💎 Endereço de assinatura da carteira Cpay 💎',
+    ru: '💎 Адрес подписи кошелька Cpay 💎',
+    ar: '💎 عنوان التوقيع لمحفظة Cpay 💎',
+    zh: '💎 Cpay 钱包签名地址 💎',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLinkMobile = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
 
   if (window.Telegram?.WebApp) {
-    window.Telegram.WebApp.openTelegramLink(tgWebShareUrl)
+    window.Telegram.WebApp.openTelegramLink(telegramLinkMobile)
     return
   }
 
@@ -260,11 +293,21 @@ async function shareTelegramMobile(message: string) {
   }
 
   // Fallback to opening Telegram
-  window.open(tgWebShareUrl, '_blank')
+  window.open(telegramLinkMobile, '_blank')
 }
 
 function shareTelegramDesktop(message: string) {
-  const telegramLink = `https://t.me/share/url?url=💸&text=${encodeURIComponent(message)}`
+  const translatedText = {
+    en: '💎 Cpay Wallet Signature Address 💎',
+    es: '💎 Dirección de firma de la billetera Cpay 💎',
+    pr: '💎 Endereço de assinatura da carteira Cpay 💎',
+    ru: '💎 Адрес подписи кошелька Cpay 💎',
+    ar: '💎 عنوان التوقيع لمحفظة Cpay 💎',
+    zh: '💎 Cpay 钱包签名地址 💎',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLink = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
   
   if (window.Telegram?.WebApp) {
     window.Telegram.WebApp.openLink(telegramLink)
