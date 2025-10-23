@@ -1,5 +1,7 @@
 // utils/formatBalance.ts
 export function formatBalance(balance: number, precision: number = 8, locale: string = 'en-US'): string {
+  if (isNaN(balance)) return '0';
+
   if (balance === 0) return '0';
 
   let formattedBalance = balance.toFixed(precision);

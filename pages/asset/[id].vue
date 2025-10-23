@@ -25,7 +25,7 @@
 
           <!-- USD Balance + eye -->
           <div class="flex items-center justify-center relative">
-            <h1 class="text-3xl font-bold text-white">{{ formatBalance(totalBalance) }}</h1>
+            <h1 class="text-3xl font-bold text-white">{{ totalBalance }}</h1>
 
             <UButton
               size="xl"
@@ -36,7 +36,7 @@
           </div>
 
           <!-- Token Balance -->
-          <h2 class="text-[#9b9b9b] relative z-10">{{ formatTokenBalance(itemBalance) }}</h2>
+          <h2 class="text-[#9b9b9b] relative z-10">{{ itemBalance }}</h2>
         </div>
       </section>
 
@@ -146,7 +146,7 @@ const totalBalance = computed(() => {
     const v = balanceStore.getAvailableBalance
       ? balanceStore.getAvailableBalance(token.value?.symbol)
       : 0
-    return `${v} $`
+    return formatBalance(v) + ' $'
   }
   return hiddenBalance
 })
@@ -156,7 +156,7 @@ const itemBalance = computed(() => {
     const v = balanceStore.getBalanceItem(token.value?.symbol)
       ? balanceStore.getBalanceItem(token.value?.symbol)?.available
       : 0
-    return `${v} ${token.value.symbol}`
+    return formatTokenBalance(v, 8, 'en-US') + ' ' + token.value?.symbol
   }
   return hiddenBalance
 })
