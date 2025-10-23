@@ -251,6 +251,81 @@ export const useHistoryStore = defineStore('history', {
       ])
     },
 
+    /**
+     * ✨ NEW FUNCTION ✨
+     * Convert deposits, withdrawals, checks, and invoices into TransactionUI format
+     * This populates the transactions array for display on the history page
+     */
+    async convertHistoryToTransactions() {
+      try {
+        const allTransactions: TransactionUI[] = []
+
+        // Convert deposits
+        this.deposits.forEach((deposit) => {
+          allTransactions.push({
+            id: deposit.id,
+            type: 'deposit',
+            amount: deposit.amount,
+            token: deposit.token,
+            chain: deposit.chain,
+            status: deposit.status,
+            date: deposit.createdAt,
+            // Add any other fields required by TransactionUI
+          } as TransactionUI)
+        })
+
+        // Convert withdrawals
+        this.withdrawals.forEach((withdrawal: any) => {
+          allTransactions.push({
+            id: withdrawal.id,
+            type: 'withdrawal',
+            amount: withdrawal.amount,
+            token: withdrawal.token,
+            chain: withdrawal.chain,
+            status: withdrawal.status,
+            date: withdrawal.createdAt,
+          } as TransactionUI)
+        })
+
+        // Convert checks
+        this.checks.forEach((check: any) => {
+          allTransactions.push({
+            publicId: check.publicId,
+            type: 'check',
+            amount: check.amount,
+            token: check.token,
+            statusCheck: check.statusCheck,
+            date: check.createdAt,
+          } as TransactionUI)
+        })
+
+        // Convert invoices
+        this.invoices.forEach((invoice: any) => {
+          allTransactions.push({
+            publicId: invoice.publicId,
+            type: 'invoice',
+            amount: invoice.amount,
+            token: invoice.token,
+            status: invoice.status,
+            date: invoice.createdAt,
+          } as TransactionUI)
+        })
+
+        // Sort by date (newest first)
+        allTransactions.sort((a, b) => 
+          new Date(b.date).getTime() - new Date(a.date).getTime()
+        )
+
+        this.transactions = allTransactions
+        
+        // Persist updated transactions to storage
+        this.persistToStorage()
+      } catch (err) {
+        console.error('[HistoryStore] Failed to convert history to transactions:', err)
+        this.historyError = 'Failed to process transaction history'
+      }
+    },
+
     clearHistory() {
       this.deposits = []
       this.withdrawals = []

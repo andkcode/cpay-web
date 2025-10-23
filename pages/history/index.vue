@@ -21,7 +21,7 @@
       </div>
 
       <!-- Empty -->
-      <div v-else-if="!hasHistory" class="text-gray-500 text-center my-6">
+      <div v-else-if="!hasTransactions" class="text-gray-500 text-center my-6">
         {{ $t('noTransactions') }}
       </div>
 
@@ -55,7 +55,7 @@ const authStore = useAuthStore()
 const { 
   isLoading, 
   hasError, 
-  hasHistory,
+  hasTransactions,  // Changed from hasHistory to hasTransactions
   transactions,
   historyError,
   isCacheValid 
@@ -67,7 +67,11 @@ const errorMessage = computed(() => historyError.value || $t('unknownError'))
 /* ======================================================
  * ====== LOAD HISTORY ==================================
  * ====================================================== */
-onMounted(() => {
-  historyStore.refreshHistory()
+onMounted(async () => {
+  // Fetch all history data to populate the transactions array
+  await historyStore.refreshHistory()
+  
+  // Convert raw history data to TransactionUI format
+  await historyStore.convertHistoryToTransactions()
 })
 </script>
