@@ -36,7 +36,9 @@
             icon="ic:round-call-received"
             class="flex flex-col items-center justify-center bg-blue-800 hover:bg-blue-700 active:bg-blue-700 text-white rounded-full p-2"
           />
-          <span class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</span>
+          <span class="mt-1 text-white font-semibold text-sm">{{
+            $t('deposit')
+          }}</span>
         </div>
 
         <div class="flex flex-col items-center">
@@ -45,7 +47,9 @@
             icon="ic:round-call-made"
             class="flex flex-col items-center justify-center bg-blue-800 hover:bg-blue-700 active:bg-blue-700 text-white rounded-full p-2"
           />
-          <span class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</span>
+          <span class="mt-1 text-white font-semibold text-sm">{{
+            $t('withdraw')
+          }}</span>
         </div>
 
         <div class="flex flex-col items-center">
@@ -54,7 +58,9 @@
             icon="octicon:history-24"
             class="flex flex-col items-center justify-center bg-blue-800 hover:bg-blue-700 active:bg-blue-700 text-white rounded-full p-2"
           />
-          <span class="mt-1 text-white font-semibold text-sm">{{ $t('history') }}</span>
+          <span class="mt-1 text-white font-semibold text-sm">{{
+            $t('history')
+          }}</span>
         </div>
       </section>
 
@@ -71,6 +77,7 @@ import CryptoAssets from '@/components/CryptoAssets.vue'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
+import { formatBalance } from '~/utils/formatFunctions'
 
 const balanceStore = useBalanceStore()
 const tokenStore = useTokenStore()
@@ -86,6 +93,7 @@ const hiddenBalance = '•••'
 
 // Computed states
 const isLoading = computed(() => isLoadingBalances.value)
+
 const totalBalanceUsd = computed(() =>
   showBalance.value ? formatBalance(totalAvailableBalance.value) : hiddenBalance
 )
@@ -111,9 +119,4 @@ onMounted(async () => {
     console.error('[BalancePage] Failed to fetch balances:', error)
   }
 })
-
-function formatBalance(value: number): string {
-  if (!value || isNaN(value)) return '0.00'
-  return value.toFixed(2).replace(/\.00$/, '')
-}
 </script>

@@ -63,9 +63,7 @@
           <div>
             <p class="font-semibold text-base">{{ asset.name }}</p>
             <div class="flex flex-row items-center gap-1">
-              <span class="text-sm text-[#9b9b9b]">
-                ${{ asset.price }}
-              </span>
+              <span class="text-sm text-[#9b9b9b]">{{ formatTokenPrice(asset.price) }} </span>
               <span
                 :class="{
                   'text-green-500': asset.changePrice > 0,
@@ -74,21 +72,19 @@
                 }"
                 class="text-sm"
               >
-                {{ asset.changePrice }}%
+                {{ asset.changePrice.toFixed(2) }}%
               </span>
             </div>
           </div>
 
           <div class="text-right">
             <p class="font-semibold text-base">
-              {{  showBalance ? asset.available : hidedBalance }}
-              {{  showBalance ? asset.symbol : '' }}
+              {{ showBalance ? formatTokenBalance(asset.available) : hidedBalance }}
+              {{ showBalance ? asset.symbol : '' }}
             </p>
             <p class="text-sm text-[#9b9b9b]">
               {{
-                 showBalance
-                  ? '$' + asset.available * asset.price
-                  : hidedBalance
+                showBalance ? '$' + formatTokenBalance(asset.available * asset.price) : hidedBalance
               }}
             </p>
           </div>
@@ -99,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch , defineProps} from 'vue'
+import { ref, computed, onMounted, watch, defineProps } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import BalanceButton from './BalanceButton.vue'
@@ -107,6 +103,7 @@ import Spinner from './Spinner.vue'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
+import { formatTokenPrice, formatTokenBalance } from '~/utils/formatFunctions'
 
 const showSmallBalances = ref(true)
 const hidedBalance = '•••'
@@ -122,32 +119,28 @@ const { getBalanceItem } = balanceStore
 const { showBalance } = storeToRefs(settingsStore)
 const { getTokenIcon } = tokenStore
 
-const isLoading = computed(() => 
-  isLoadingTokens.value || isLoadingBalances.value
+const isLoading = computed(
+  () => isLoadingTokens.value || isLoadingBalances.value
 )
 
-const hasError = computed(() => 
-  !!tokensError.value || !!balancesError.value
-)
+const hasError = computed(() => !!tokensError.value || !!balancesError.value)
 
-const errorMessage = computed(() => 
-  tokensError.value || balancesError.value || 'Unknown error'
+const errorMessage = computed(
+  () => tokensError.value || balancesError.value || 'Unknown error'
 )
 
 const filteredAssets = computed(() => {
   if (!allTokens.value) return []
 
   return allTokens.value
-    .map(token => {
+    .map((token) => {
       const balance = getBalanceItem(token.symbol)
       return {
         ...token,
         available: balance ? balance.available : 0,
       }
     })
-    .filter(token => 
-      !showSmallBalances.value ? token.available > 0 : true
-    )
+    .filter((token) => (!showSmallBalances.value ? token.available > 0 : true))
     .sort((a, b) => b.available * b.price - a.available * a.price)
 })
 
@@ -171,19 +164,20 @@ async function handleRetry(): Promise<void> {
 // Load data on mount
 onMounted(async () => {
   try {
-    await Promise.all([
-      tokenStore.fetchTokens(),
-      balanceStore.fetchBalances(),
-    ])
+    await Promise.all([tokenStore.fetchTokens(), balanceStore.fetchBalances()])
   } catch (error) {
     console.error('Failed to fetch assets:', error)
   }
 })
 
 // Auto-refresh balances when tokens change
-watch(allTokens, async (newTokens) => {
-  if (newTokens?.length && !balanceStore.hasBalances) {
-    await balanceStore.fetchBalances()
-  }
-}, { deep: true })
+watch(
+  allTokens,
+  async (newTokens) => {
+    if (newTokens?.length && !balanceStore.hasBalances) {
+      await balanceStore.fetchBalances()
+    }
+  },
+  { deep: true }
+)
 </script>

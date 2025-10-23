@@ -76,10 +76,10 @@
 
             <div class="flex flex-col items-end">
               <span :class="getTransactionColor(tx, resolvedUserId)" class="font-medium">
-                {{ getTransactionSign(tx, resolvedUserId) }}{{ formatAmount(tx.amount, 4) }} {{ tx.token }}
+                {{ getTransactionSign(tx, resolvedUserId) }}{{ formatAmount(tx.amount, 6) }} {{ tx.token }}
               </span>
               <span class="text-sm text-[#9b9b9b]">
-                ${{ formatAmount(Number(tx.amount) * (tx.tokenPrice || 0), 2) }}
+                ${{ formatAmount(tx.amount * tokenStore.getToken(tx.token).price ) }}
               </span>
             </div>
           </div>
@@ -97,6 +97,8 @@ import Spinner from './Spinner.vue'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useHistoryApi } from '@/composables/useHistoryApi'
+import { useTokenStore } from '@/stores/useTokenStore'
+import { formatAmount } from '~/utils/formatFunctions'
 
 const props = withDefaults(defineProps<{
   showHeader?: boolean
@@ -110,14 +112,15 @@ const router = useRouter()
 const authStore = useAuthStore()
 const historyStore = useHistoryStore()
 const historyApi = useHistoryApi()
+const tokenStore = useTokenStore()
 
 const { transactions: storeTransactions, isLoading, hasTransactions: storeHasTransactions,
         hasError, historyError, groupedTransactions } = storeToRefs(historyStore)
 const { isAuthenticated } = storeToRefs(authStore)
 
+
 const {
   formatDate,
-  formatAmount,
   getTransactionLabel,
   getTransactionSign,
   getTransactionColor,
@@ -128,6 +131,7 @@ const {
 } = historyApi
 
 const isFetching = ref(false)
+
 
 const resolvedUserId = computed(() => props.userId ?? authStore.user?.id ?? authStore.user?.userId)
 
