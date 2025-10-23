@@ -56,13 +56,13 @@
           </div>
           <div class="flex flex-col items-end rounded-full px-2">
             <p class="font-semibold">
-              {{  showBalance ? token.available : hidedBalance }}
+              {{  showBalance ? formatTokenBalance(token.available) : hidedBalance }}
               {{  showBalance ? token.symbol : '' }}
             </p>
             <p class="text-[#9b9b9b] text-sm">
               {{
                 showBalance
-                  ? '$' + token.available * token.price
+                  ? '$' + formatTokenBalance(token.available * token.price)
                   : hidedBalance
               }}
             </p>
@@ -81,7 +81,7 @@ import Spinner from '@/components/Spinner.vue'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useBalanceStore } from '@/stores/useBalanceStore'
 import { useSettingsStore } from '@/stores/useSettingsStore'
-
+import { formatTokenBalance } from '~/utils/formatFunctions'
 
 const router = useRouter()
 const hidedBalance = '•••'
