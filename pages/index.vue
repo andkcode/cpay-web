@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col justify-center items-center">
-    <!-- Loading State -->
+    <!-- Loading -->
     <div
       v-if="isLoading"
       class="flex flex-col items-center justify-center w-full my-6"
@@ -9,16 +9,13 @@
       <span class="text-gray-400">{{ $t('loading') }}</span>
     </div>
 
+    <!-- Main Content -->
     <template v-else>
-      <!-- Top balance -->
-      <section
-        class="flex flex-col items-center justify-items-center w-full mt-6"
-      >
+      <!-- Top Balance -->
+      <section class="flex flex-col items-center w-full mt-6">
         <div class="text-4xl font-bold flex items-center justify-center">
           <UIcon name="pepicons-pop:dollar" class="text-[#9b9b9b]" />
-          <h1>
-            {{ totalBalanceUsd }}
-          </h1>
+          <h1>{{ totalBalanceUsd }}</h1>
           <UButton
             size="xl"
             :icon="showBalance ? 'famicons:eye' : 'famicons:eye-off'"
@@ -26,44 +23,39 @@
             class="text-[#9b9b9b] cursor-pointer bg-transparent hover:bg-transparent active:bg-transparent"
           />
         </div>
-        <span class="text-[#9b9b9b] text-[1rem] pt-1 flex flex-row">
+        <span class="text-[#9b9b9b] text-[1rem] pt-1">
           {{ $t('totalBalanceIn') }} <CurrencyLink text="USD" />
         </span>
       </section>
 
       <!-- Actions -->
-      <section
-        class="flex flex-row justify-center w-full mt-8 mb-12 space-x-8"
-      >
-        <div class="flex flex-col items-center justify-center ">
-          <!-- Deposit -->
+      <section class="flex flex-row justify-center w-full mt-8 mb-12 space-x-8">
+        <div class="flex flex-col items-center">
           <UButton
             to="/deposit"
             icon="ic:round-call-received"
-            class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+            class="flex flex-col items-center justify-center bg-blue-800 hover:bg-blue-700 active:bg-blue-700 text-white rounded-full p-2"
           />
           <span class="mt-1 text-white font-semibold text-sm">{{ $t('deposit') }}</span>
-          </div>
+        </div>
 
-          <div class="flex flex-col items-center justify-center">
-          <!-- Withdraw -->
+        <div class="flex flex-col items-center">
           <UButton
             to="/withdraw"
             icon="ic:round-call-made"
-            class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+            class="flex flex-col items-center justify-center bg-blue-800 hover:bg-blue-700 active:bg-blue-700 text-white rounded-full p-2"
           />
           <span class="mt-1 text-white font-semibold text-sm">{{ $t('withdraw') }}</span>
-          </div>
+        </div>
 
-          <!-- History -->
-          <div class="flex flex-col items-center justify-center">
+        <div class="flex flex-col items-center">
           <UButton
             to="/history"
             icon="octicon:history-24"
-            class="flex flex-col items-center justify-center bg-blue-800 active:bg-blue-700 hover:bg-blue-700 text-white rounded-full p-2 transition-colors duration-200"
+            class="flex flex-col items-center justify-center bg-blue-800 hover:bg-blue-700 active:bg-blue-700 text-white rounded-full p-2"
           />
           <span class="mt-1 text-white font-semibold text-sm">{{ $t('history') }}</span>
-          </div>
+        </div>
       </section>
 
       <CryptoAssets />
@@ -72,78 +64,56 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted} from 'vue'
-import { useRoute } from 'vue-router'
-import { useBalanceStore } from '@/stores/useBalanceStore'
+import { computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useSettingsStore } from '@/stores/useSettingsStore'
 import Spinner from '@/components/Spinner.vue'
+import CryptoAssets from '@/components/CryptoAssets.vue'
+import { useBalanceStore } from '@/stores/useBalanceStore'
+import { useTokenStore } from '@/stores/useTokenStore'
+import { useSettingsStore } from '@/stores/useSettingsStore'
 
-const route = useRoute()
 const balanceStore = useBalanceStore()
+const tokenStore = useTokenStore()
 const settingsStore = useSettingsStore()
 
+// Extract refs
 const { isLoadingBalances } = storeToRefs(balanceStore)
 const { showBalance } = storeToRefs(settingsStore)
-const { totalAvailableBalance, fetchBalances, refreshBalances } = balanceStore
+const { totalAvailableBalance } = storeToRefs(balanceStore)
+const { __hydrateFromStorage } = balanceStore
 
 const hiddenBalance = '•••'
 
+// Computed states
 const isLoading = computed(() => isLoadingBalances.value)
-
 const totalBalanceUsd = computed(() =>
-  showBalance.value ? formatBalance(totalAvailableBalance) : hiddenBalance
+  showBalance.value ? formatBalance(totalAvailableBalance.value) : hiddenBalance
 )
 
+// Handlers
 const toggleShowBalance = () => {
   showBalance.value = !showBalance.value
 }
 
 onMounted(async () => {
-    await fetchBalances({ force: true })
-    if (process.client && window.Telegram?.WebApp) {
-    const WebApp = window.Telegram.WebApp
-    WebApp.ready()
-    WebApp.expand()
-    updateBackButton()
-  }
-})
+  try {
+    balanceStore.__hydrateFromStorage()
 
-// Auto-refresh balances every 30 seconds
-let refreshInterval: ReturnType<typeof setInterval> | null = null
-onMounted(() => {
-  refreshInterval = setInterval(() => {
-    if (document.visibilityState === 'visible') {
-      balanceStore.fetchBalances({ force: true }).catch(err => {
-        console.warn('[WalletHome] Background refresh failed:', err)
-      })
+    if (!balanceStore.hasBalances || !balanceStore.isCacheValid) {
+      await Promise.all([
+        tokenStore.fetchTokens(),
+        balanceStore.fetchBalances(),
+      ])
+    } else {
+      balanceStore.fetchBalances().catch(console.warn)
     }
-  }, 30000)
-})
-
-onUnmounted(() => {
-  if (refreshInterval) clearInterval(refreshInterval)
+  } catch (error) {
+    console.error('[BalancePage] Failed to fetch balances:', error)
+  }
 })
 
 function formatBalance(value: number): string {
   if (!value || isNaN(value)) return '0.00'
   return value.toFixed(2).replace(/\.00$/, '')
-}
-
-function updateBackButton() {
-  if (!process.client || !window.Telegram?.WebApp) return
-  const WebApp = window.Telegram.WebApp
-  if (route.path === '/') {
-    WebApp.BackButton.hide()
-  } else {
-    WebApp.BackButton.show()
-    WebApp.BackButton.onClick(() => WebApp.close())
-  }
-}
-
-declare global {
-  interface Window {
-    Telegram?: any
-  }
 }
 </script>
