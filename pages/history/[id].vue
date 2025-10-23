@@ -48,11 +48,11 @@
           >
             <h2 class="text-2xl font-semibold tracking-wide">
               <span class="font-semibold">{{ transactionSign }}</span
-              >{{ historyApi.formatAmount(transaction.amount, 8) }}
+              >{{ formatAmount(transaction.amount, 8) }}
               <span class="">{{ transaction.token }}</span>
             </h2>
             <h3 class="text-sm text-[#9b9b9b]">
-              ${{ historyApi.formatAmount(transaction.amount * tokenPrice, 2) }}
+              ${{ formatAmount(transaction.amount * tokenPrice, 2) }}
             </h3>
           </div>
         </div>
@@ -190,9 +190,9 @@
               <div class="flex flex-col space-y-0.5">
                 <p class="text-xs text-[#9b9b9b]">{{ $t('amount') }}</p>
                 <p class="font-semibold text-sm">
-                  {{ historyApi.formatAmount(transaction.amount, 8) }}
+                  {{ formatAmount(transaction.amount, 8) }}
                   {{ transaction.token }} (${{
-                    historyApi.formatAmount(transaction.amount * tokenPrice, 2)
+                    formatAmount(transaction.amount * tokenPrice, 2)
                   }})
                 </p>
               </div>
@@ -210,8 +210,8 @@
               <div class="flex flex-col">
                 <p class="text-xs text-[#9b9b9b]">{{ $t('fee') }}</p>
                 <p class="font-semibold text-sm">
-                  {{ historyApi.formatAmount(withdrawalFee, 8) }} {{ transaction.token }} (${{
-                    historyApi.formatAmount(withdrawalFee * tokenPrice, 2)
+                  {{ formatAmount(withdrawalFee, 8) }} {{ transaction.token }} (${{
+                    formatAmount(withdrawalFee * tokenPrice, 2)
                   }})
                 </p>
               </div>
@@ -228,9 +228,9 @@
               <div class="flex flex-col">
                 <p class="text-xs text-[#9b9b9b]">{{ $t('youSend') }}</p>
                 <p class="font-semibold text-sm">
-                  {{ historyApi.formatAmount(transaction.amount - withdrawalFee, 8) }}
+                  {{ formatAmount(transaction.amount - withdrawalFee, 8) }}
                   {{ transaction.token }} (${{
-                    historyApi.formatAmount((transaction.amount - withdrawalFee) * tokenPrice, 2)
+                    formatAmount((transaction.amount - withdrawalFee) * tokenPrice, 2)
                   }})
                 </p>
               </div>
@@ -280,6 +280,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
+import { formatAmount } from '~/utils/formatFunctions'
 import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
