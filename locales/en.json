@@ -78,6 +78,9 @@
   "paidAnInvoice": "Paid an invoice",
   "createdACheck": "Created a check",
   "activatedACheck": "Activated a check",
+  "myChecks": "My Checks",
+  "createCheck": "Create Check",
+  "activateCheck": "Activate Check",
   "status": {
     "pending": "Pending",
     "completed": "Completed",
