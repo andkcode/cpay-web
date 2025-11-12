@@ -26,6 +26,12 @@ export default defineNuxtConfig({
     },
   },
 
+  plugins: [
+    '../plugins/history-store.client.ts',
+    '../plugins/initAuth.client.ts',
+    '../plugins/persistedState.client.ts'
+  ],
+
   modules: [
     '@nuxt/image',
     '@nuxt/ui',
@@ -35,7 +41,7 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxtjs/color-mode',
     'nuxt-toast',
-    'nuxt-security',
+    // 'nuxt-security',
     'nuxt-swiper',
     '@nuxtjs/seo',
     '@nuxt/test-utils/module',
