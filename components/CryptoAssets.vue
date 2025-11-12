@@ -95,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, defineProps } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import BalanceButton from './BalanceButton.vue'
@@ -150,6 +150,7 @@ const handleTokenClick = (token: Token) => {
     path: '/asset/' + token.id,
   })
 }
+
 async function handleRetry(): Promise<void> {
   try {
     await Promise.all([
@@ -161,23 +162,15 @@ async function handleRetry(): Promise<void> {
   }
 }
 
-// Load data on mount
-onMounted(async () => {
-  try {
-    await Promise.all([tokenStore.fetchTokens(), balanceStore.fetchBalances()])
-  } catch (error) {
-    console.error('Failed to fetch assets:', error)
-  }
-})
+// ✅ FIX: Removed onMounted - parent component (index.vue) handles fetching
+// ✅ FIX: Removed watch - it was causing infinite loops
+// The parent page fetches data once, this component just displays it
 
-// Auto-refresh balances when tokens change
-watch(
-  allTokens,
-  async (newTokens) => {
-    if (newTokens?.length && !balanceStore.hasBalances) {
-      await balanceStore.fetchBalances()
-    }
-  },
-  { deep: true }
-)
+// If you need to ensure data is loaded when this component is used standalone:
+// onMounted(async () => {
+//   // Only fetch if absolutely no data exists
+//   if (!balanceStore.hasBalances && !balanceStore.isLoadingBalances) {
+//     await balanceStore.fetchBalances()
+//   }
+// })
 </script>

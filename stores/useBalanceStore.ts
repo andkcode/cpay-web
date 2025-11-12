@@ -1,6 +1,5 @@
 // stores/useBalanceStore.ts
 import { defineStore } from 'pinia'
-import { shallowRef, computed, watch } from 'vue'
 import { useBalanceApi, type BalanceItem } from '@/composables/useBalanceApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -12,9 +11,6 @@ interface CachedBalances {
   lastUpdated: number
 }
 
-/**
- * Тип состояния для store — имена полей сохранены.
- */
 interface BalanceState {
   balances: Record<string, BalanceItem>
   isLoadingBalances: boolean
@@ -22,15 +18,18 @@ interface BalanceState {
   lastUpdated: number | null
 }
 
+// ✅ FIX: Initialize API instance OUTSIDE the store to prevent reactivity loops
+let balanceApiInstance: ReturnType<typeof useBalanceApi> | null = null
+
+function getBalanceApiInstance() {
+  if (!balanceApiInstance) {
+    balanceApiInstance = useBalanceApi()
+  }
+  return balanceApiInstance
+}
+
 export const useBalanceStore = defineStore('balance', {
-  /**
-   * state — явный объект (enterprise pattern).
-   * Имена полей и возвращаемые значения сохранены.
-   */
   state: (): BalanceState => ({
-    // shallowRef-like behaviour: хранить "balances" как неглубоко реактивный объект
-    // (в options-style defineStore мы храним plain object, но ниже обернём в shallowRef при использовании,
-    // чтобы минимизировать глубокую реактивность в компонентах — см. getters/actions).
     balances: {},
     isLoadingBalances: false,
     balancesError: null,
@@ -38,12 +37,12 @@ export const useBalanceStore = defineStore('balance', {
   }),
 
   getters: {
-    // вычисляемые свойства — используют state напрямую
     hasBalances: (state): boolean => Object.keys(state.balances).length > 0,
 
     isCacheValid: (state): boolean => {
       if (!state.lastUpdated) return false
-      return Date.now() - state.lastUpdated < CACHE_DURATION
+      const now = Date.now()
+      return now - state.lastUpdated < CACHE_DURATION
     },
 
     tokenSymbols: (state): string[] => Object.keys(state.balances),
@@ -56,10 +55,6 @@ export const useBalanceStore = defineStore('balance', {
   },
 
   actions: {
-    /**
-     * Инициализация: восстанавливаем кэш из localStorage (если есть)
-     * Сохраняем имена функций и поведение.
-     */
     __hydrateFromStorage(): void {
       if (typeof window === 'undefined') return
 
@@ -68,7 +63,6 @@ export const useBalanceStore = defineStore('balance', {
 
       try {
         const parsed: CachedBalances = JSON.parse(cached)
-        // присваиваем напрямую, чтобы соблюсти shape state
         this.balances = parsed.balances
         this.lastUpdated = parsed.lastUpdated
       } catch {
@@ -76,13 +70,17 @@ export const useBalanceStore = defineStore('balance', {
       }
     },
 
-    /**
-     * fetchBalances — основное действие для получения балансов.
-     * Сохраняет имена и сигнатуру, добавил строгую обработку ошибок.
-     */
     async fetchBalances(options?: { force?: boolean }): Promise<Record<string, BalanceItem>> {
       const force = options?.force ?? false
+      
+      // ✅ FIX: Check cache before doing anything
       if (!force && this.isCacheValid && this.hasBalances) {
+        return this.balances
+      }
+
+      // ✅ FIX: Prevent concurrent requests
+      if (this.isLoadingBalances) {
+        console.warn('[BalanceStore] Already loading balances, skipping duplicate request')
         return this.balances
       }
 
@@ -93,7 +91,8 @@ export const useBalanceStore = defineStore('balance', {
         throw new Error(error)
       }
 
-      const { getBalances } = useBalanceApi()
+      // ✅ FIX: Use singleton instance to prevent reactivity loops
+      const { getBalances } = getBalanceApiInstance()
 
       try {
         this.isLoadingBalances = true
@@ -103,7 +102,6 @@ export const useBalanceStore = defineStore('balance', {
         this.balances = data
         this.lastUpdated = Date.now()
 
-        // 🔹 Сохраняем в localStorage
         if (typeof window !== 'undefined') {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             balances: this.balances,
@@ -122,16 +120,10 @@ export const useBalanceStore = defineStore('balance', {
       }
     },
 
-    /**
-     * refreshBalances — просто форсит обновление
-     */
     async refreshBalances(): Promise<Record<string, BalanceItem>> {
       return this.fetchBalances({ force: true })
     },
 
-    /**
-     * clearBalances — стирает локальное состояние и кэш
-     */
     clearBalances(): void {
       this.balances = {}
       this.balancesError = null
@@ -139,17 +131,11 @@ export const useBalanceStore = defineStore('balance', {
       if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
     },
 
-    /**
-     * invalidateCache — помечает кэш невалидным
-     */
     invalidateCache(): void {
       this.lastUpdated = null
       if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
     },
 
-    /**
-     * setLoadingBalances / setBalancesError — сохранены как публичные методы
-     */
     setLoadingBalances(loading: boolean): void {
       this.isLoadingBalances = loading
     },
@@ -158,9 +144,6 @@ export const useBalanceStore = defineStore('balance', {
       this.balancesError = error
     },
 
-    /**
-     * updateBalance — аккуратно обновляет конкретный символ (поведение сохранено)
-     */
     updateBalance(symbol: string, amountChange: number): void {
       const item = this.balances[symbol]
       if (!item) return
@@ -168,7 +151,6 @@ export const useBalanceStore = defineStore('balance', {
       const newAvailable = Math.max(0, item.available + amountChange)
       const newTotal = Math.max(0, item.total + amountChange)
 
-      // Создаём новый объект, чтобы Vue/реактивность корректно отреагировали
       this.balances = {
         ...this.balances,
         [symbol]: {
@@ -179,10 +161,6 @@ export const useBalanceStore = defineStore('balance', {
       }
       this.lastUpdated = Date.now()
     },
-
-    // -----------------
-    // Вспомогательные "view" методы (getters-подобные) — сохранены имена
-    // -----------------
 
     getAvailableBalance(symbol: string): number {
       return this.balances[symbol]?.available ?? 0
@@ -206,12 +184,3 @@ export const useBalanceStore = defineStore('balance', {
     },
   },
 })
-
-/**
- * Авто-гидратация: вызовим __hydrateFromStorage при первом импорте/использовании:
- * Это можно вызывать из setup компонентов или плагина при инициализации приложения.
- * Чтобы не менять поведение автоматически, не вызываем здесь немедленно — оставляем
- * возможность запускать store.__hydrateFromStorage() из плагина/entry.
- *
- * Рекомендация для проекта: вызвать useBalanceStore().__hydrateFromStorage() в Nuxt plugin при старте.
- */

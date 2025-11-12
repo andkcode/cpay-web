@@ -127,15 +127,24 @@ const toggleShowBalance = () => {
 
 onMounted(async () => {
   try {
+    // ✅ FIX: Hydrate from storage first
     balanceStore.__hydrateFromStorage()
 
-    if (!balanceStore.hasBalances || !balanceStore.isCacheValid) {
+    // ✅ FIX: Only fetch if cache is invalid OR no balances
+    // The store's fetchBalances will handle the cache check internally
+    if (!balanceStore.isCacheValid || !balanceStore.hasBalances) {
+      console.log('[BalancePage] Cache invalid or no balances, fetching...')
       await Promise.all([
         tokenStore.fetchTokens(),
         balanceStore.fetchBalances(),
       ])
     } else {
-      balanceStore.fetchBalances().catch(console.warn)
+      console.log('[BalancePage] Using cached balances')
+      // ✅ FIX: Don't call fetchBalances at all when cache is valid!
+      // If you want background refresh, do it explicitly with a delay:
+      // setTimeout(() => {
+      //   balanceStore.fetchBalances({ force: false }).catch(console.warn)
+      // }, 2000)
     }
   } catch (error) {
     console.error('[BalancePage] Failed to fetch balances:', error)
