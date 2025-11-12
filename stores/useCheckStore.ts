@@ -1,8 +1,6 @@
 // stores/useCheckStore.ts
 import { defineStore } from 'pinia'
-import { ref, computed, watch, shallowRef } from 'vue'
-import type { Ref } from 'vue'
-import { useCheckApi, type Check, type CheckPayload } from '@/composables/useCheckApi'
+import { useCheckApi } from '@/composables/useCheckApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 const CACHE_TTL = 1000 * 60 * 5 // 5 minutes (оставлено прежним)
@@ -81,15 +79,15 @@ export const useCheckStore = defineStore('check', {
     },
 
     activeChecks(state): Check[] {
-      return this.userChecks.filter(c => c.status === 'ACTIVE')
+      return this.userChecks.filter((c) => c.statusCheck === 'ACTIVE')
     },
 
     pendingChecks(state): Check[] {
-      return this.userChecks.filter(c => c.status === 'PENDING')
+      return this.userChecks.filter((c) => c.statusCheck === 'PENDING')
     },
 
     completedChecks(state): Check[] {
-      return this.userChecks.filter(c => c.status === 'COMPLETED' || c.status === 'CANCELLED')
+      return this.userChecks.filter((c) => c.statusCheck === 'COMPLETED' || c.statusCheck === 'CANCELLED')
     },
 
     hasAnyLoading(state): boolean {
@@ -123,6 +121,7 @@ export const useCheckStore = defineStore('check', {
     },
 
     getCachedCheck(publicId: string): Check | null {
+      this.cleanupExpiredCache()
       const e = this.checksById.get(publicId)
       if (!e) return null
       if (!this.isEntryValid(e.timestamp)) {
@@ -136,7 +135,7 @@ export const useCheckStore = defineStore('check', {
       this.checksById.set(check.publicId, { data: check, timestamp: Date.now() })
 
       // keep userChecksData in sync (replace or push)
-      const idx = this.userChecksData.findIndex(c => c.publicId === check.publicId)
+      const idx = this.userChecksData.findIndex((c) => c.publicId === check.publicId)
       if (idx !== -1) {
         // replace in-place for reactivity
         this.userChecksData.splice(idx, 1, check)
@@ -147,11 +146,12 @@ export const useCheckStore = defineStore('check', {
 
     removeCachedCheck(publicId: string) {
       this.checksById.delete(publicId)
-      const idx = this.userChecksData.findIndex(c => c.publicId === publicId)
+      const idx = this.userChecksData.findIndex((c) => c.publicId === publicId)
       if (idx !== -1) this.userChecksData.splice(idx, 1)
     },
 
     getCachedStatusChecks(status: string): Check[] | null {
+      this.cleanupExpiredCache()
       const e = this.checksByStatus.get(status)
       if (!e) return null
       if (!this.isEntryValid(e.timestamp)) {
@@ -180,6 +180,22 @@ export const useCheckStore = defineStore('check', {
     invalidateCache() {
       this.checksById.clear()
       this.checksByStatus.clear()
+    },
+
+    cleanupExpiredCache() {
+    const now = Date.now()
+
+    for (const [key, entry] of this.checksById.entries()) {
+      if (now - entry.timestamp >= CACHE_TTL) {
+        this.checksById.delete(key)
+      }
+    }
+
+    for (const [key, entry] of this.checksByStatus.entries()) {
+      if (now - entry.timestamp >= CACHE_TTL) {
+        this.checksByStatus.delete(key)
+      }
+    }
     },
 
     // ─── Loading / Error helpers ────────────────────────────
@@ -315,6 +331,7 @@ export const useCheckStore = defineStore('check', {
      */
     async createCheck(payload: CheckPayload) {
       const api = useCheckApi()
+
       if (!api.isAuthenticated.value) {
         const msg = 'Not authenticated'
         this.createError = msg
@@ -324,7 +341,6 @@ export const useCheckStore = defineStore('check', {
       try {
         this.isCreating = true
         this.createError = null
-
         const created = await api.createCheck(payload)
         this.setCachedCheck(created)
         return created
