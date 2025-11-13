@@ -1,7 +1,9 @@
 // stores/useCheckStore.ts
 import { defineStore } from 'pinia'
+import { watch } from 'vue'
 import { useCheckApi } from '@/composables/useCheckApi'
 import { useAuthStore } from '@/stores/useAuthStore'
+import type { Check, CheckPayload } from '@/composables/useCheckApi'
 
 const CACHE_TTL = 1000 * 60 * 5 // 5 minutes (оставлено прежним)
 
