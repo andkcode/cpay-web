@@ -59,6 +59,8 @@
   "feesAndLimits": "Fees and limits for",
   "inTheNetwork": "in the network",
   "back": "Back",
+  "confirmCheck": "Confirm Check",
+  "checkCreator": "Check Creator",
   "chooseCryptoCurrency": "Choose CryptoCurrency",
   "myInvoices": "My Invoices",
   "createInvoice": "Create Invoice",
