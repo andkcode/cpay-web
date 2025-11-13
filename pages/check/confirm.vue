@@ -68,6 +68,21 @@
           <p class="font-semibold">@{{ telegramUsername }}</p>
         </div>
       </div>
+
+      <div class="flex items-center space-x-3">
+        <div
+          class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full"
+        >
+        <UIcon
+            name="mingcute:time-line"
+            class="text-white text-2xl"
+          />
+        </div>
+        <div class="flex flex-col items-start justify-between w-full">
+          <p class="text-sm text-[#9b9b9b]">{{ $t('expiresAt') }}</p>
+          <p class="font-semibold">{{ expiresDate }}ㆍ24 Hours</p>
+        </div>
+      </div>
     </section>
 
     <!-- Confirm Button -->
@@ -83,13 +98,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useCheckStore } from '@/stores/useCheckStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useTokenStore } from '@/stores/useTokenStore'
 import defaultAvatar from '@/public/avatar/default-avatar.png'
+
+const now = ref(Date.now())
 
 // ---------- STORES ----------
 const route = useRoute()
@@ -125,18 +142,37 @@ const avatar = computed(() => {
   return user.value?.photo_url || defaultAvatar
 })
 
+const expiresDate = computed(() => {
+  const date = new Date(now.value + 1 * 24 * 60 * 60 * 1000)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+
+  return `${year}-${month}-${day} ${hours}:${minutes}`
+})
+
 // ---------- METHODS ----------
 const confirmCheck = async () => {
-  if (!token.value || !checkAmount.value) return
+  if (!token.value || !checkAmount.value) {
+    console.error('Missing token or amount')
+    return
+  }
 
   try {
-    // Create check and wait for response
+    console.log('Creating check with:', {
+      amount: checkAmount.value,
+      tokenSymbol: token.value.symbol,
+    })
+    
     const newCheck = await createCheck({
       amount: checkAmount.value,
-      currency: token.value.symbol,
+      tokenSymbol: token.value.symbol,
     })
 
-    // Only redirect if we got a valid response
+    console.log('Check created successfully:', newCheck)
+
     if (newCheck && newCheck.publicId) {
       router.push({
         path: '/check/success',
@@ -152,12 +188,21 @@ const confirmCheck = async () => {
           }),
         },
       })
+    } else {
+      console.error('Invalid check response:', newCheck)
     }
   } catch (err) {
     console.error('[Check] Failed to create check:', err)
-    // Error is already set in the store via createError
   }
 }
+
+onMounted(() => {
+  const interval = setInterval(() => {
+    now.value = Date.now()
+  }, 1000) // update every second
+
+  onUnmounted(() => clearInterval(interval))
+})
 
 // ---------- COMPUTED ----------
 const isLoading = computed(() => isCreating.value)
