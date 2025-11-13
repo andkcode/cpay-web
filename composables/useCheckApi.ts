@@ -21,7 +21,7 @@ export interface Check {
 
 export interface CheckPayload {
   amount: number
-  currency: string
+  tokenSymbol: string
   [key: string]: any
 }
 
