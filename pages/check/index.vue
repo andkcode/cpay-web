@@ -6,7 +6,7 @@
         {{ $t('myChecks') }}
       </h2>
       <div class="flex flex-row space-x-2 px-4 py-2 bg-[#2c2c2c] rounded-full">
-        <UButton class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" to="/check/create">
+        <UButton class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" to="/check/choose">
           {{ $t('createCheck') }}
         </UButton>
         <span class="text-[#9b9b9b]">|</span>
