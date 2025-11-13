@@ -39,7 +39,7 @@
         class="w-20 h-20 border-green-600 border-4 rounded-full flex items-center justify-center animate-success mb-6"
         @animationend="playSuccessSound"
       >
-        <UIcon name="ph:check-bold" class="text-green-600 text-4xl" />
+        <UIcon name="ph:check-bold" class="text-green-600 text-2xl" />
       </div>
 
       <!-- Success Title -->
@@ -74,7 +74,7 @@
         <!-- Check ID Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="heroicons:hashtag" class="text-white text-xl" />
+            <UIcon name="heroicons:hashtag" class="text-white text-2xl" />
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm text-[#9b9b9b]">{{ $t('checkId') }}</p>
@@ -98,7 +98,7 @@
         <!-- Status Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-yellow-600 rounded-full flex-shrink-0">
-            <UIcon name="heroicons:check-circle" class="text-white text-xl" />
+            <UIcon name="heroicons:check-circle" class="text-white text-2xl" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('statusText') }}</p>
@@ -128,7 +128,7 @@
         <!-- Created Date Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="heroicons:calendar" class="text-white text-xl" />
+            <UIcon name="heroicons:calendar" class="text-white text-2xl" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('createdAt') }}</p>
@@ -141,12 +141,12 @@
         <!-- Expiration Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="mingcute:time-line" class="text-white text-xl" />
+            <UIcon name="mingcute:time-line" class="text-white text-2xl" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('expiresAt') }}</p>
             <p class="font-semibold text-white">
-              {{ formatDate(checkData.expiresAt) }}ㆍ24 Hours
+              {{ formatDate(checkData.expiresAt) }}ㆍ{{ timeRemaining }}
             </p>
           </div>
         </div>
@@ -188,6 +188,8 @@ import defaultAvatar from '@/public/avatar/default-avatar.png'
 // SETUP & INITIALIZATION
 // ===========================
 
+const now = ref(Date.now())
+
 const route = useRoute()
 const router = useRouter()
 const tokenStore = useTokenStore()
@@ -203,6 +205,10 @@ const errorMessage = ref('')
 const initialLoadComplete = ref(false)
 const copiedId = ref(false)
 const successSound = ref<HTMLAudioElement | null>(null)
+
+// Get current language
+const langCookie = useCookie('i18n_redirected')
+const currentLang = langCookie.value || 'en'
 
 // ===========================
 // CHECK DATA
@@ -246,6 +252,28 @@ const telegramUsername = computed(() => {
 
 const avatar = computed(() => {
   return user.value?.photo_url || defaultAvatar
+})
+
+const timeRemaining = computed(() => {
+  if (!checkData.value?.expiresAt) return null
+  
+  const expiryTime = new Date(checkData.value.expiresAt).getTime()
+  const currentTime = now.value
+  const diff = expiryTime - currentTime
+  
+  if (diff <= 0) return 'Expired'
+  
+  const hours = Math.floor(diff / (1000 * 60 * 60))
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`
+  } else if (minutes > 0) {
+    return `${minutes}m `
+  } else {
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000)
+    return `${seconds}s`
+  }
 })
 
 /**
@@ -312,30 +340,110 @@ const copyCheckId = async () => {
   }
 }
 
+// Multilingual messages for sharing
+const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string) => string> = {
+  en: (amount, token, checkId, username) =>
+    `🎁 I just created a check for ${amount} ${token}!\n\n💎 Check ID: ${checkId}\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
+
+  es: (amount, token, checkId, username) =>
+    `🎁 ¡Acabo de crear un cheque por ${amount} ${token}!\n\n💎 ID del cheque: ${checkId}\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
+
+  pr: (amount, token, checkId, username) =>
+    `🎁 Acabei de criar um cheque de ${amount} ${token}!\n\n💎 ID do cheque: ${checkId}\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
+
+  ru: (amount, token, checkId, username) =>
+    `🎁 Я только что создал чек на ${amount} ${token}!\n\n💎 ID чека: ${checkId}\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
+
+  ar: (amount, token, checkId, username) =>
+    `🎁 لقد قمت بإنشاء شيك بقيمة ${amount} ${token}!\n\n💎 معرف الشيك: ${checkId}\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
+
+  zh: (amount, token, checkId, username) =>
+    `🎁 我刚刚创建了一张 ${amount} ${token} 的支票!\n\n💎 支票ID: ${checkId}\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
+}
+
 /**
- * Share check via Telegram or native share
+ * Share check via Telegram - matches deposit page implementation
  */
-const shareCheck = async () => {
+const shareCheck = () => {
   if (!checkData.value) return
 
-  const shareText = `🎁 Check for ${checkData.value.amount} ${checkData.value.token}
-ID: ${checkData.value.publicId}
-Claim it before it expires!`
+  const makeMessage = shareMessages[currentLang] || shareMessages.en
+  const message = makeMessage(
+    checkData.value.amount,
+    checkData.value.token,
+    checkData.value.publicId,
+    telegramUsername.value
+  )
+  
+  if (window.Telegram?.WebApp) {
+    const platform = window.Telegram.WebApp.platform
+    if (['android', 'ios', 'mobile'].includes(platform)) {
+      shareCheckMobile(message)
+    } else {
+      shareCheckDesktop(message)
+    }
+  } else {
+    // Fallback to native share or Telegram web
+    if (window.innerWidth <= 768) {
+      shareCheckMobile(message)
+    } else {
+      shareCheckDesktop(message)
+    }
+  }
+}
 
-  try {
-    // Try native share API first
-    if (navigator.share) {
+async function shareCheckMobile(message: string) {
+  const translatedText = {
+    en: '🎁 Cpay Wallet Check Created 🎁',
+    es: '🎁 Cheque de Cpay Wallet Creado 🎁',
+    pr: '🎁 Cheque da Cpay Wallet Criado 🎁',
+    ru: '🎁 Чек Cpay Wallet создан 🎁',
+    ar: '🎁 تم إنشاء شيك محفظة Cpay 🎁',
+    zh: '🎁 Cpay 钱包支票已创建 🎁',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLinkMobile = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
+
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openTelegramLink(telegramLinkMobile)
+    return
+  }
+
+  // Try native Web Share API
+  if (navigator.share) {
+    try {
       await navigator.share({
         title: 'Check Created',
-        text: shareText,
+        text: message,
       })
-    } else {
-      // Fallback: copy to clipboard
-      await navigator.clipboard.writeText(shareText)
-      alert('Check details copied to clipboard!')
+      return
+    } catch (err) {
+      console.error('Share failed:', err)
     }
-  } catch (err) {
-    console.error('Failed to share:', err)
+  }
+
+  // Fallback to opening Telegram
+  window.open(telegramLinkMobile, '_blank')
+}
+
+function shareCheckDesktop(message: string) {
+  const translatedText = {
+    en: '🎁 Cpay Wallet Check Created 🎁',
+    es: '🎁 Cheque de Cpay Wallet Creado 🎁',
+    pr: '🎁 Cheque da Cpay Wallet Criado 🎁',
+    ru: '🎁 Чек Cpay Wallet создан 🎁',
+    ar: '🎁 تم إنشاء شيك محفظة Cpay 🎁',
+    zh: '🎁 Cpay 钱包支票已创建 🎁',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLink = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
+  
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openLink(telegramLink)
+  } else {
+    window.open(telegramLink, '_blank')
   }
 }
 
@@ -379,6 +487,14 @@ onMounted(() => {
   } catch (err) {
     console.warn('Failed to load success sound:', err)
   }
+})
+
+onMounted(() => {
+  const interval = setInterval(() => {
+    now.value = Date.now()
+  }, 1000) // update every second
+
+  onUnmounted(() => clearInterval(interval))
 })
 
 onUnmounted(() => {
