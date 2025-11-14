@@ -74,7 +74,7 @@
         <!-- Check ID Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="mingcute:hashtag-line" class="text-white text-2xl" />
+            <UIcon name="mingcute:hashtag-line" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm text-[#9b9b9b]">{{ $t('checkId') }}</p>
@@ -97,8 +97,8 @@
 
         <!-- Status Section -->
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 flex items-center justify-center bg-yellow-600 rounded-full flex-shrink-0">
-            <UIcon name="heroicons:check-circle" class="text-white text-2xl" />
+          <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
+            <UIcon name="heroicons:check-circle" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('statusText') }}</p>
@@ -128,7 +128,7 @@
         <!-- Created Date Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="heroicons:calendar" class="text-white text-2xl" />
+            <UIcon name="heroicons:calendar" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('createdAt') }}</p>
@@ -140,8 +140,8 @@
 
         <!-- Expiration Section -->
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="pajamas:expire" class="text-white text-2xl" />
+          <div class="w-10 h-10 flex items-center justify-center bg-yellow-600 rounded-full flex-shrink-0">
+            <UIcon name="pajamas:expire" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('expiresAt') }}</p>

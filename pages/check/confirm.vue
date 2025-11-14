@@ -71,11 +71,11 @@
 
       <div class="flex items-center space-x-3">
         <div
-          class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full"
+          class="w-9 h-9 flex items-center justify-center bg-yellow-600 rounded-full"
         >
         <UIcon
             name="pajamas:expire"
-            class="text-white text-2xl"
+            class="text-white text-xl"
           />
         </div>
         <div class="flex flex-col items-start justify-between w-full">
