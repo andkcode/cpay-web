@@ -21,8 +21,10 @@ export interface TransactionUI {
   statusCheck: string
   address: string
   txHash: string
+  expiresAt: string
   type: TransactionType
   creatorTelegramId?: number
+  creatorTelegramUsername?: string
   activatedByTelegramId?: number
   activatedByUsername?: string
   senderId?: number
@@ -131,6 +133,8 @@ export function useHistoryApi() {
     const address = read<string>(txRaw, ['depositAddress', 'destinationAddress', 'address'], '') ?? ''
     const txHash = read<string>(txRaw, ['txHash', 'transaction_hash', 'hash'], '')
     const activatedByUsername = read<string>(txRaw, ['activatedByUsername', 'activated_by_username'], '') ?? ''
+    const creatorTelegramUsername = read<string>(txRaw, ['creatorTelegramUsername', 'creator_username'], '') ?? ''
+    const expiresAt = (read<string>(txRaw, ['expiresAt', 'expires at', 'expires'], new Date().toISOString()) ?? '') as string
 
     const result: TransactionUI = {
       id,
@@ -144,6 +148,8 @@ export function useHistoryApi() {
       status: normalizeStatus(rawStatus),
       statusCheck: normalizeStatus(rawStatus),
       activatedByUsername,
+      creatorTelegramUsername,
+      expiresAt,
       address,
       type,
       txHash

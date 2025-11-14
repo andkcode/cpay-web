@@ -315,7 +315,9 @@ export const useHistoryStore = defineStore('history', {
             date: check.createdAt || new Date().toISOString(),
             address: '',
             txHash: '',
+            expiresAt: check.expiresAt || '',
             creatorTelegramId: check.creatorTelegramId,
+            creatorTelegramUsername: check.creatorTelegramUsername,
             activatedByTelegramId: check.activatedByTelegramId,
             activatedByUsername: check.activatedByUsername,
           } as TransactionUI)

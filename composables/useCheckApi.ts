@@ -15,6 +15,7 @@ export interface Check {
   amount: number
   createdAt: string
   creatorTelegramId: number
+  creatorTelegramUsername: string
   expiresAt: string
   statusCheck: string
 }
