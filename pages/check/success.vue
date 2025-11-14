@@ -39,7 +39,7 @@
         class="w-20 h-20 border-green-600 border-4 rounded-full flex items-center justify-center animate-success mb-6"
         @animationend="playSuccessSound"
       >
-        <UIcon name="ph:check-bold" class="text-green-600 text-2xl" />
+        <UIcon name="ph:check-bold" class="text-green-600 text-4xl" />
       </div>
 
       <!-- Success Title -->
@@ -74,7 +74,7 @@
         <!-- Check ID Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="heroicons:hashtag" class="text-white text-2xl" />
+            <UIcon name="mingcute:hashtag-line" class="text-white text-2xl" />
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm text-[#9b9b9b]">{{ $t('checkId') }}</p>
@@ -141,7 +141,7 @@
         <!-- Expiration Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-            <UIcon name="mingcute:time-line" class="text-white text-2xl" />
+            <UIcon name="pajamas:expire" class="text-white text-2xl" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('expiresAt') }}</p>
@@ -343,22 +343,22 @@ const copyCheckId = async () => {
 // Multilingual messages for sharing
 const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string) => string> = {
   en: (amount, token, checkId, username) =>
-    `🎁 I just created a check for ${amount} ${token}!\n\n💎 Check ID: ${checkId}\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
+    `💸 I just created a check for **${amount} ${token}**!\n\n💎 Check ID:\`${checkId}\`\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
 
   es: (amount, token, checkId, username) =>
-    `🎁 ¡Acabo de crear un cheque por ${amount} ${token}!\n\n💎 ID del cheque: ${checkId}\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
+    `💸 ¡Acabo de crear un cheque por **${amount} ${token}**!\n\n💎 ID del cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
 
   pr: (amount, token, checkId, username) =>
-    `🎁 Acabei de criar um cheque de ${amount} ${token}!\n\n💎 ID do cheque: ${checkId}\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
+    `💸 Acabei de criar um cheque de **${amount} ${token}**!\n\n💎 ID do cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
 
   ru: (amount, token, checkId, username) =>
-    `🎁 Я только что создал чек на ${amount} ${token}!\n\n💎 ID чека: ${checkId}\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
+    `💸 Я только что создал чек на **${amount} ${token}**!\n\n💎 ID чека:\`${checkId}\`\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
 
   ar: (amount, token, checkId, username) =>
-    `🎁 لقد قمت بإنشاء شيك بقيمة ${amount} ${token}!\n\n💎 معرف الشيك: ${checkId}\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
+    `💸 لقد قمت بإنشاء شيك بقيمة **${amount} ${token}**!\n\n💎 معرف الشيك:\`${checkId}\`\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
 
   zh: (amount, token, checkId, username) =>
-    `🎁 我刚刚创建了一张 ${amount} ${token} 的支票!\n\n💎 支票ID: ${checkId}\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
+    `💸 我刚刚创建了一张 **${amount} ${token}** 的支票!\n\n💎 支票ID:\`${checkId}\`\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
 }
 
 /**

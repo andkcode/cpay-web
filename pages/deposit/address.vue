@@ -217,22 +217,22 @@ function openTonWallet() {
 
 const messages: Record<string, (token: string, chain: string, address: string) => string> = {
   en: (token, chain, address) =>
-    `\n🌐 Network: ${chain}\n🪙 Asset: ${token}\n\n${address}`,
+    `\n🌐 Network: **${chain}**\n🪙 Asset: **${token}**\n\n\`${address}\``,
 
   es: (token, chain, address) =>
-    `\n🌐 Red: ${chain}\n🪙 Activo: ${token}\n\n${address}`,
+    `\n🌐 Red: **${chain}**\n🪙 Activo: **${token}**\n\n\`${address}\``,
 
   pr: (token, chain, address) =>
-    `\n🌐 Rede: ${chain}\n🪙 Ativo: ${token}\n\n${address}`,
+    `\n🌐 Rede: **${chain}**\n🪙 Ativo: **${token}**\n\n\`${address}\``,
 
   ru: (token, chain, address) =>
-    `\n🌐 Сеть: ${chain}\n🪙 Актив: ${token}\n\n${address}`,
+    `\n🌐 Сеть: **${chain}**\n🪙 Актив: **${token}**\n\n\`${address}\``,
 
   ar: (token, chain, address) =>
-    `\n🌐 الشبكة: ${chain}\n🪙 الأصل: ${token}\n\n${address}`,
+    `\n🌐 الشبكة: **${chain}**\n🪙 الأصل: **${token}**\n\n\`${address}\``,
 
   zh: (token, chain, address) =>
-    `\n🌐 网络: ${chain}\n🪙 资产: ${token}\n\n${address}`,
+    `\n🌐 网络: **${chain}**\n🪙 资产: **${token}**\n\n\`${address}\`}`,
 }
 
 /**

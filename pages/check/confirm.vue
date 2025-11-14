@@ -74,7 +74,7 @@
           class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full"
         >
         <UIcon
-            name="mingcute:time-line"
+            name="pajamas:expire"
             class="text-white text-2xl"
           />
         </div>
