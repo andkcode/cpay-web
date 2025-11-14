@@ -88,6 +88,7 @@
   "createdAt": "创建时间",
   "shareCheck": "分享支票",
   "withdrawal": "提款",
+  "activatedBy": "激活者",
   "depositedFunds": "已存入资金",
   "madeAWithdrawal": "已进行提款",
   "requestedAnInvoice": "请求了发票",

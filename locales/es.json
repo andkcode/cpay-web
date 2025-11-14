@@ -29,6 +29,7 @@
   "depositCrypto": "Depositar criptomoneda",
   "transactionHistory": "Historial de transacciones",
   "statusAndId": "Estado e ID",
+  "activatedBy": "Activado por",
   "shareCheck": "Compartir cheque",
   "checkId": "ID del cheque",
   "createdAt": "Creado el",

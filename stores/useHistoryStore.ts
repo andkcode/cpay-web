@@ -317,6 +317,7 @@ export const useHistoryStore = defineStore('history', {
             txHash: '',
             creatorTelegramId: check.creatorTelegramId,
             activatedByTelegramId: check.activatedByTelegramId,
+            activatedByUsername: check.activatedByUsername,
           } as TransactionUI)
         })
 

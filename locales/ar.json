@@ -84,6 +84,7 @@
   "noTransactions": "لم يتم العثور على معاملات.",
   "invoice": "فاتورة",
   "check": "شيك",
+  "activatedBy": "تم التفعيل بواسطة",
   "yesterdayAt": "أمس في",
   "todayAt": "اليوم في",
   "withdrawal": "سحب",
