@@ -265,51 +265,78 @@ export const useHistoryStore = defineStore('history', {
         this.deposits.forEach((deposit) => {
           allTransactions.push({
             id: deposit.id,
+            publicId: '', // deposits don't have publicId
             type: 'deposit',
-            amount: deposit.amount,
-            token: deposit.token,
-            chain: deposit.chain,
-            status: deposit.status,
-            date: deposit.createdAt,
-            // Add any other fields required by TransactionUI
+            amount: Number(deposit.amount) || 0,
+            token: deposit.token || '',
+            tokenId: 0, // would need to look up from token symbol
+            tokenPrice: 0, // would need to fetch current price
+            chain: deposit.chain || '',
+            status: deposit.status || '',
+            statusCheck: '',
+            date: deposit.createdAt || new Date().toISOString(),
+            address: '',
+            txHash: '',
           } as TransactionUI)
         })
 
         // Convert withdrawals
-        this.withdrawals.forEach((withdrawal) => {
+        this.withdrawals.forEach((withdrawal: any) => {
           allTransactions.push({
             id: withdrawal.id,
+            publicId: '',
             type: 'withdrawal',
-            amount: withdrawal.amount,
-            token: withdrawal.token,
-            chain: withdrawal.chain,
-            status: withdrawal.status,
-            date: withdrawal.createdAt,
+            amount: Number(withdrawal.amount) || 0,
+            token: withdrawal.token || '',
+            tokenId: 0,
+            tokenPrice: 0,
+            chain: withdrawal.chain || '',
+            status: withdrawal.status || '',
+            statusCheck: '',
+            date: withdrawal.createdAt || new Date().toISOString(),
+            address: withdrawal.address || '',
+            txHash: withdrawal.txHash || '',
           } as TransactionUI)
         })
 
-        // Convert checks
-        this.checks.forEach((check) => {
+        // Convert checks - ✅ FIX: Ensure all required fields are present
+        this.checks.forEach((check: any) => {
           allTransactions.push({
-            publicId: check.publicId,
+            id: check.id || 0,
+            publicId: check.publicId || '',
             type: 'check',
-            amount: check.amount,
-            token: check.token,
-            statusCheck: check.statusCheck,
-            date: check.createdAt,
+            amount: Number(check.amount) || 0,
+            token: check.token || '',
+            tokenId: check.tokenId || 0,
+            tokenPrice: check.tokenPrice || 0,
+            chain: check.chain || '',
+            status: check.status || '',
+            statusCheck: check.statusCheck || check.status || '',
+            date: check.createdAt || new Date().toISOString(),
+            address: '',
+            txHash: '',
+            creatorTelegramId: check.creatorTelegramId,
+            activatedByTelegramId: check.activatedByTelegramId,
           } as TransactionUI)
         })
-        console.log(this.checks)
 
         // Convert invoices
-        this.invoices.forEach((invoice) => {
+        this.invoices.forEach((invoice: any) => {
           allTransactions.push({
-            publicId: invoice.publicId,
+            id: invoice.id || 0,
+            publicId: invoice.publicId || '',
             type: 'invoice',
-            amount: invoice.amount,
-            token: invoice.token,
-            status: invoice.status,
-            date: invoice.createdAt,
+            amount: Number(invoice.amount) || 0,
+            token: invoice.token || '',
+            tokenId: invoice.tokenId || 0,
+            tokenPrice: invoice.tokenPrice || 0,
+            chain: invoice.chain || '',
+            status: invoice.status || '',
+            statusCheck: '',
+            date: invoice.createdAt || new Date().toISOString(),
+            address: '',
+            txHash: '',
+            creatorTelegramId: invoice.creatorTelegramId,
           } as TransactionUI)
         })
 
@@ -319,9 +346,6 @@ export const useHistoryStore = defineStore('history', {
         )
 
         this.transactions = allTransactions
-        console.log(this.transactions)
-        
-        // Persist updated transactions to storage
         this.persistToStorage()
       } catch (err) {
         console.error('[HistoryStore] Failed to convert history to transactions:', err)

@@ -30,14 +30,14 @@
       </div>
 
       <!-- Empty -->
-      <div v-else-if="!hasTransactions" class="text-gray-500 text-center my-6">
+      <div v-else-if="checkTransactions.length === 0" class="text-gray-500 text-center my-6">
         {{ $t('noTransactions') }}
       </div>
 
       <!-- Transactions -->
       <TransactionLabel
         v-else
-        :transactions="transactions"
+        :transactions="checkTransactions"
         :userId="userId"
         :isClickable="true"
         :showHeader="false"
@@ -69,6 +69,8 @@ const {
   historyError,
   isCacheValid 
 } = storeToRefs(historyStore)
+
+const checkTransactions = computed(() => transactions.value.filter(tx => tx.type === 'check'))
 
 const userId = computed(() => authStore.user?.id || 0)
 const errorMessage = computed(() => historyError.value || $t('unknownError'))
