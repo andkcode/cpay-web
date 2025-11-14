@@ -58,6 +58,7 @@
   "checkId": "ID чека",
   "activatedBy": "Активировано пользователем",
   "statusText": "Статус",
+  "createdBy": "Создано пользователем",
   "checkReadyToShare": "Чек готов к отправке",
   "withdrawCrypto": "Вывести криптовалюту",
   "notEnough": "Недостаточно",

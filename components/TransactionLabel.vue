@@ -133,7 +133,7 @@ const {
 const isFetching = ref(false)
 
 
-const resolvedUserId = computed(() => props.userId ?? authStore.user?.id ?? authStore.user?.userId)
+const resolvedUserId = computed(() => props.userId ?? authStore.user?.id)
 
 const hasTransactions = computed(() => props.transactions?.length > 0 || storeHasTransactions.value)
 

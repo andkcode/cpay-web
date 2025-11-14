@@ -33,6 +33,7 @@
   "shareCheck": "Compartir cheque",
   "checkId": "ID del cheque",
   "createdAt": "Creado el",
+  "createdBy": "Creado por",
   "statusText": "Estado",
   "checkReadyToShare": "Cheque listo para compartir",
   "checkCreated": "Cheque creado",

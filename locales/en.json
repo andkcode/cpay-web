@@ -91,6 +91,7 @@
   "paidAnInvoice": "Paid an invoice",
   "createdACheck": "Created a check",
   "createdAt": "Created At",
+  "createdBy": "Created By",
   "activatedBy": "Activated By",
   "activatedACheck": "Activated a check",
   "myChecks": "My Checks",
