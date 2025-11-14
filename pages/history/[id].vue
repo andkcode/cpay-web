@@ -43,13 +43,12 @@
 
           <!-- Amount -->
           <div
-            :class="transactionColorClass"
             class="flex flex-col items-center space-y-1"
           >
             <h2 class="text-2xl font-semibold tracking-wide">
-              <span class="font-semibold">{{ transactionSign }}</span
-              >{{ formatAmount(transaction.amount, 8) }}
-              <span class="">{{ transaction.token }}</span>
+              <span :class="getTransactionColor(transaction, resolvedUserId)" class="font-medium">
+                {{ getTransactionSign(transaction, resolvedUserId) }}{{ formatAmount(transaction.amount, 6) }} {{ transaction.token }}
+              </span>
             </h2>
             <h3 class="text-sm text-[#9b9b9b]">
               ${{ formatAmount(transaction.amount * tokenPrice, 2) }}
@@ -62,16 +61,12 @@
         >
           <!-- Transaction ID Row -->
           <div
-            v-if="
-              transaction.type === 'deposit' ||
-              transaction.type === 'withdrawal'
-            "
             class="flex flex-row items-center w-full justify-between overflow-hidden cursor-pointer group rounded-xl transition-colors duration-200"
             @click="copyToClipboard"
           >
-            <div class="flex flex-row space-x-3 items-center">
+            <div class="flex flex-row space-x-3  items-center">
               <UButton
-                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-200 group-hover:bg-blue-700 group-active:bg-blue-600"
+                class="flex items-center cursor-pointer justify-center rounded-full w-10 h-10 bg-blue-800 hover:bg-blue-700 active:bg-blue-800 text-white transition-colors duration-300 group-hover:bg-blue-700 group-active:bg-blue-600"
               >
                 <UIcon name="heroicons:hashtag-16-solid" class="w-6 h-6" />
               </UButton>
@@ -79,22 +74,60 @@
                 <span class="text-xs text-[#9b9b9b]">{{
                   $t('statusAndId')
                 }}</span>
-                <h3 class="text-sm text-white font-bold space-y-0.5">
+                <h3 class="text-sm text-white font-bold space-y-0.5 uppercase">
                   {{ historyApi.getStatusLabel(transaction.status, '') }}
-                  ⚬
-                  <span class="text-blue-600 font-bold"
-                    >#{{ transaction.id }}</span
-                  >
+                  󠁯·
+                  <span class="text-blue-600 font-bold normal-case"
+                    >#{{ transaction.type === 'deposit' || transaction.type === 'withdrawal' ? transaction.id : transaction.publicId }}</span>
                 </h3>
               </div>
             </div>
             <Transition name="fade-scale" mode="out-in">
               <UIcon
                 :key="copyId"
-                :name="copyId ? 'fluent-mdl2:accept-medium' : 'mi:copy'"
-                class="w-5 h-5 duration-200 text-blue-700 transition-text group-hover:text-white group-active:text-white"
+                :name="copyId ? 'fluent-mdl2:accept-medium' : 'ci:copy'"
+                class="w-5 h-5 cursor-pointer rounded-sm group text-[#9b9b9b] p-1 duration-300"
+                :class="copyId ? 'bg-blue-600 text-white' : 'group-hover:bg-blue-600'"
               />
             </Transition>
+          </div>
+
+          <div
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+            v-if="transaction.type === 'invoice' || transaction.type === 'check'"
+          >
+            <div class="flex flex-row space-x-3 items-center">
+              <UButton
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+              >
+                <UIcon name="material-symbols:person-outline-rounded" class="w-6 h-6" />
+              </UButton>
+              <div class="flex flex-col items-start space-y-0.5 justify-center">
+                <span class="text-xs text-[#9b9b9b]">{{ $t('createdBy') }}</span>
+                <h3 class="text-sm text-white font-semibold">
+                  @{{ transaction.creatorTelegramUsername }}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+            v-if="transaction.activatedByUsername && (transaction.type === 'invoice' || transaction.type === 'check')"
+          >
+            <div class="flex flex-row space-x-3 items-center">
+              <UButton
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+              >
+                <UIcon name="material-symbols:check-rounded" class="w-6 h-6" />
+              </UButton>
+              <div class="flex flex-col items-start space-y-0.5 justify-center">
+                <span class="text-xs text-[#9b9b9b]">{{ $t('activatedBy') }}</span>
+                <h3 class="text-sm text-white font-semibold">
+                  @{{ transaction.activatedByUsername }}
+                </h3>
+              </div>
+            </div>
           </div>
 
           <!-- Date Row -->
@@ -108,9 +141,28 @@
                 <UIcon name="lets-icons:date-today" class="w-6 h-6" />
               </UButton>
               <div class="flex flex-col items-start space-y-0.5 justify-center">
-                <span class="text-xs text-[#9b9b9b]">{{ $t('date') }}</span>
+                <span class="text-xs text-[#9b9b9b]">{{ transaction.type === 'deposit' || transaction.type === 'withdrawal' ? $t('date') : $t('createdAt') }}</span>
                 <h3 class="text-sm text-white font-semibold">
-                  {{ formatDate(transaction.date) }}
+                  {{ formatTransactionDate(transaction.date) }}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+          v-if="transaction.statusCheck === 'pending' || transaction.statusInvoice === 'pending' && (transaction.type === 'invoice' || transaction.type === 'check')"
+          >
+            <div class="flex flex-row space-x-3 items-center">
+              <UButton
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-yellow-600 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+              >
+                <UIcon name="pajamas:expire" class="w-6 h-6" />
+              </UButton>
+              <div class="flex flex-col items-start space-y-0.5 justify-center">
+                <span class="text-xs text-[#9b9b9b]">{{ $t('expiresAt') }}</span>
+                <h3 class="text-sm text-white font-semibold">
+                  {{ formatTransactionDate(transaction.expiresAt) }}ㆍ{{ timeRemaining }}
                 </h3>
               </div>
             </div>
@@ -275,19 +327,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, defineProps } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
 import { formatAmount } from '~/utils/formatFunctions'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useI18n } from 'vue-i18n'
 
+const now = ref(Date.now())
+
 const route = useRoute()
+
+const props = defineProps<{
+  userId?: number | string
+}>()
+
 const router = useRouter()
 const historyStore = useHistoryStore()
 const tokenStore = useTokenStore()
 const historyApi = useHistoryApi()
+const authStore = useAuthStore()
 const { t: $t, locale } = useI18n()
 
 const transaction = ref<TransactionUI | null>(null)
@@ -296,9 +357,22 @@ const error = ref<string | null>(null)
 const copyId = ref(false)
 const copyAddress = ref(false)
 
+const resolvedUserId = computed(() => props.userId ?? authStore.user?.id)
+
 const telegramUser = ref<any>(
   JSON.parse(localStorage.getItem('telegramUser') || 'null')
 )
+
+const {
+  getTransactionLabel,
+  getTransactionSign,
+  getTransactionColor,
+  getTransactionIcon,
+  getStatusBadgeClass,
+  getStatusBgClass,
+  getStatusLabel
+} = historyApi
+
 // Chain explorers mapping
 const chainExplorers: Record<string, string> = {
   ETH: 'https://etherscan.io/tx/',
@@ -339,6 +413,28 @@ const chainExplorers: Record<string, string> = {
   ARBSEPOLIA: 'https://sepolia.arbiscan.io/tx/',
   OPSEPOLIA: 'https://sepolia-optimism.etherscan.io/tx/',
 }
+
+const timeRemaining = computed(() => {
+  
+  const expiryTime = new Date(transaction.value.expiresAt).getTime()
+  const currentTime = now.value
+  const diff = expiryTime - currentTime
+  
+  if (diff <= 0) return 'Expired'
+  
+  const hours = Math.floor(diff / (1000 * 60 * 60))
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`
+  } else if (minutes > 0) {
+    return `${minutes}m `
+  } else {
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000)
+    return `${seconds}s`
+  }
+})
+
 
 // Computed properties from stores
 const tokenData = computed(() => {
@@ -399,24 +495,14 @@ const getTransactionTypeText = computed(() => {
   return typeMap[transaction.value.type] || 'Unknown'
 })
 
-const transactionSign = computed(() => {
-  if (!transaction.value) return ''
-  return historyApi.getTransactionSign(transaction.value, telegramUser.value?.id)
-})
-
-const transactionColorClass = computed(() => {
-  if (!transaction.value) return 'text-white'
-  return historyApi.getTransactionColor(transaction.value, telegramUser.value?.id)
-})
-
 // Utility functions
 const formatTxHash = (hash?: string) =>
   hash ? `${hash.slice(0, 6)}...${hash.slice(-4)}` : ''
 
 const copyToClipboard = async () => {
-  if (!transaction.value?.id) return
+  if (!transaction.value?.id || !transaction.value?.publicId) return
   try {
-    await navigator.clipboard.writeText(transaction.value.id.toString())
+    await navigator.clipboard.writeText(transaction.value.type === 'deposit' || transaction.value.type === 'withdrawal' ? transaction.value.id.toString() : transaction.value.publicId.toString())
     copyId.value = true
     setTimeout(() => (copyId.value = false), 2000)
   } catch (err: any) {
@@ -436,6 +522,20 @@ const copyToClipboardAddress = async () => {
     alert('Failed to copy address')
   }
 }
+
+const formatTransactionDate = (dateString: string): string => {
+  if (!dateString) return ''
+  
+  const date = new Date(dateString)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+
+  return `${year}-${month}-${day} ${hours}:${minutes}`
+}
+
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr)
@@ -531,6 +631,14 @@ async function fetchTransaction() {
 
 onMounted(async () => {
   await fetchTransaction()
+})
+
+onMounted(() => {
+  const interval = setInterval(() => {
+    now.value = Date.now()
+  }, 1000) // update every second
+
+  onUnmounted(() => clearInterval(interval))
 })
 </script>
 
