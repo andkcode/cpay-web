@@ -120,7 +120,7 @@
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('checkCreator') }}</p>
             <p class="font-semibold text-white">
-              @{{ telegramUsername }}
+              @{{ checkData.creatorTelegramUsername }}
             </p>
           </div>
         </div>

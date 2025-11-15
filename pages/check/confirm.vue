@@ -181,10 +181,11 @@ const confirmCheck = async () => {
             publicId: newCheck.publicId,
             token: newCheck.token,
             amount: newCheck.amount,
-            creatorTelegramId: newCheck.creatorTelegramId,
+            creatorTelegramUsername: newCheck.creatorTelegramUsername,
             statusCheck: newCheck.statusCheck,
             createdAt: newCheck.createdAt,
             expiresAt: newCheck.expiresAt,
+            type: 'create',
           }),
         },
       })

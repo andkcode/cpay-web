@@ -448,6 +448,7 @@ export function useHistoryApi() {
       pending: 'Pending',
       completed: 'Completed',
       failed: 'Failed',
+      expired: 'Expired',
       cancelled: 'Cancelled',
       activated: 'Activated',
       unknown: 'Unknown',
@@ -464,8 +465,9 @@ export function useHistoryApi() {
       pending: 'bg-yellow-600',
       completed: 'bg-blue-800',
       failed: 'bg-red-600',
+      expired: 'bg-gray-600',
       activated: 'bg-green-600',
-      cancelled: 'bg-gray-600',
+      cancelled: 'bg-red-600',
       unknown: 'bg-gray-700',
     }
     if (sc && map[sc]) return map[sc]
@@ -479,9 +481,10 @@ export function useHistoryApi() {
     const map: Record<string, string> = {
       pending: 'bg-yellow-500/20 text-yellow-500',
       failed: 'bg-red-500/20 text-red-500',
-      cancelled: 'bg-gray-500/20 text-gray-500',
+      cancelled: 'bg-red-500/20 text-red-500',
       activated: 'bg-green-500/20 text-green-500',
       completed: 'bg-blue-500/20 text-blue-500',
+      expired: 'bg-gray-500/20 text-gray-500',
       unknown: 'bg-gray-500/20 text-gray-500',
     }
     if (sc && map[sc]) return map[sc]
