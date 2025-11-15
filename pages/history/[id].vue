@@ -482,6 +482,20 @@ const isCreator = computed(() => {
   )
 })
 
+const checkStatusText = computed(() => {
+  switch (transaction.value?.statusCheck) {
+    case 'pending':
+      return $t('checkIsNotActivated')
+    case 'activated':
+      return $t('checkIsActivated')
+    case 'expired':
+      return $t('checkHasExpired')
+    case 'cancelled':
+      return $t('checkIsCancelled')
+  }
+
+})
+
 const getTransactionTypeText = computed(() => {
   if (!transaction.value) return ''
 
@@ -489,7 +503,7 @@ const getTransactionTypeText = computed(() => {
     deposit: $t('depositedFunds'),
     withdrawal: $t('madeAWithdrawal'),
     invoice: isCreator.value ? $t('requestedAnInvoice') : $t('paidAnInvoice'),
-    check: isCreator.value ? $t('createdACheck') : $t('activatedACheck'),
+    check: checkStatusText.value || $t('checkTransaction'),
   }
 
   return typeMap[transaction.value.type] || 'Unknown'
