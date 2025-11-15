@@ -87,6 +87,8 @@
   "depositedFunds": "Deposited funds",
   "statusText": "Status",
   "madeAWithdrawal": "Made a withdrawal",
+  "checkHasBeenActivatedSuccessfully": "Check Has Been Activated Successfully",
+  "checkActivated": "Check Activated",
   "requestedAnInvoice": "Requested an invoice",
   "paidAnInvoice": "Paid an invoice",
   "createdACheck": "Created a check",

@@ -75,6 +75,7 @@ import { useCheckStore } from '@/stores/useCheckStore'
 import Spinner from '@/components/Spinner.vue'
 
 const route = useRoute()
+const router = useRouter()
 const checkStore = useCheckStore()
 
 const { activatingMap, activateError: activateErrorMap } = storeToRefs(checkStore)
@@ -134,9 +135,25 @@ const handleActivate = async () => {
   }
 
   try {
-    await checkStore.activateCheck(publicId.value)
-    // Success handling could be added here
-    // e.g., router.push() or emit success event
+    const activateCheck = await checkStore.activateCheck(publicId.value)
+
+    if (activateCheck && activateCheck.publicId) {
+      router.push({
+        path: '/check/success',
+        query: {
+          checkData: JSON.stringify({
+            publicId: activateCheck.publicId,
+            token: activateCheck.token,
+            amount: activateCheck.amount,
+            creatorTelegramUsername: activateCheck.creatorTelegramUsername,
+            type: 'activate',
+          }),
+        },
+      })
+    } else {
+      console.error('Invalid check response:', newCheck)
+    }
+
   } catch (err) {
     // Error is already handled by the store and reflected in activateErrorMap
     console.error('[ActivateCheck] Activation failed:', err)

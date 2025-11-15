@@ -19,6 +19,8 @@
   "statusText": "Status",
   "createdAt": "Criado em",
   "shareCheck": "Compartilhar cheque",
+  "checkActivated": "Recibo ativado",
+  "checkHasBeenActivatedSuccessfully": "O recibo foi ativado com sucesso",
   "checkCreated": "Cheque criado",
   "totalBalanceIn": "Saldo total em",
   "today": "Hoje",
