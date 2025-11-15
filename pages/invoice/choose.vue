@@ -60,14 +60,6 @@
               <p class="font-semibold">{{ token.symbol }}</p>
               <p class="text-[#9b9b9b] text-sm">{{ token.name }}</p>
             </div>
-            <div class="flex flex-col items-end rounded-full px-2">
-              <p class="font-semibold">
-                {{ formatTokenBalance(token.available) }} {{ token.symbol }}
-              </p>
-              <p class="text-[#9b9b9b] text-sm">
-                ${{ formatTokenBalance(token.available * token.price) }}
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -86,8 +78,6 @@ import { formatTokenBalance } from '~/utils/formatFunctions'
 import Spinner from '~/components/Spinner.vue'
 
 // ---------- STATE ----------
-const checkAmount = ref('')
-const amountError = ref('')
 const selectedToken = ref<Token | null>(null)
 const search = ref<string>('')
 const isFocused = ref<boolean>(false)
@@ -95,18 +85,15 @@ const isFocused = ref<boolean>(false)
 // ---------- STORES ----------
 const router = useRouter()
 const checkStore = useCheckStore()
-const balanceStore = useBalanceStore()
 const tokenStore = useTokenStore()
 
 const { checksError } = storeToRefs(checkStore)
 const { allTokens, isLoadingTokens, tokensError } = storeToRefs(tokenStore)
-const { isLoadingBalances, balancesError } = storeToRefs(balanceStore)
 const { getTokenIcon } = tokenStore
-const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- COMPUTED ----------
 const isLoading = computed(
-  () => isLoadingTokens.value || isLoadingBalances.value
+  () => isLoadingTokens.value
 )
 
 const filteredAssets = computed(() => {
@@ -114,13 +101,10 @@ const filteredAssets = computed(() => {
 
   const assets = allTokens.value
     .map((token) => {
-      const balance = getBalanceItem(token.symbol)
       return {
         ...token,
-        available: balance ? balance.available : 0,
       }
     })
-    .sort((a, b) => b.available * b.price - a.available * a.price)
 
   // Apply search filter
   if (!search.value.trim()) return assets
@@ -147,7 +131,6 @@ onMounted(async () => {
   try {
     await Promise.all([
       tokenStore.fetchTokens(),
-      balanceStore.fetchBalances(),
     ])
   } catch (error) {
     console.error('Failed to fetch assets:', error)
@@ -155,8 +138,8 @@ onMounted(async () => {
 })
 
 watch(allTokens, async (newTokens) => {
-  if (newTokens?.length && !balanceStore.hasBalances) {
-    await balanceStore.fetchBalances()
+  if (newTokens?.length) {
+    await tokenStore.fetchTokens()
   }
 }, { deep: true })
 

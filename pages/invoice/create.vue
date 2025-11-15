@@ -34,12 +34,6 @@
             </div>
           </div>
         </div>
-        <div class="flex flex-col space-y-1 items-end justify-center">
-          <p class="font-semibold text-white">{{ itemBalance }}</p>
-          <p class="text-[#9b9b9b] text-sm">
-            ${{ (balanceAvailable * (token?.price || 0)).toFixed(2) }}
-          </p>
-        </div>
       </UButton>
 
       <div class="space-y-6 mt-2 mb-2">
@@ -92,7 +86,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useInvoiceStore } from '@/stores/useInvoiceStore'
 import { useTokenStore } from '@/stores/useTokenStore'
-import { useBalanceStore } from '@/stores/useBalanceStore'
 
 // ---------- STATE ----------
 const invoiceAmount = ref('')
@@ -102,13 +95,11 @@ const amountError = ref('')
 const route = useRoute()
 const router = useRouter()
 const invoiceStore = useInvoiceStore()
-const balanceStore = useBalanceStore()
 const tokenStore = useTokenStore()
 
 // Extract reactive refs from store
 const { isCreating: isCreatingInvoice, createError } = storeToRefs(invoiceStore)
 const { getTokenIcon } = tokenStore
-const { getBalanceItem, getAvailableBalance } = balanceStore
 
 // ---------- COMPUTED ----------
 const token = computed(() => {
@@ -128,17 +119,6 @@ const hasError = computed(() => {
 const errorMessage = computed(() => {
   if (!token.value) return 'Invalid token selected'
   return createError.value || 'Unknown error'
-})
-
-const itemBalance = computed(() => {
-  if (!token.value) return '0'
-  const balance = getBalanceItem(token.value.symbol)
-  return `${balance?.available ?? 0} ${token.value.symbol}`
-})
-
-const balanceAvailable = computed(() => {
-  if (!token.value) return 0
-  return getAvailableBalance(token.value.symbol)
 })
 
 const isValid = computed(() => {
