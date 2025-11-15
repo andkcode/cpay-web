@@ -165,7 +165,7 @@ export function useAuthApi() {
         id: devTelegramId,
         first_name: 'Dev',
         last_name: 'User',
-        username: 'devuser',
+        username: 'andkcode',
         language_code: 'en',
         is_premium: false,
         photo_url: undefined,

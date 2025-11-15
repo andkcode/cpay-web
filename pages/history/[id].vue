@@ -11,7 +11,7 @@
     </div>
 
     <!-- Transaction Details -->
-    <div v-else-if="transaction" class="flex flex-col w-full">
+    <div v-else-if="transaction" class="flex flex-1 flex-col w-full pb-20">
       <!-- Icon / Type / Summary -->
       <section
         class="flex flex-col space-y-4 items-center justify-center w-full"
@@ -57,7 +57,7 @@
         </div>
 
         <section
-          class="flex flex-col items-center justify-center w-full space-y-4"
+          class="flex flex-col items-center justify-center w-full space-y-4 relative"
         >
           <!-- Transaction ID Row -->
           <div
@@ -322,18 +322,48 @@
           </a>
         </section>
       </section>
+
+      <!-- Cancel Button (Fixed Position) -->
+      <div 
+        v-if="showCancelButton" 
+        class="fixed bottom-4 left-0 right-0 flex justify-center items-center px-4 z-50"
+      >
+        <UButton 
+          class="px-6 py-3 rounded-full flex flex-row text-sm items-center justify-center cursor-pointer text-center duration-300 hover:bg-red-700 active:bg-red-800 bg-red-600 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          @click="cancelTransaction"
+          :disabled="cancelling"
+        >
+          <span v-if="cancelling">{{ $t('cancelling') }}...</span>
+          <span v-else>
+            {{ transaction.type === 'check' ? $t('CANCEL CHECK') : $t('CANCEL INVOICE') }}
+          </span>
+        </UButton>
+      </div>
+
+      <!-- Cancel Error Message -->
+      <div 
+        v-if="cancelError" 
+        class="fixed bottom-20 left-0 right-0 flex justify-center items-center px-4 z-50"
+      >
+        <div class="bg-red-600 text-white px-4 py-2 rounded-lg shadow-lg">
+          {{ cancelError }}
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, defineProps } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useTokenStore } from '@/stores/useTokenStore'
+import { useCheckStore } from '@/stores/useCheckStore'
+import { useInvoiceStore } from '@/stores/useInvoiceStore'
 import { useHistoryApi, type TransactionUI } from '@/composables/useHistoryApi'
 import { formatAmount } from '~/utils/formatFunctions'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { useAuthApi } from '@/composables/useAuthApi'
 import { useI18n } from 'vue-i18n'
 
 const now = ref(Date.now())
@@ -345,10 +375,13 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
+const checkStore = useCheckStore()
+const invoiceStore = useInvoiceStore()
 const historyStore = useHistoryStore()
 const tokenStore = useTokenStore()
 const historyApi = useHistoryApi()
 const authStore = useAuthStore()
+const authApi = useAuthApi()
 const { t: $t, locale } = useI18n()
 
 const transaction = ref<TransactionUI | null>(null)
@@ -356,6 +389,8 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 const copyId = ref(false)
 const copyAddress = ref(false)
+const cancelling = ref(false)
+const cancelError = ref<string | null>(null)
 
 const resolvedUserId = computed(() => props.userId ?? authStore.user?.id)
 
@@ -415,6 +450,7 @@ const chainExplorers: Record<string, string> = {
 }
 
 const timeRemaining = computed(() => {
+  if (!transaction.value?.expiresAt) return ''
   
   const expiryTime = new Date(transaction.value.expiresAt).getTime()
   const currentTime = now.value
@@ -428,13 +464,102 @@ const timeRemaining = computed(() => {
   if (hours > 0) {
     return `${hours}h ${minutes}m`
   } else if (minutes > 0) {
-    return `${minutes}m `
+    return `${minutes}m`
   } else {
     const seconds = Math.floor((diff % (1000 * 60)) / 1000)
     return `${seconds}s`
   }
 })
 
+const telegramUserId = computed(() => authApi.devTelegramId || null)
+
+const showCancelButton = computed(() => {
+  if (!transaction.value || !telegramUserId.value) {
+    console.log('showCancelButton: Missing transaction or telegramUserId', {
+      hasTransaction: !!transaction.value,
+      telegramUserId: telegramUserId.value
+    })
+    return false
+  }
+  
+  const isInvoiceOrCheck = transaction.value.type === 'invoice' || transaction.value.type === 'check'
+  const isCreator = transaction.value.creatorTelegramId === telegramUserId.value
+  const isPending = transaction.value.statusCheck === 'pending' || !transaction.value.statusCheck
+  
+  console.log('showCancelButton debug:', {
+    type: transaction.value.type,
+    isInvoiceOrCheck,
+    creatorTelegramId: transaction.value.creatorTelegramId,
+    telegramUserId: telegramUserId.value,
+    isCreator,
+    statusCheck: transaction.value.statusCheck,
+    isPending,
+    result: isInvoiceOrCheck && isCreator && isPending
+  })
+  
+  // Show cancel button only if user is creator and transaction is cancellable
+  return isInvoiceOrCheck && isCreator && isPending
+})
+
+const cancelTransaction = async () => {
+  if (!transaction.value?.publicId || cancelling.value) {
+    return
+  }
+
+  // Clear any previous errors
+  cancelError.value = null
+  cancelling.value = true
+
+  try {
+    if (transaction.value.type === 'check') {
+      const cancelledCheck = await checkStore.cancelCheck(transaction.value.publicId)
+
+      if (cancelledCheck && cancelledCheck.publicId) {
+        router.push({
+          path: '/check/cancel',
+          query: {
+            checkData: JSON.stringify({
+              publicId: cancelledCheck.publicId,
+              token: cancelledCheck.token,
+              amount: cancelledCheck.amount,
+              creatorTelegramUsername: cancelledCheck.creatorTelegramUsername,
+            }),
+          },
+        })
+      } else {
+        throw new Error('Invalid check response')
+      }
+    } else if (transaction.value.type === 'invoice') {
+      const cancelledInvoice = await invoiceStore.cancelInvoice(transaction.value.publicId)
+
+      if (cancelledInvoice && cancelledInvoice.publicId) {
+        router.push({
+          path: '/invoice/cancel',
+          query: {
+            invoiceData: JSON.stringify({
+              publicId: cancelledInvoice.publicId,
+              token: cancelledInvoice.token,
+              amount: cancelledInvoice.amount,
+              creatorTelegramUsername: cancelledInvoice.creatorTelegramUsername,
+            }),
+          },
+        })
+      } else {
+        throw new Error('Invalid invoice response')
+      }
+    }
+  } catch (err: any) {
+    console.error('[CancelTransaction] Cancellation failed:', err)
+    cancelError.value = err.message || $t('cancellationFailed')
+    
+    // Auto-hide error after 3 seconds
+    setTimeout(() => {
+      cancelError.value = null
+    }, 3000)
+  } finally {
+    cancelling.value = false
+  }
+}
 
 // Computed properties from stores
 const tokenData = computed(() => {
@@ -492,6 +617,8 @@ const checkStatusText = computed(() => {
       return $t('checkHasExpired')
     case 'cancelled':
       return $t('checkIsCancelled')
+    default:
+      return ''
   }
 })
 
@@ -503,6 +630,8 @@ const invoiceStatusText = computed(() => {
       return $t('invoiceIsPaid')
     case 'cancelled':
       return $t('invoiceIsCancelled')
+    default:
+      return ''
   }
 })
 
@@ -524,9 +653,12 @@ const formatTxHash = (hash?: string) =>
   hash ? `${hash.slice(0, 6)}...${hash.slice(-4)}` : ''
 
 const copyToClipboard = async () => {
-  if (!transaction.value?.id || !transaction.value?.publicId) return
+  if (!transaction.value?.id && !transaction.value?.publicId) return
   try {
-    await navigator.clipboard.writeText(transaction.value.type === 'deposit' || transaction.value.type === 'withdrawal' ? transaction.value.id.toString() : transaction.value.publicId.toString())
+    const idToCopy = transaction.value.type === 'deposit' || transaction.value.type === 'withdrawal' 
+      ? transaction.value.id.toString() 
+      : transaction.value.publicId.toString()
+    await navigator.clipboard.writeText(idToCopy)
     copyId.value = true
     setTimeout(() => (copyId.value = false), 2000)
   } catch (err: any) {
@@ -655,12 +787,11 @@ async function fetchTransaction() {
 
 onMounted(async () => {
   await fetchTransaction()
-})
-
-onMounted(() => {
+  
+  // Update timer every second
   const interval = setInterval(() => {
     now.value = Date.now()
-  }, 1000) // update every second
+  }, 1000)
 
   onUnmounted(() => clearInterval(interval))
 })
