@@ -83,6 +83,8 @@
   "checkHasExpired": "Check has expired",
   "yesterdayAt": "Yesterday at",
   "activate": "Activate",
+  "invoiceCreator": "Invoice Creator",
+  "invoiceAmount": "Invoice Amount",
   "checkIsCancelled": "Check is cancelled",
   "todayAt": "Today at",
   "checkIsActivated": "Check is activated",

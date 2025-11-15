@@ -42,7 +42,7 @@
       <!-- Check Amount -->
       <div class="flex justify-between items-center pl-15 pt-4 pb-2">
         <div>
-          <p class="text-sm text-[#9b9b9b]">{{ $t('sending') }}</p>
+          <p class="text-sm text-[#9b9b9b]">{{ $t('checkAmount') }}</p>
           <p class="font-semibold">
             {{ checkAmount }} {{ token.symbol }} (${{
               (checkAmount * token.price).toFixed(2)

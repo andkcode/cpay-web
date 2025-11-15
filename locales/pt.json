@@ -14,6 +14,8 @@
   "your": "Seu",
   "balance": "Saldo",
   "deposit": "Depósito",
+  "invoiceCreator": "Criador da Fatura",
+  "invoiceAmount": "Valor da Fatura",
   "checkHasExpired": "O recibo expirou",
   "checkAmount": "Valor do cheque",
   "activate": "Ativar",
