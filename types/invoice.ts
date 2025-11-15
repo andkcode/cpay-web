@@ -2,12 +2,8 @@
 // Общие типы — single source of truth для интерфейсов, экспортируемые и используемые в store и composables
 
 export interface InvoiceRequest {
-  customerId: string
+  tokenSymbol: string
   amount: number
-  currency: string
-  dueDate: string // ISO date string
-  items?: InvoiceItem[]
-  notes?: string
 }
 
 /**
@@ -24,16 +20,17 @@ export interface InvoiceItem {
  * Response object for an invoice
  */
 export interface Invoice {
+  id: number
   publicId: string
-  customerId: string
-  status: string
+  token: string
+  activatedByTelegramId: number
+  activatedByUsername: string
   amount: number
-  currency: string
-  dueDate: string
   createdAt: string
-  updatedAt: string
-  items?: InvoiceItem[]
-  notes?: string
+  creatorTelegramId: number
+  creatorTelegramUsername: string
+  expiresAt: string
+  statusInvoice: string
 }
 
 export interface InvoiceSingleResponse {
