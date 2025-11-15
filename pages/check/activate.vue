@@ -151,7 +151,7 @@ const handleActivate = async () => {
         },
       })
     } else {
-      console.error('Invalid check response:', newCheck)
+      console.error('Invalid check response:', activateCheck)
     }
 
   } catch (err) {
