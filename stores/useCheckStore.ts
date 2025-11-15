@@ -40,6 +40,7 @@ function normalizeStoreError(err: unknown, fallback = 'Store operation failed'):
  * Имена возвращаемых переменных / функций сохранены.
  */
 export const useCheckStore = defineStore('check', {
+
   state: () => ({
     // primary in-memory caches (используем shallowRef-подход через инициализацию в state)
     checksById: new Map<string, CacheEntry>() as Map<string, CacheEntry>,
