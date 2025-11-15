@@ -493,7 +493,17 @@ const checkStatusText = computed(() => {
     case 'cancelled':
       return $t('checkIsCancelled')
   }
+})
 
+const invoiceStatusText = computed(() => {
+  switch (transaction.value?.statusCheck) {
+    case 'pending':
+      return $t('invoiceIsNotPaid')
+    case 'paid':
+      return $t('invoiceIsPaid')
+    case 'cancelled':
+      return $t('invoiceIsCancelled')
+  }
 })
 
 const getTransactionTypeText = computed(() => {
@@ -502,7 +512,7 @@ const getTransactionTypeText = computed(() => {
   const typeMap: Record<string, string> = {
     deposit: $t('depositedFunds'),
     withdrawal: $t('madeAWithdrawal'),
-    invoice: isCreator.value ? $t('requestedAnInvoice') : $t('paidAnInvoice'),
+    invoice: invoiceStatusText.value || $t('invoiceTransaction'),
     check: checkStatusText.value || $t('checkTransaction'),
   }
 
