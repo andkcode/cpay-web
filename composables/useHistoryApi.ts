@@ -413,44 +413,48 @@ export function useHistoryApi() {
 
   // presentation helpers which rely on transaction shape
   function getTransactionSign(tx: TransactionUI, userId?: number) {
-    const sender = tx.senderId ?? tx.creatorTelegramId ?? undefined
-    const receiver = tx.receiverId ?? tx.activatedByTelegramId ?? undefined
+    if (tx.type === 'check') {
+      return Number(tx.creatorTelegramId) === Number(userId) ? '-' : '+'
+    }
+
+    if (tx.type === 'invoice') {
+      return Number(tx.creatorTelegramId) === Number(userId) ? '+' : '-'
+    }
+
+    if (tx.type === 'deposit') return '+'
+    if (tx.type === 'withdrawal') return '-'
+
+    const sender = tx.senderId ?? tx.creatorTelegramId
+    const receiver = tx.receiverId ?? tx.activatedByTelegramId
 
     if (userId !== undefined && userId !== null) {
       if (sender !== undefined && Number(sender) === Number(userId)) return '-'
       if (receiver !== undefined && Number(receiver) === Number(userId)) return '+'
     }
 
-    if (tx.type === 'check') {
-      return Number(tx.creatorTelegramId) === Number(userId) ? '-' : '+'
-    }
-    if (tx.type === 'invoice') {
-      return Number(tx.creatorTelegramId) === Number(userId) ? '+' : '-'
-    }
-
-    if(tx.type === 'deposit') return '+'
-
-    if(tx.type === 'withdrawal') return '-'
-
     return ''
   }
 
   function getTransactionColor(tx: TransactionUI, userId?: number): string {
-    const sender = tx.senderId ?? tx.creatorTelegramId ?? undefined
-    const receiver = tx.receiverId ?? tx.activatedByTelegramId ?? undefined
+    if (tx.type === 'check') {
+      return Number(tx.creatorTelegramId) === Number(userId) ? 'text-red-500' : 'text-green-500'
+    }
+
+    if (tx.type === 'invoice') {
+      return Number(tx.creatorTelegramId) === Number(userId) ? 'text-green-500' : 'text-red-500'
+    }
+
+    if (tx.type === 'deposit') return 'text-green-500'
+    if (tx.type === 'withdrawal') return 'text-red-500'
+
+    const sender = tx.senderId ?? tx.creatorTelegramId
+    const receiver = tx.receiverId ?? tx.activatedByTelegramId
 
     if (userId !== undefined && userId !== null) {
       if (sender !== undefined && Number(sender) === Number(userId)) return 'text-red-500'
       if (receiver !== undefined && Number(receiver) === Number(userId)) return 'text-green-500'
     }
 
-    if (tx.type === 'check')
-      return Number(tx.creatorTelegramId) === Number(userId) ? 'text-white' : 'text-green-500'
-    if (tx.type === 'invoice')
-      return Number(tx.creatorTelegramId) === Number(userId) ? 'text-green-500' : 'text-white'
-
-    if(tx.type === 'deposit') return 'text-green-500'
-    if(tx.type === 'withdrawal') return 'text-red-500'
     return 'text-white'
   }
 

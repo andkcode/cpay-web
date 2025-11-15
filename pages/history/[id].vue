@@ -151,7 +151,7 @@
 
           <div
             class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
-          v-if="transaction.statusCheck === 'pending' || transaction.statusInvoice === 'pending' && (transaction.type === 'invoice' || transaction.type === 'check')"
+          v-if="transaction.statusCheck === 'pending' && (transaction.type === 'check')"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
