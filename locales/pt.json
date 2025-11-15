@@ -16,6 +16,7 @@
   "deposit": "Depósito",
   "invoiceCreator": "Criador da Fatura",
   "invoiceAmount": "Valor da Fatura",
+  "confirmInvoice": "Confirmar a Fatura",
   "checkHasExpired": "O recibo expirou",
   "checkAmount": "Valor do cheque",
   "activate": "Ativar",

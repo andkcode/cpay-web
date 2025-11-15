@@ -52,6 +52,7 @@
   "invoiceCreator": "Создатель Счета",
   "checkHasExpired": "Чек просрочен",
   "checkIsCancelled": "Чек отменён",
+  "confirmInvoice": "Подтвердить Счёт",
   "activate": "Активировать",
   "invoiceAmount": "Сумма Счета",
   "confirm": "Подтвердить вывод",

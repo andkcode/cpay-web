@@ -87,6 +87,7 @@
   "todayAt": "今天于",
   "activate": "激活",
   "invoiceCreator": "发票创建者",
+  "confirmInvoice": "确认发票",
   "invoiceAmount": "发票金额",
   "checkIsCancelled": "收据已取消",
   "checkHasExpired": "收据已过期",

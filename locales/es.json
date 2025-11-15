@@ -28,6 +28,7 @@
   "chooseNetwork": "Elegir red",
   "activate": "Activar",
   "invoiceCreator": "Creador de la Factura",
+  "confirmInvoice": "Confirmar la Factura",
   "invoiceAmount": "Monto de la Factura",
   "checkIsCancelled": "Recibo cancelado",
   "checkHasExpired": "El recibo ha expirado",
