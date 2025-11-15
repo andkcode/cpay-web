@@ -44,10 +44,10 @@
 
       <!-- Success Title -->
       <h2 class="text-2xl font-bold text-white mb-2">
-        {{ $t('checkCreated') }}
+        {{ checkData.type === 'create' ? $t('checkCreated') : $t('checkActivated') }}
       </h2>
       <p class="text-sm text-[#9b9b9b] text-center mb-8 max-w-xs">
-        {{ $t('checkReadyToShare') }}
+        {{ checkData.type === 'create' ? $t('checkReadyToShare') : $t('checkHasBeenActivatedSuccessfully') }}
       </p>
 
       <!-- Check Details Card -->
@@ -72,7 +72,7 @@
         </div>
 
         <!-- Check ID Section -->
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-3" v-if="checkData.type === 'create'">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
             <UIcon name="mingcute:hashtag-line" class="text-white w-6 h-6" />
           </div>
@@ -96,13 +96,13 @@
         </div>
 
         <!-- Status Section -->
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-3" v-if="checkData.type === 'create'">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
             <UIcon name="heroicons:check-circle" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('statusText') }}</p>
-            <p class="font-semibold text-white capitalize">
+            <p class="font-semibold text-white uppercase">
               {{ $t('status.' + checkData.statusCheck.replace('STATUS.', '').toLowerCase()) }}
             </p>
           </div>
@@ -126,7 +126,7 @@
         </div>
 
         <!-- Created Date Section -->
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-3" v-if="checkData.type === 'create'">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
             <UIcon name="heroicons:calendar" class="text-white w-6 h-6" />
           </div>
@@ -139,7 +139,7 @@
         </div>
 
         <!-- Expiration Section -->
-        <div class="flex items-center space-x-3">
+        <div class="flex items-center space-x-3" v-if="checkData.type === 'create'">
           <div class="w-10 h-10 flex items-center justify-center bg-yellow-600 rounded-full flex-shrink-0">
             <UIcon name="pajamas:expire" class="text-white w-6 h-6" />
           </div>
@@ -160,6 +160,7 @@
     >
     <button
       @click="shareCheck"
+      v-if="checkData.type === 'create'"
       class="w-[calc(100%-2rem)] flex items-center justify-center gap-1 cursor-pointer mb-2 rounded-sm bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
     >
       <span>{{ $t('shareCheck') }}</span>
