@@ -68,22 +68,6 @@
           <p class="font-semibold">@{{ telegramUsername }}</p>
         </div>
       </div>
-
-      <!-- Expiration Info -->
-      <div class="flex items-center space-x-3">
-        <div
-          class="w-9 h-9 flex items-center justify-center bg-yellow-600 rounded-full"
-        >
-          <UIcon
-            name="pajamas:expire"
-            class="text-white text-xl"
-          />
-        </div>
-        <div class="flex flex-col items-start justify-between w-full">
-          <p class="text-sm text-[#9b9b9b]">{{ $t('expiresAt') }}</p>
-          <p class="font-semibold">{{ expiresDate }}ㆍ24 Hours</p>
-        </div>
-      </div>
     </section>
 
     <!-- Confirm Button -->
@@ -147,17 +131,6 @@ const avatar = computed(() => {
   return user.value?.photo_url || defaultAvatar
 })
 
-const expiresDate = computed(() => {
-  const date = new Date(now.value + 1 * 24 * 60 * 60 * 1000)
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-
-  return `${year}-${month}-${day} ${hours}:${minutes}`
-})
-
 // ---------- METHODS ----------
 const confirmInvoice = async () => {
   if (!token.value || !invoiceAmount.value) {
@@ -190,7 +163,6 @@ const confirmInvoice = async () => {
             creatorTelegramUsername: newInvoice.creatorTelegramUsername,
             statusInvoice: newInvoice.statusInvoice,
             createdAt: newInvoice.createdAt,
-            expiresAt: newInvoice.expiresAt,
             type: 'create',
           }),
         },
