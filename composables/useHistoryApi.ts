@@ -19,6 +19,7 @@ export interface TransactionUI {
   date: string
   status: string
   statusCheck: string
+  statusInvoice: string
   address: string
   txHash: string
   expiresAt: string
@@ -118,9 +119,20 @@ export function useHistoryApi() {
     const senderCandidate = read(txRaw, ['senderId', 'fromUserId', 'creatorTelegramId', 'creator_id', 'from'])
     const receiverCandidate = read(txRaw, ['receiverId', 'toUserId', 'activatedByTelegramId', 'activated_by', 'to'])
 
-    const rawStatus = type === 'check'
-      ? read(txRaw, ['statusCheck', 'status_check', 'status', 'state'], '')
-      : read(txRaw, ['status', 'state', 'statusCheck', 'status_check'], '')
+    // Read different status fields based on transaction type
+    let rawStatus: unknown
+    let rawStatusCheck: unknown
+    let rawStatusInvoice: unknown
+
+    if (type === 'check') {
+      rawStatusCheck = read(txRaw, ['statusCheck', 'status_check', 'status', 'state'], '')
+      rawStatus = rawStatusCheck
+    } else if (type === 'invoice') {
+      rawStatusInvoice = read(txRaw, ['statusInvoice', 'status_invoice', 'status', 'state'], '')
+      rawStatus = rawStatusInvoice
+    } else {
+      rawStatus = read(txRaw, ['status', 'state'], '')
+    }
 
     const symbol = read<string>(txRaw, ['token', 'tokenSymbol', 'token_symbol'], tokenSymbol) ?? tokenSymbol ?? ''
     const id = read<number | string>(txRaw, ['id', 'txId', 'transaction_id'], '') as number | string
@@ -146,7 +158,8 @@ export function useHistoryApi() {
       tokenPrice,
       date,
       status: normalizeStatus(rawStatus),
-      statusCheck: normalizeStatus(rawStatus),
+      statusCheck: normalizeStatus(rawStatusCheck || rawStatus),
+      statusInvoice: normalizeStatus(rawStatusInvoice || rawStatus),
       activatedByUsername,
       creatorTelegramUsername,
       expiresAt,
@@ -441,9 +454,15 @@ export function useHistoryApi() {
     return 'text-white'
   }
 
-  function getStatusLabel(status: string, statusCheck: string): string {
-    const s = normalizeStatus(status)
-    const sc = normalizeStatus(statusCheck)
+  function getStatusLabel(status: string, statusCheck: string, statusInvoice?: string, type?: TransactionType): string {
+    let effectiveStatus = normalizeStatus(status)
+    
+    if (type === 'check' && statusCheck) {
+      effectiveStatus = normalizeStatus(statusCheck)
+    } else if (type === 'invoice' && statusInvoice) {
+      effectiveStatus = normalizeStatus(statusInvoice)
+    }
+    
     const map: Record<string, string> = {
       pending: 'Pending',
       completed: 'Completed',
@@ -451,16 +470,23 @@ export function useHistoryApi() {
       expired: 'Expired',
       cancelled: 'Cancelled',
       activated: 'Activated',
+      paid: 'Paid',
+      unpaid: 'Unpaid',
       unknown: 'Unknown',
     }
-    if (sc && map[sc]) return map[sc]
-    if (s && map[s]) return map[s]
-    return 'Unknown'
+    
+    return map[effectiveStatus] || 'Unknown'
   }
 
-  function getStatusBgClass(status: string, statusCheck: string): string {
-    const s = normalizeStatus(status)
-    const sc = normalizeStatus(statusCheck)
+  function getStatusBgClass(status: string, statusCheck: string, statusInvoice?: string, type?: TransactionType): string {
+    let effectiveStatus = normalizeStatus(status)
+    
+    if (type === 'check' && statusCheck) {
+      effectiveStatus = normalizeStatus(statusCheck)
+    } else if (type === 'invoice' && statusInvoice) {
+      effectiveStatus = normalizeStatus(statusInvoice)
+    }
+    
     const map: Record<string, string> = {
       pending: 'bg-yellow-600',
       completed: 'bg-blue-800',
@@ -468,16 +494,23 @@ export function useHistoryApi() {
       expired: 'bg-gray-600',
       activated: 'bg-green-600',
       cancelled: 'bg-red-600',
+      paid: 'bg-green-600',
+      unpaid: 'bg-yellow-600',
       unknown: 'bg-gray-700',
     }
-    if (sc && map[sc]) return map[sc]
-    if (s && map[s]) return map[s]
-    return 'bg-gray-600'
+    
+    return map[effectiveStatus] || 'bg-gray-600'
   }
 
-  function getStatusBadgeClass(status: string, statusCheck: string): string {
-    const s = normalizeStatus(status)
-    const sc = normalizeStatus(statusCheck)
+  function getStatusBadgeClass(status: string, statusCheck: string, statusInvoice?: string, type?: TransactionType): string {
+    let effectiveStatus = normalizeStatus(status)
+    
+    if (type === 'check' && statusCheck) {
+      effectiveStatus = normalizeStatus(statusCheck)
+    } else if (type === 'invoice' && statusInvoice) {
+      effectiveStatus = normalizeStatus(statusInvoice)
+    }
+    
     const map: Record<string, string> = {
       pending: 'bg-yellow-500/20 text-yellow-500',
       failed: 'bg-red-500/20 text-red-500',
@@ -485,11 +518,12 @@ export function useHistoryApi() {
       activated: 'bg-green-500/20 text-green-500',
       completed: 'bg-blue-500/20 text-blue-500',
       expired: 'bg-gray-500/20 text-gray-500',
+      paid: 'bg-green-500/20 text-green-500',
+      unpaid: 'bg-yellow-500/20 text-yellow-500',
       unknown: 'bg-gray-500/20 text-gray-500',
     }
-    if (sc && map[sc]) return map[sc]
-    if (s && map[s]) return map[s]
-    return 'bg-gray-500/20 text-gray-500'
+    
+    return map[effectiveStatus] || 'bg-gray-500/20 text-gray-500'
   }
 
   // grouping is pure and memoized via computed in the store; exposing helper

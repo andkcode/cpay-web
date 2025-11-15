@@ -57,7 +57,7 @@
           @click="handleClick(tx)"
         >
           <span class="w-10.5 h-10.5 rounded-full flex items-center justify-center mr-3 flex-shrink-0"
-                :class="getStatusBgClass(tx.status, tx.statusCheck)">
+          :class="getStatusBgClass(tx.status, tx.statusCheck, tx.statusInvoice, tx.type)">
             <UIcon :name="getTransactionIcon(tx.type)" class="w-6 h-6 text-white" />
           </span>
 
@@ -67,8 +67,8 @@
               <div class="flex items-center gap-2">
                 <span class="font-medium text-white">{{ getTransactionLabel(tx.type) }}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full"
-                      :class="getStatusBadgeClass(tx.status, tx.statusCheck)">
-                  {{ getStatusLabel(tx.status, tx.statusCheck) }}
+                      :class="getStatusBadgeClass(tx.status, tx.statusCheck, tx.statusInvoice, tx.type)">
+                {{ getStatusLabel(tx.status, tx.statusCheck, tx.statusInvoice, tx.type) }}
                 </span>
               </div>
               <span class="text-sm text-[#9b9b9b]">{{ formatDate(tx.date) }}</span>
