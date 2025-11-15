@@ -344,22 +344,22 @@ const copyCheckId = async () => {
 // Multilingual messages for sharing
 const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string) => string> = {
   en: (amount, token, checkId, username) =>
-    `💸 I just created a check for **${amount} ${token}**!\n\n💎 Check ID:\`${checkId}\`\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
+    `\n💸 Amount: **${amount} ${token}**\n💎 Check ID:\`${checkId}\`\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
 
   es: (amount, token, checkId, username) =>
-    `💸 ¡Acabo de crear un cheque por **${amount} ${token}**!\n\n💎 ID del cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
+    `\n💸 Cantidad: **${amount} ${token}**\n💎 ID del cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
 
   pr: (amount, token, checkId, username) =>
-    `💸 Acabei de criar um cheque de **${amount} ${token}**!\n\n💎 ID do cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
+    `\n💸 Quantia: **${amount} ${token}**\n💎 ID do cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
 
   ru: (amount, token, checkId, username) =>
-    `💸 Я только что создал чек на **${amount} ${token}**!\n\n💎 ID чека:\`${checkId}\`\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
+    `\n💸 Сумма: **${amount} ${token}**\n💎 ID чека:\`${checkId}\`\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
 
   ar: (amount, token, checkId, username) =>
-    `💸 لقد قمت بإنشاء شيك بقيمة **${amount} ${token}**!\n\n💎 معرف الشيك:\`${checkId}\`\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
+    `\n💸 المبلغ: **${amount} ${token}**\n💎 معرف الشيك:\`${checkId}\`\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
 
   zh: (amount, token, checkId, username) =>
-    `💸 我刚刚创建了一张 **${amount} ${token}** 的支票!\n\n💎 支票ID:\`${checkId}\`\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
+    `\n💸 金额: **${amount} ${token}**\n💎 支票ID:\`${checkId}\`\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
 }
 
 /**
@@ -395,12 +395,12 @@ const shareCheck = () => {
 
 async function shareCheckMobile(message: string) {
   const translatedText = {
-    en: '🎁 Cpay Wallet Check Created 🎁',
-    es: '🎁 Cheque de Cpay Wallet Creado 🎁',
-    pr: '🎁 Cheque da Cpay Wallet Criado 🎁',
-    ru: '🎁 Чек Cpay Wallet создан 🎁',
-    ar: '🎁 تم إنشاء شيك محفظة Cpay 🎁',
-    zh: '🎁 Cpay 钱包支票已创建 🎁',
+    en: '🎁 Cpay Wallet Check 🎁',
+    es: '🎁 Cheque de Cpay Wallet 🎁',
+    pr: '🎁 Cheque da Cpay Wallet 🎁',
+    ru: '🎁 Чек Cpay Wallet 🎁',
+    ar: '🎁 شيك محفظة Cpay 🎁',
+    zh: '🎁 Cpay 钱包支票 🎁',
   }
 
   const textToShare = translatedText[currentLang] || translatedText.en
@@ -430,12 +430,12 @@ async function shareCheckMobile(message: string) {
 
 function shareCheckDesktop(message: string) {
   const translatedText = {
-    en: '🎁 Cpay Wallet Check Created 🎁',
-    es: '🎁 Cheque de Cpay Wallet Creado 🎁',
-    pr: '🎁 Cheque da Cpay Wallet Criado 🎁',
-    ru: '🎁 Чек Cpay Wallet создан 🎁',
-    ar: '🎁 تم إنشاء شيك محفظة Cpay 🎁',
-    zh: '🎁 Cpay 钱包支票已创建 🎁',
+    en: '🎁 Cpay Wallet Check 🎁',
+    es: '🎁 Cheque de Cpay Wallet 🎁',
+    pr: '🎁 Cheque da Cpay Wallet 🎁',
+    ru: '🎁 Чек Cpay Wallet 🎁',
+    ar: '🎁 شيك محفظة Cpay 🎁',
+    zh: '🎁 Cpay 钱包支票 🎁',
   }
 
   const textToShare = translatedText[currentLang] || translatedText.en
