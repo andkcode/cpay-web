@@ -522,7 +522,6 @@ const cancelTransaction = async () => {
               publicId: cancelledCheck.publicId,
               token: cancelledCheck.token,
               amount: cancelledCheck.amount,
-              creatorTelegramUsername: cancelledCheck.creatorTelegramUsername,
             }),
           },
         })
@@ -540,7 +539,6 @@ const cancelTransaction = async () => {
               publicId: cancelledInvoice.publicId,
               token: cancelledInvoice.token,
               amount: cancelledInvoice.amount,
-              creatorTelegramUsername: cancelledInvoice.creatorTelegramUsername,
             }),
           },
         })
