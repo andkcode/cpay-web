@@ -39,15 +39,15 @@
         class="w-20 h-20 border-red-500 border-4 rounded-full flex items-center justify-center animate-success mb-6"
         @animationend="playSuccessSound"
       >
-        <UIcon name="material-symbols:delete-outline-rounded" class="text-red-500 text-4xl" />
+        <UIcon name="hugeicons:cancel-01" class="text-red-500 text-4xl" />
       </div>
 
       <!-- Success Title -->
       <h2 class="text-2xl font-bold text-white mb-2">
-        {{ $t('checkDeleted') }}
+        {{ $t('checkCancelled') }}
       </h2>
-      <p class="text-sm text-[#9b9b9b] text-center mb-8 max-w-xs">
-        {{ $t('checkHasBeenDeletedSuccessfully') }}
+      <p class="text-sm text-[#9b9b9b] text-center mb-6 max-w-xs">
+        {{ $t('checkHasBeenCancelledSuccessfully') }}
       </p>
 
       <!-- Check Details Card -->
@@ -94,15 +94,6 @@
       v-if="!isLoading && !errorMessage" 
       class="w-full items-center justify-center flex flex-col from-black via-black to-transparent pt-6"
     >
-    <button
-      @click="shareCheck"
-      v-if="checkData.type === 'create'"
-      class="w-[calc(100%-2rem)] flex items-center justify-center gap-1 cursor-pointer mb-2 rounded-sm bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
-    >
-      <span>{{ $t('shareCheck') }}</span>
-      <UIcon name="material-symbols:share" class="w-4 h-4" />
-    </button>
-      
       <button
         @click="goToHome"
         class="w-[calc(100%-2rem)] cursor-pointer mb-2 rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
