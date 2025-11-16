@@ -70,6 +70,7 @@
   "checkDeleted": "تم حذف الشيك",
   "openChecks": "الشيكات المفتوحة",
   "invoiceCancelled": "تم إلغاء الفاتورة",
+  "invoiceHasBeenCancelledSuccessfully": "تم إلغاء الفاتورة بنجاح",
   "checkHasBeenCancelledSuccessfully": "تم إلغاء الشيك بنجاح",
   "invoiceIsCancelled": "تم إلغاء الفاتورة",
   "invoiceIsPaid": "تم دفع الفاتورة",

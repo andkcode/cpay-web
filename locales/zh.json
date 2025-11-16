@@ -87,6 +87,7 @@
   "checkHasBeenCancelledSuccessfully": "支票已成功取消",
   "checkCancelled": "支票已取消",
   "invoiceCancelled": "发票已取消",
+  "invoiceHasBeenCancelledSuccessfully": "发票已成功取消",
   "openChecks": "未结支票",
   "checkDeleted": "支票已删除",
   "invoiceIsCancelled": "发票已取消",
