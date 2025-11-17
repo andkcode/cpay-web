@@ -51,8 +51,8 @@
       </div>
 
       <!-- Activation Error -->
-      <p v-if="activationError" class="text-red-500 text-sm px-4">
-        {{ activationError }}
+      <p v-if="activationError" class="text-red-500 text-sm px-4 py-2">
+        {{ activationError.includes('409') ? $t('invoiceAlreadyPaidOrCancelled') : $t('invoiceIdIsInvalid')}}
       </p>
     </section>
 
