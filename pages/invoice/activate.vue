@@ -104,17 +104,27 @@ const isFormValid = computed(() => {
 })
 
 // ─── Methods ────────────────────────────────────────────
+const ACTIVATION_ID_REGEX = /^[A-Za-z0-9]{18}$/
+
 const validatePublicId = (): boolean => {
   const trimmed = publicId.value.trim()
-  
+
   if (!trimmed) {
     validationError.value = 'Public ID is required'
     return false
   }
-  
-  // Add additional validation rules if needed
-  // e.g., regex pattern, length constraints, etc.
-  
+
+  if (trimmed.length !== 18) {
+    validationError.value = 'Public ID must be exactly 18 characters long'
+    return false
+  }
+
+  if (!ACTIVATION_ID_REGEX.test(trimmed)) {
+    validationError.value =
+      'Public ID contains invalid characters (only A–Z, a–z, 0–9 allowed)'
+    return false
+  }
+
   validationError.value = ''
   return true
 }
