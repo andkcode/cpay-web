@@ -51,8 +51,8 @@
       </div>
 
       <!-- Activation Error -->
-      <p v-if="activationError" class="text-red-500 text-sm px-4">
-        {{ activationError }}
+      <p v-if="activationError" class="text-red-500 text-sm px-4 py-2">
+        {{ activationError.includes('409') ? $t('Check already activated or cancelled') : $t('Check ID is Invalid')}}
       </p>
     </section>
 
@@ -92,6 +92,8 @@ const activationError = computed(() => {
   return activateErrorMap.value.get(publicId.value) || ''
 })
 
+console.log(activationError.value)
+
 const inputBorderClass = computed(() => {
   if (validationError.value || activationError.value) {
     return 'border-red-500'
@@ -104,20 +106,6 @@ const isFormValid = computed(() => {
 })
 
 // ─── Methods ────────────────────────────────────────────
-const validatePublicId = (): boolean => {
-  const trimmed = publicId.value.trim()
-  
-  if (!trimmed) {
-    validationError.value = 'Public ID is required'
-    return false
-  }
-  
-  // Add additional validation rules if needed
-  // e.g., regex pattern, length constraints, etc.
-  
-  validationError.value = ''
-  return true
-}
 
 const handleInput = () => {
   // Clear errors on input change
@@ -127,6 +115,31 @@ const handleInput = () => {
   if (publicId.value && activateErrorMap.value.has(publicId.value)) {
     activateErrorMap.value.delete(publicId.value)
   }
+}
+
+const ACTIVATION_ID_REGEX = /^[A-Za-z0-9]{18}$/
+
+const validatePublicId = (): boolean => {
+  const trimmed = publicId.value.trim()
+
+  if (!trimmed) {
+    validationError.value = 'Public ID is required'
+    return false
+  }
+
+  if (trimmed.length !== 18) {
+    validationError.value = 'Public ID must be exactly 18 characters long'
+    return false
+  }
+
+  if (!ACTIVATION_ID_REGEX.test(trimmed)) {
+    validationError.value =
+      'Public ID contains invalid characters (only A–Z, a–z, 0–9 allowed)'
+    return false
+  }
+
+  validationError.value = ''
+  return true
 }
 
 const handleActivate = async () => {
@@ -155,8 +168,12 @@ const handleActivate = async () => {
     }
 
   } catch (err) {
-    // Error is already handled by the store and reflected in activateErrorMap
-    console.error('[ActivateCheck] Activation failed:', err)
+    // Add logging to see the error
+    console.error('Error activating check:', err)
+    
+    // The error is now in the store's activateError Map
+    // Force check what's in the map
+    console.log('Error for this publicId:', activateErrorMap.value.get(publicId.value))
   }
 }
 

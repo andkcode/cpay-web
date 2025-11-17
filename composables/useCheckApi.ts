@@ -82,18 +82,24 @@ export function useCheckApi() {
 
     try {
       localBusy.value = true
-      // fetchWithJwt is expected to return parsed JSON matching TResponse
       const res = await fetchWithJwt<TResponse>(path, init ?? {})
-      // @ts-expect-error - index signature for 'data' is handled by TResponse
-      const data = (res as unknown as { data?: TData }).data
+      
+      // Check if response has error status
+      const responseObj = res as unknown as { status?: string; message?: string; data?: TData }
+      
+      if (responseObj.status === 'error') {
+        // Throw the error message from the API response
+        throw new Error(responseObj.message || 'API request failed')
+      }
+      
+      const data = responseObj.data
       if (data === undefined || data === null) {
-        const message = (res as unknown as { message?: string })?.message ?? 'Empty response'
+        const message = responseObj.message ?? 'Empty response'
         throw new Error(message)
       }
       return data
     } catch (err: unknown) {
       const msg = normalizeErrorMessage(err, 'API request failed')
-      // Keep error shape simple — store/actions will wrap or rethrow as needed
       throw new Error(msg)
     } finally {
       localBusy.value = false

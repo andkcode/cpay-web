@@ -29,6 +29,8 @@
   "invoiceHasBeenCancelledSuccessfully": "La factura ha sido cancelada con éxito",
   "checkHasBeenCancelledSuccessfully": "El cheque ha sido cancelado con éxito",
   "checkDeleted": "Cheque Eliminado",
+  "checkIdIsInvalid": "El ID del cheque no es válido",
+  "checkAlreadyActivatedOrCancelled": "El cheque ya ha sido activado o cancelado",
   "openChecks": "Cheques Abiertos",
   "checkCancelled": "Cheque Cancelado",
   "invoiceIsCancelled": "Factura Cancelada",
