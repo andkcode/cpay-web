@@ -68,7 +68,7 @@
                 <span class="font-medium text-white">{{ getTransactionLabel(tx.type) }}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full"
                       :class="getStatusBadgeClass(tx.status, tx.statusCheck, tx.statusInvoice, tx.type)">
-                {{ getStatusLabel(tx.status, tx.statusCheck, tx.statusInvoice, tx.type) }}
+                    {{ getStatusLabel(tx.status, tx.statusCheck, tx.statusInvoice, tx.type) }}
                 </span>
               </div>
               <span class="text-sm text-[#9b9b9b]">{{ formatDate(tx.date) }}</span>
@@ -99,6 +99,7 @@ import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useHistoryApi } from '@/composables/useHistoryApi'
 import { useTokenStore } from '@/stores/useTokenStore'
 import { formatAmount } from '~/utils/formatFunctions'
+import { useAuthApi } from '@/composables/useAuthApi'
 
 const props = withDefaults(defineProps<{
   showHeader?: boolean
@@ -112,6 +113,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const historyStore = useHistoryStore()
 const historyApi = useHistoryApi()
+const authApi = useAuthApi()
 const tokenStore = useTokenStore()
 
 const { transactions: storeTransactions, isLoading, hasTransactions: storeHasTransactions,
@@ -132,8 +134,7 @@ const {
 
 const isFetching = ref(false)
 
-
-const resolvedUserId = computed(() => props.userId ?? authStore.user?.id)
+const resolvedUserId = computed(() => props.userId ?? authApi.devTelegramId)
 
 const hasTransactions = computed(() => props.transactions?.length > 0 || storeHasTransactions.value)
 

@@ -44,6 +44,7 @@ import Spinner from '@/components/Spinner.vue'
 import TransactionLabel from '@/components/TransactionLabel.vue'
 
 import { useHistoryStore } from '@/stores/useHistoryStore'
+import { useAuthApi } from '@/composables/useAuthApi'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 /* ======================================================
@@ -51,6 +52,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
  * ====================================================== */
 const historyStore = useHistoryStore()
 const authStore = useAuthStore()
+const authApi = useAuthApi()
 
 const { 
   isLoading, 
@@ -61,7 +63,7 @@ const {
   isCacheValid 
 } = storeToRefs(historyStore)
 
-const userId = computed(() => authStore.user?.id || 0)
+const userId = computed(() => authApi.devTelegramId || 0)
 const errorMessage = computed(() => historyError.value || $t('unknownError'))
 
 /* ======================================================

@@ -392,7 +392,7 @@ const copyAddress = ref(false)
 const cancelling = ref(false)
 const cancelError = ref<string | null>(null)
 
-const resolvedUserId = computed(() => props.userId ?? authStore.user?.id)
+const resolvedUserId = computed(() => props.userId ?? authApi.devTelegramId)
 
 const telegramUser = ref<any>(
   JSON.parse(localStorage.getItem('telegramUser') || 'null')
@@ -621,7 +621,7 @@ const checkStatusText = computed(() => {
 })
 
 const invoiceStatusText = computed(() => {
-  switch (transaction.value?.statusCheck) {
+  switch (transaction.value?.statusInvoice) {
     case 'pending':
       return $t('invoiceIsNotPaid')
     case 'paid':

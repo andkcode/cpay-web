@@ -147,6 +147,8 @@ export function useHistoryApi() {
     const activatedByUsername = read<string>(txRaw, ['activatedByUsername', 'activated_by_username'], '') ?? ''
     const creatorTelegramUsername = read<string>(txRaw, ['creatorTelegramUsername', 'creator_username'], '') ?? ''
     const expiresAt = (read<string>(txRaw, ['expiresAt', 'expires at', 'expires'], new Date().toISOString()) ?? '') as string
+    const creatorTelegramId = read<number>(txRaw, ['creatorTelegramId', 'creator_id'], undefined) as number | undefined
+    const activatedByTelegramId = read<number>(txRaw, ['activatedByTelegramId', 'activated_by'], undefined) as number | undefined
 
     const result: TransactionUI = {
       id,
@@ -162,15 +164,14 @@ export function useHistoryApi() {
       statusInvoice: normalizeStatus(rawStatusInvoice || rawStatus),
       activatedByUsername,
       creatorTelegramUsername,
+      creatorTelegramId,
+      activatedByTelegramId,
       expiresAt,
       address,
       type,
       txHash
     }
-
-    // optional fields
-    const creatorTelegramId = read<number>(txRaw, ['creatorTelegramId', 'creator_id'], undefined) as number | undefined
-    const activatedByTelegramId = read<number>(txRaw, ['activatedByTelegramId', 'activated_by'], undefined) as number | undefined
+    
     if (creatorTelegramId !== undefined) result.creatorTelegramId = Number(creatorTelegramId)
     if (activatedByTelegramId !== undefined) result.activatedByTelegramId = Number(activatedByTelegramId)
     if (senderCandidate !== undefined) result.senderId = Number(senderCandidate as unknown)
@@ -411,14 +412,23 @@ export function useHistoryApi() {
     return map[type] || 'radix-icons:dot-filled'
   }
 
-  // presentation helpers which rely on transaction shape
   function getTransactionSign(tx: TransactionUI, userId?: number) {
+    if (!userId) return ''
+
     if (tx.type === 'check') {
-      return Number(tx.creatorTelegramId) === Number(userId) ? '-' : '+'
+      const isCreator = Number(tx.creatorTelegramId) === Number(userId)
+      const isActivator = Number(tx.activatedByTelegramId) === Number(userId)
+
+      if ((tx.statusCheck === 'PENDING' || tx.statusCheck === 'Pending' || tx.statusCheck === 'pending') && (tx.statusCheck === 'CANCELLED' || tx.statusCheck === 'Cancelled' || tx.statusCheck === 'cancelled')) return ''
+      return isCreator ? '-' : isActivator ? '+' : ''
     }
 
     if (tx.type === 'invoice') {
-      return Number(tx.creatorTelegramId) === Number(userId) ? '+' : '-'
+      const isCreator = Number(tx.creatorTelegramId) === Number(userId)
+      const isPayer = Number(tx.activatedByTelegramId) === Number(userId)
+
+      if ((tx.statusInvoice === 'PENDING' || tx.statusInvoice === 'Pending' || tx.statusInvoice === 'pending') || (tx.statusInvoice === 'CANCELLED' || tx.statusInvoice === 'Cancelled' || tx.statusInvoice === 'cancelled')) return ''
+      return isCreator ? '+' : isPayer ? '-' : ''
     }
 
     if (tx.type === 'deposit') return '+'
@@ -427,36 +437,22 @@ export function useHistoryApi() {
     const sender = tx.senderId ?? tx.creatorTelegramId
     const receiver = tx.receiverId ?? tx.activatedByTelegramId
 
-    if (userId !== undefined && userId !== null) {
-      if (sender !== undefined && Number(sender) === Number(userId)) return '-'
-      if (receiver !== undefined && Number(receiver) === Number(userId)) return '+'
-    }
+    if (Number(sender) === Number(userId)) return '-'
+    if (Number(receiver) === Number(userId)) return '+'
 
     return ''
   }
 
-  function getTransactionColor(tx: TransactionUI, userId?: number): string {
-    if (tx.type === 'check') {
-      return Number(tx.creatorTelegramId) === Number(userId) ? 'text-red-500' : 'text-green-500'
-    }
 
-    if (tx.type === 'invoice') {
-      return Number(tx.creatorTelegramId) === Number(userId) ? 'text-green-500' : 'text-red-500'
-    }
+  function getTransactionColor(tx: TransactionUI, userId?: number) {
+    const sign = getTransactionSign(tx, userId)
 
-    if (tx.type === 'deposit') return 'text-green-500'
-    if (tx.type === 'withdrawal') return 'text-red-500'
-
-    const sender = tx.senderId ?? tx.creatorTelegramId
-    const receiver = tx.receiverId ?? tx.activatedByTelegramId
-
-    if (userId !== undefined && userId !== null) {
-      if (sender !== undefined && Number(sender) === Number(userId)) return 'text-red-500'
-      if (receiver !== undefined && Number(receiver) === Number(userId)) return 'text-green-500'
-    }
+    if (sign === '+') return 'text-green-500'
+    if (sign === '-') return 'text-red-500'
 
     return 'text-white'
   }
+
 
   function getStatusLabel(status: string, statusCheck: string, statusInvoice?: string, type?: TransactionType): string {
     let effectiveStatus = normalizeStatus(status)
