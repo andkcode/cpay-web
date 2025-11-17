@@ -419,7 +419,8 @@ export function useHistoryApi() {
       const isCreator = Number(tx.creatorTelegramId) === Number(userId)
       const isActivator = Number(tx.activatedByTelegramId) === Number(userId)
 
-      if ((tx.statusCheck === 'CANCELLED' || tx.statusCheck === 'Cancelled' || tx.statusCheck === 'cancelled')) return ''
+      if ((tx.statusCheck === 'CANCELLED' || tx.statusCheck === 'Cancelled' || tx.statusCheck === 'cancelled') || (tx.statusCheck === 'EXPIRED' || tx.statusCheck === 'Expired' || tx.statusCheck === 'expired')) return ''
+      if (isCreator === isActivator) return ''
       return isCreator ? '-' : isActivator ? '+' : ''
     }
 
