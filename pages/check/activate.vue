@@ -52,7 +52,7 @@
 
       <!-- Activation Error -->
       <p v-if="activationError" class="text-red-500 text-sm px-4 py-2">
-        {{ activationError.includes('409') ? $t('Check already activated or cancelled') : $t('Check ID is Invalid')}}
+        {{ activationError.includes('409') ? $t('checkAlreadyActivatedOrCancelled') : $t('checkIdIsInvalid')}}
       </p>
     </section>
 
