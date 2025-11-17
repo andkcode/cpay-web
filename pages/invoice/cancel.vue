@@ -98,7 +98,7 @@
         @click="goToHome"
         class="w-[calc(100%-2rem)] cursor-pointer mb-2 rounded-sm justify-center items-center bg-blue-600 border-gray-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
       >
-        Open Invoice
+        Open Invoices
       </button>
     </div>
   </section>
