@@ -324,13 +324,22 @@
       </section>
 
       <!-- Cancel Button (Fixed Position) -->
+       <UModal v-model:open="modalRef"
+       title="Are you sure you want to cancel this transaction?" 
+       description="This action cannot be undone."
+      :close="{
+        color: 'neutral',
+        variant: 'outline',
+        class: 'rounded-full cursor-pointer'
+      }"
+      scrollable
+       >
       <div 
         v-if="showCancelButton" 
         class="fixed bottom-4 left-0 right-0 flex justify-center items-center px-4 z-50"
       >
         <UButton 
           class="px-6 py-3 rounded-full flex flex-row text-sm items-center justify-center cursor-pointer text-center duration-300 hover:bg-red-700 active:bg-red-800 bg-red-600 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
-          @click="cancelTransaction"
           :disabled="cancelling"
         >
           <span v-if="cancelling">{{ $t('cancelling') }}...</span>
@@ -349,6 +358,13 @@
           {{ cancelError }}
         </div>
       </div>
+        <template #body>
+          <Placeholder class="flex items-center justify-between space-x-6 flex-row">
+          <UButton label="Close" @click="closeModal" class="cursor-pointer px-2 py-2 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-700"/>
+          <UButton label="Cancel" class="cursor-pointer px-2 py-2 bg-red-600 hover:bg-red-700 active:bg-red-700 text-white" @click="cancelTransaction"/>
+          </Placeholder>
+        </template>
+      </UModal>
     </div>
   </div>
 </template>
@@ -369,6 +385,10 @@ import { useI18n } from 'vue-i18n'
 const now = ref(Date.now())
 
 const route = useRoute()
+const modalRef = ref(false)
+const closeModal = () => {
+  modalRef.value = false
+}
 
 const props = defineProps<{
   userId?: number | string
