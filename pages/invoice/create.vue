@@ -46,11 +46,12 @@
             >
               <input
                 v-model="invoiceAmount"
-                type="number"
+                type="text"
                 placeholder=" "
                 id="amount"
                 class="peer w-full py-2.5 px-4 outline-none bg-transparent"
-                @input="validateAmountInput"
+                @input="validateInvoiceAmount"
+                @paste="validateInvoiceAmount"
               />
               <label
                 for="amount"
@@ -137,16 +138,49 @@ const amountInputClass = computed(() =>
 )
 
 // ---------- METHODS ----------
-const validateAmountInput = () => {
-  const amount = Number(invoiceAmount.value)
+const validateInvoiceAmount = () => {
+  let raw = invoiceAmount.value
 
-  if (!invoiceAmount.value || isNaN(amount) || amount <= 0) {
+  // Always convert to string because input type=number may produce a number
+  let value = String(raw).trim()
+
+  // Replace commas with dots
+  value = value.replace(',', '.')
+
+  // Prevent invalid characters
+  if (!/^\d*\.?\d*$/.test(value)) {
+    amountError.value = 'Invalid characters in amount'
+    return false
+  }
+
+  // Prevent multiple dots
+  if ((value.match(/\./g) || []).length > 1) {
+    amountError.value = 'Invalid decimal format'
+    return false
+  }
+
+  // Limit to 19 digits (excluding dot)
+  const digitsOnly = value.replace('.', '')
+  if (digitsOnly.length > 19) {
+    amountError.value = 'Amount cannot exceed 19 digits'
+    return false
+  }
+
+  // Prevent "." or empty
+  if (!value || value === '.') {
+    amountError.value = 'Amount must be greater than 0'
+    return false
+  }
+
+  const amount = Number(value)
+
+  if (isNaN(amount) || amount <= 0) {
     amountError.value = 'Amount must be greater than 0'
     return false
   }
 
   if (!token.value) {
-    amountError.value = 'Invalid token'
+    amountError.value = 'Invalid token selected'
     return false
   }
 
@@ -163,7 +197,7 @@ const confirmInvoice = async () => {
   // Clear previous errors
   amountError.value = ''
   // Validate inputs
-  const isAmountValid = validateAmountInput()
+  const isAmountValid = validateInvoiceAmount()
 
   if (!token.value) {
     amountError.value = 'Invalid token selected'
