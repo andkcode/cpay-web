@@ -52,11 +52,13 @@
             >
               <input
                 v-model="checkAmount"
-                type="number"
+                type="text"
+                inputmode="decimal"
                 placeholder=" "
                 id="amount"
                 class="peer w-full py-2.5 px-4 outline-none bg-transparent"
-                @input="validateAmountInput"
+                @input="validateAmountAfterDot"
+                @paste="validateAmountAfterDot"
               />
               <label
                 for="amount"
@@ -88,7 +90,7 @@
     <button
       @click="confirmCheck"
       class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600"
-      :disabled="!isValid || isCreatingCheck"
+      :disabled="isCreatingCheck"
     >
       {{ isCreatingCheck ? $t('creating') : $t('continue') }}
     </button>
@@ -169,9 +171,19 @@ const amountInputClass = computed(() =>
 
 // ---------- METHODS ----------
 const validateAmountInput = () => {
-  const amount = Number(checkAmount.value)
+  const value = checkAmount.value
 
-  if (!checkAmount.value || isNaN(amount) || amount <= 0) {
+  // Check total length of the input (excluding decimal point)
+  const digitsOnly = value.replace('.', '')
+  if (digitsOnly.length > 19) {
+    amountError.value = 'Amount cannot exceed 19 digits'
+    checkAmount.value = value.slice(0, -1) // Remove last character
+    return false
+  }
+
+  const amount = Number(value)
+
+  if (!value || isNaN(amount) || amount <= 0) {
     amountError.value = 'Amount must be greater than 0'
     return false
   }
