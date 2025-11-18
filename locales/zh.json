@@ -84,6 +84,7 @@
   "invoice": "发票",
   "invoiceHasBeenActivatedSuccessfully": "发票已成功激活",
   "check": "支票",
+  "insufficientBalance": "余额不足",
   "checkHasBeenCancelledSuccessfully": "支票已成功取消",
   "checkCancelled": "支票已取消",
   "checkIdIsInvalid": "支票ID无效",

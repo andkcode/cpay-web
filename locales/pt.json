@@ -14,6 +14,7 @@
   "your": "Seu",
   "invoiceHasBeenActivatedSuccessfully": "A fatura foi ativada com sucesso",
   "balance": "Saldo",
+  "insufficientBalance": "Saldo insuficiente",
   "checkHasBeenCancelledSuccessfully": "O cheque foi cancelado com sucesso",
   "checkCancelled": "Cheque Cancelado",
   "invoiceIdIsInvalid": "O ID da fatura é inválido",

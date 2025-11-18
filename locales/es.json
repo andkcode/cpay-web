@@ -24,6 +24,7 @@
   "shareAddress": "Compartir esta dirección",
   "depositAddress": "Dirección de depósito",
   "checkAmount": "Monto del cheque",
+  "insufficientBalance": "Saldo insuficiente",
   "depositFromTON": "Depósito desde la billetera TON",
   "chooseNetwork": "Elegir red",
   "invoiceHasBeenCancelledSuccessfully": "La factura ha sido cancelada con éxito",

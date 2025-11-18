@@ -52,7 +52,10 @@
 
       <!-- Activation Error -->
       <p v-if="activationError" class="text-red-500 text-sm px-4 py-2">
-        {{ activationError.includes('409') ? $t('invoiceAlreadyPaidOrCancelled') : $t('invoiceIdIsInvalid')}}
+        <span v-if="activationError.includes('409')">{{ $t('invoiceAlreadyPaidOrCancelled') }}</span>
+        <span v-else-if="activationError.includes('404')">{{ $t('invoiceIdIsInvalid') }}</span>
+        <span v-else-if="activationError.includes('400')">{{ $t('insufficientBalance') }}</span>
+
       </p>
     </section>
 

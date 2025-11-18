@@ -49,6 +49,7 @@
   "totalAmount": "Общая сумма",
   "invoiceHasBeenActivatedSuccessfully": "Счёт был успешно активирован",
   "sending": "Отправка",
+  "insufficientBalance": "Недостаточно средств",
   "checkCancelled": "Чек Отменён",
   "checkHasBeenCancelledSuccessfully": "Чек был успешно отменён",
   "checkDeleted": "Чек Удалён",

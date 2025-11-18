@@ -66,6 +66,7 @@
   "sending": "جار الإرسال",
   "invoiceHasBeenActivatedSuccessfully": "تم تفعيل الفاتورة بنجاح",
   "network": "الشبكة",
+  "insufficientBalance": "رصيد غير كافٍ",
   "checkAlreadyActivatedOrCancelled": "تم تفعيل الشيك أو إلغاؤه مسبقًا",
   "checkCancelled": "تم إلغاء الشيك",
   "checkDeleted": "تم حذف الشيك",
