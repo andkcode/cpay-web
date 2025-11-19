@@ -139,7 +139,9 @@ const resolvedUserId = computed(() => props.userId ?? authApi.devTelegramId)
 const hasTransactions = computed(() => props.transactions?.length > 0 || storeHasTransactions.value)
 
 const displayedGroups = computed(() => {
-  if (props.transactions?.length) return historyApi.groupByDate(props.transactions)
+  if (props.transactions !== undefined) {
+  return historyApi.groupByDate(props.transactions)
+  }
   return groupedTransactions.value
 })
 

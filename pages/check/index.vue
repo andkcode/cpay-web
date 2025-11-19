@@ -23,8 +23,12 @@
           type="text"
           @focus="isFocused = true"
           @blur="isFocused = false"
-          :placeholder="isFocused ? '' : `${$t('searchCoin')}`"
+          :placeholder="isFocused ? '' : `${$t('searchCheck')}`"
           class="w-full text-white py-2 outline-none bg-transparent"
+        />
+        <UButton
+          icon="solar:filter-linear"
+          class="cursor-pointer px-0 py-0 mx-4 text-[1.5rem] bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
         />
       </div>
     </section>
@@ -55,7 +59,7 @@
       <!-- Transactions -->
       <TransactionLabel
         v-else
-        :transactions="checkTransactions"
+        :transactions="filteredChecks"
         :userId="userId"
         :isClickable="true"
         :showHeader="false"
@@ -65,11 +69,10 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed } from 'vue'
+import { onMounted, computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import Spinner from '@/components/Spinner.vue'
 import TransactionLabel from '@/components/TransactionLabel.vue'
-
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 
@@ -78,6 +81,9 @@ import { useAuthStore } from '@/stores/useAuthStore'
  * ====================================================== */
 const historyStore = useHistoryStore()
 const authStore = useAuthStore()
+
+const search = ref<string>('')
+const isFocused = ref<boolean>(false)
 
 const { 
   isLoading, 
@@ -88,7 +94,28 @@ const {
   isCacheValid 
 } = storeToRefs(historyStore)
 
-const checkTransactions = computed(() => transactions.value.filter(tx => tx.type === 'check'))
+const checkTransactions = computed(() => {
+  return transactions.value.filter((tx) => {
+    const isCheck = tx.type && tx.type.toLowerCase() === 'check'
+    return isCheck
+  })
+})
+
+const filteredChecks = computed(() => {
+  const checksOnly = checkTransactions.value || []
+
+  if (checksOnly.length === 0) return []
+
+  const term = search.value.trim().toLowerCase()
+
+  if (!term) return checksOnly
+
+  const filtered = checksOnly.filter((check) => {
+    const matches = check.publicId && check.publicId.toLowerCase().includes(term)
+    return matches
+  })
+  return filtered
+})
 
 const userId = computed(() => authStore.user?.id || 0)
 const errorMessage = computed(() => historyError.value || $t('unknownError'))
