@@ -1,11 +1,8 @@
 <template>
-  <div class="flex flex-col items-center justify-center w-full mt-2">
+  <div class="flex flex-col items-center justify-center w-full mt-5">
     <!-- Header -->
-    <section class="relative flex flex-row justify-center items-center w-full mb-4">
-      <h2 class="text-base font-semibold absolute left-0 justify-center text-center self-center flex px-0 py-0 uppercase text-[#9b9b9b]">
-        {{ $t('myChecks') }}
-      </h2>
-      <div class="flex flex-row space-x-2 px-4 py-2 bg-[#2c2c2c] rounded-full">
+    <section class="fixed flex-row flex top-6 z-100 max-w-[96%] w-full justify-between items-center">
+      <div class="flex flex-row space-x-2 px-4 py-2 bg-[#1d1d1d] border-2 border-[#2c2c2c] rounded-full">
         <UButton class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" to="/check/choose">
           {{ $t('createCheck') }}
         </UButton>
@@ -14,8 +11,29 @@
           {{ $t('activateCheck') }}
         </UButton>
       </div>
+      <div
+        class="flex items-center border-2 w-[30rem] bg-[#1d1d1d] rounded-full border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600"
+      >
+        <UIcon
+          name="iconamoon:search-fill"
+          class="mx-4 text-[1.5rem] text-[#9b9b9b]"
+        />
+        <input
+          v-model="search"
+          type="text"
+          @focus="isFocused = true"
+          @blur="isFocused = false"
+          :placeholder="isFocused ? '' : `${$t('searchCoin')}`"
+          class="w-full text-white py-2 outline-none bg-transparent"
+        />
+      </div>
     </section>
 
+    <section class="relative flex flex-row justify-center items-center w-full mb-6">
+      <h2 class="text-base font-semibold justify-center text-center self-center flex px-0 py-0 uppercase text-[#9b9b9b]">
+        {{ $t('myChecks') }}
+      </h2>
+    </section>
     <!-- Main content -->
     <section class="flex flex-col w-full">
       <!-- Loading -->
