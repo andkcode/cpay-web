@@ -45,7 +45,7 @@
             <div class="flex flex-col space-y-4">
               <!-- Status Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('selectStatus') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('selectStatus') }}</h1>
                 <USelect
                   v-model="filterState.statuses"
                   placeholder="Select status"
@@ -72,7 +72,7 @@
 
               <!-- Creator Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('creator') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('creator') }}</h1>
                 <UInputMenu
                   v-model="filterState.creators"
                   placeholder="Creator"
@@ -87,7 +87,7 @@
 
               <!-- Activator Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('activator') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('activator') }}</h1>
                 <UInputMenu
                   v-model="filterState.activators"
                   placeholder="Activator"
@@ -102,7 +102,7 @@
 
               <!-- Token Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('token') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('token') }}</h1>
                 <UInputMenu
                   v-model="filterState.tokens"
                   placeholder="Token"
@@ -117,7 +117,7 @@
 
               <!-- Date Range Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('date') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('date') }}</h1>
                 <UPopover>
                   <UButton color="neutral" variant="subtle" icon="i-lucide-calendar">
                     {{ formatDateRange(filterState.dateRange) }}
@@ -135,7 +135,7 @@
 
               <!-- Amount Range Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('amountRange') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('amountRange') }}</h1>
                 <div class="flex flex-row space-x-2">
                   <UInputNumber
                     v-model="filterState.amountMin"
@@ -172,7 +172,7 @@
 
               <!-- Has Activator Filter -->
               <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('hasActivator') }}:</h1>
+                <h1 class="text-white text-[1rem]">{{ $t('hasActivator') }}</h1>
                 <UCheckboxGroup
                   v-model="filterState.hasActivator"
                   value-key="id"
