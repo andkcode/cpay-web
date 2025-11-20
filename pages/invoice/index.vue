@@ -73,21 +73,27 @@
               <!-- Creator Filter -->
               <div class="flex flex-col space-y-2">
                 <h1 class="text-white text-[1rem]">{{ $t('creator') }}</h1>
-                <UInputMenu
-                  v-model="filterState.creators"
-                  placeholder="Creator"
-                  multiple
-                  :items="creatorOptions"
-                  color="secondary"
-                  variant="soft"
-                  icon="i-lucide-search"
-                  :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
-                />
+                <div class="flex flex-row text-center items-center justify-start space-x-2">
+                  <span class="text-[1rem] bg-blue-600 text-center rounded-[0.5rem] px-1.5 py-0.5">@</span>
+                  <UInputMenu
+                    v-model="filterState.creators"
+                    placeholder="Creator"
+                    multiple
+                    :items="creatorOptions"
+                    color="secondary"
+                    variant="soft"
+                    icon="i-lucide-search"
+                    class="w-full"
+                    :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                  />
+                </div>
               </div>
 
               <!-- Activator Filter -->
               <div class="flex flex-col space-y-2">
                 <h1 class="text-white text-[1rem]">{{ $t('activator') }}</h1>
+                <div class="flex flex-row text-center items-center justify-start space-x-2">
+                <span class="text-[1rem] bg-blue-600 text-center rounded-[0.5rem] px-1.5 py-0.5">@</span>
                 <UInputMenu
                   v-model="filterState.activators"
                   placeholder="Activator"
@@ -95,9 +101,11 @@
                   :items="activatorOptions"
                   color="secondary"
                   variant="soft"
+                  class="w-full"
                   icon="i-lucide-search"
                   :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                 />
+                  </div>
               </div>
 
               <!-- Token Filter -->
@@ -385,14 +393,14 @@ const statusOptions = computed<SelectItem[]>(() => [
 
 const creatorOptions = computed(() => 
   Array.from(filterOptions.value.creators).map(creator => ({
-    label: `@${creator}`,
+    label: `${creator}`,
     value: creator
   }))
 )
 
 const activatorOptions = computed(() => 
   Array.from(filterOptions.value.activators).map(activator => ({
-    label: `@${activator}`,
+    label: `${activator}`,
     value: activator
   }))
 )
@@ -583,6 +591,8 @@ function applyActivatorFilter(invoices: TransactionUI[], activators: string[]): 
   )
 }
 
+console.log(invoiceTransactions.value)
+
 function applyTokenFilter(invoices: TransactionUI[], tokens: string[]): TransactionUI[] {
   if (tokens.length === 0) return invoices
 
@@ -630,7 +640,7 @@ function applyHasActivatorFilter(invoices: TransactionUI[], hasActivator: string
   if (includeYes && includeNo) return invoices
 
   return invoices.filter(invoice => {
-    const hasActivatorValue = !!invoice.activatedByUsername
+    const hasActivatorValue = !!(invoice.activatedByUsername?.trim())
     return (includeYes && hasActivatorValue) || (includeNo && !hasActivatorValue)
   })
 }
