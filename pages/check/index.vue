@@ -1,65 +1,255 @@
 <template>
-  <div class="flex flex-col items-center justify-center w-full mt-5">
+  <div class="flex flex-col items-center justify-center w-full mt-16">
     <!-- Header -->
-    <section class="fixed flex-row flex top-6 z-100 max-w-[96%] w-full justify-between items-center">
+    <section class="fixed flex-row flex header-frosted top-0 h-20 px-12 z-100 header-extreme max-w-[100%] w-full justify-between items-center">
       <div class="flex flex-row space-x-2 px-4 py-2 bg-[#1d1d1d] border-2 border-[#2c2c2c] rounded-full">
-        <UButton class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" to="/check/choose">
+        <UButton 
+          class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" 
+          to="/check/choose"
+        >
           {{ $t('createCheck') }}
         </UButton>
         <span class="text-[#9b9b9b]">|</span>
-        <UButton class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" to="/check/activate">
+        <UButton 
+          class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" 
+          to="/check/activate"
+        >
           {{ $t('activateCheck') }}
         </UButton>
       </div>
-      <div
-        class="flex items-center border-2 w-[30rem] bg-[#1d1d1d] rounded-full border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600"
-      >
-        <UIcon
-          name="iconamoon:search-fill"
-          class="mx-4 text-[1.5rem] text-[#9b9b9b]"
-        />
-        <input
-          v-model="search"
-          type="text"
-          @focus="isFocused = true"
-          @blur="isFocused = false"
-          :placeholder="isFocused ? '' : `${$t('searchCheck')}`"
-          class="w-full text-white py-2 outline-none bg-transparent"
-        />
-        <UButton
-          icon="solar:filter-linear"
-          class="cursor-pointer px-0 py-0 mx-4 text-[1.5rem] bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
-        />
-      </div>
-    </section>
 
-    <section class="relative flex flex-row justify-center items-center w-full mb-6">
+      <!-- Title Section -->
       <h2 class="text-base font-semibold justify-center text-center self-center flex px-0 py-0 uppercase text-[#9b9b9b]">
         {{ $t('myChecks') }}
       </h2>
+
+      <!-- Search & Filter Bar -->
+      <div class="flex items-center border-2 w-[30rem] bg-[#1d1d1d] rounded-full border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600">
+        <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#9b9b9b]" />
+        <input
+          v-model="appliedFilters.search"
+          type="text"
+          :placeholder="searchPlaceholder"
+          @focus="isSearchFocused = true"
+          @blur="isSearchFocused = false"
+          class="w-full text-white py-2 outline-none bg-transparent"
+        />
+        
+        <USlideover
+          v-model:open="isFilterOpen"
+          title="Filter Checks"
+          :close="{ color: 'neutral', variant: 'outline', class: 'rounded-full cursor-pointer' }"
+        >
+          <UButton
+            icon="solar:filter-linear"
+            class="cursor-pointer px-0 py-0 mx-4 text-[1.5rem] bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
+            @click="openFilterPanel"
+          />
+          
+          <template #body>
+            <div class="flex flex-col space-y-4">
+              <!-- Status Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('selectStatus') }}</h1>
+                <USelect
+                  v-model="tempFilters.statuses"
+                  placeholder="Select status"
+                  multiple
+                  :items="statusOptions"
+                  :value-key="'id'"
+                  color="secondary"
+                  variant="soft"
+                  icon="i-lucide-search"
+                  :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                >
+                  <template #leading="{ modelValue, ui }">
+                    <UChip
+                      v-if="modelValue"
+                      v-bind="modelValue.chip"
+                      inset
+                      standalone
+                      :size="ui.itemLeadingChipSize()"
+                      :class="ui.itemLeadingChip()"
+                    />
+                  </template>
+                </USelect>
+              </div>
+
+              <!-- Creator Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('creator') }}</h1>
+                <div class="flex flex-row text-center items-center justify-start space-x-2">
+                  <span class="text-[1rem] bg-blue-600 text-center rounded-[0.5rem] px-1.5 py-0.5">@</span>
+                  <UInputMenu
+                    v-model="tempFilters.creators"
+                    placeholder="Creator"
+                    multiple
+                    value-key="value"
+                    :items="creatorOptions"
+                    color="secondary"
+                    variant="soft"
+                    icon="i-lucide-search"
+                    class="w-full"
+                    :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                  />
+                </div>
+              </div>
+
+              <!-- Activator Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('activator') }}</h1>
+                <div class="flex flex-row text-center items-center justify-start space-x-2">
+                  <span class="text-[1rem] bg-blue-600 text-center rounded-[0.5rem] px-1.5 py-0.5">@</span>
+                  <UInputMenu
+                    v-model="tempFilters.activators"
+                    placeholder="Activator"
+                    multiple
+                    value-key="value"
+                    :items="activatorOptions"
+                    color="secondary"
+                    variant="soft"
+                    class="w-full"
+                    icon="i-lucide-search"
+                    :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                  />
+                </div>
+              </div>
+
+              <!-- Token Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('token') }}</h1>
+                <UInputMenu
+                  v-model="tempFilters.tokens"
+                  placeholder="Token"
+                  multiple
+                  value-key="value"
+                  :items="tokenOptions"
+                  color="secondary"
+                  variant="soft"
+                  icon="i-lucide-search"
+                  :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                />
+              </div>
+
+              <!-- Date Range Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('date') }}</h1>
+                <UPopover>
+                  <UButton color="neutral" variant="subtle" icon="i-lucide-calendar">
+                    {{ formatDateRange(tempFilters.dateRange) }}
+                  </UButton>
+                  <template #content>
+                    <UCalendar 
+                      v-model="tempFilters.dateRange" 
+                      class="p-2" 
+                      :number-of-months="2" 
+                      range 
+                    />
+                  </template>
+                </UPopover>
+              </div>
+
+              <!-- Amount Range Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('amountRange') }}</h1>
+                <div class="flex flex-row space-x-2">
+                  <UInputNumber
+                    v-model="tempFilters.amountMin"
+                    :min="0"
+                    :step="0.1"
+                    :default-value="0.00"
+                    variant="soft"
+                    placeholder="Min"
+                    color="secondary"
+                    :format-options="{
+                      style: 'currency',
+                      currency: 'USD',
+                      currencyDisplay: 'code',
+                      currencySign: 'accounting',
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    }"
+                    :increment="{ color: 'secondary', variant: 'solid', size: 'xs' }"
+                    :decrement="{ color: 'secondary', variant: 'solid', size: 'xs' }"
+                  />
+                  <UInputNumber
+                    v-model="tempFilters.amountMax"
+                    :min="tempFilters.amountMin || 0.1"
+                    variant="soft"
+                    :default-value="0.00"
+                    :step="0.1"
+                    placeholder="Max"
+                    color="secondary"
+                    :format-options="{
+                      style: 'currency',
+                      currency: 'USD',
+                      currencyDisplay: 'code',
+                      currencySign: 'accounting',
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    }"
+                    :increment="{ color: 'secondary', variant: 'solid', size: 'xs' }"
+                    :decrement="{ color: 'secondary', variant: 'solid', size: 'xs' }"
+                  />
+                </div>
+              </div>
+
+              <!-- Has Activator Filter -->
+              <div class="flex flex-col space-y-2">
+                <h1 class="text-white text-[1rem]">{{ $t('hasActivator') }}</h1>
+                <UCheckboxGroup
+                  v-model="tempFilters.hasActivator"
+                  value-key="id"
+                  variant="table"
+                  indicator="hidden"
+                  orientation="horizontal"
+                  :items="activatorCheckboxOptions"
+                  color="secondary"
+                />
+              </div>
+            </div>
+          </template>
+
+          <template #footer>
+            <div class="flex w-full flex-row justify-between items-center">
+              <UButton 
+                label="Clear" 
+                class="cursor-pointer px-2 py-2 bg-red-600 hover:bg-red-700 active:bg-red-700 text-white" 
+                @click="clearFilters"
+              />
+              <UButton 
+                label="Apply" 
+                class="cursor-pointer px-2 py-2 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-700" 
+                @click="applyFilters"
+              />
+            </div>
+          </template>
+        </USlideover>
+      </div>
     </section>
-    <!-- Main content -->
+
+    <!-- Main Content -->
     <section class="flex flex-col w-full">
-      <!-- Loading -->
+      <!-- Loading State -->
       <div v-if="isLoading" class="flex flex-col items-center justify-center">
         <Spinner />
         <span class="text-[#9b9b9b] mt-2">{{ $t('loading') }}</span>
       </div>
 
-      <!-- Error -->
+      <!-- Error State -->
       <div v-else-if="hasError" class="text-red-500 text-center my-4">
         {{ errorMessage }}
       </div>
 
-      <!-- Empty -->
-      <div v-else-if="checkTransactions.length === 0" class="text-gray-500 text-center my-6">
-        {{ $t('noTransactions') }}
+      <!-- Empty State -->
+      <div v-else-if="displayedChecks.length === 0" class="text-gray-500 text-center my-6">
+        {{ hasActiveFilters ? $t('noMatchingChecks') : $t('noTransactions') }}
       </div>
 
-      <!-- Transactions -->
+      <!-- Transactions List -->
       <TransactionLabel
         v-else
-        :transactions="filteredChecks"
+        :transactions="displayedChecks"
         :userId="userId"
         :isClickable="true"
         :showHeader="false"
@@ -69,65 +259,448 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, computed, ref } from 'vue'
+import { computed, reactive, ref, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import Spinner from '@/components/Spinner.vue'
-import TransactionLabel from '@/components/TransactionLabel.vue'
 import { useHistoryStore } from '@/stores/useHistoryStore'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { CalendarDate, getLocalTimeZone } from '@internationalized/date'
+import type { SelectItem, CheckboxGroupItem } from '@nuxt/ui'
+import type { TransactionUI } from '@/composables/useHistoryApi'
+import Spinner from '@/components/Spinner.vue'
+import TransactionLabel from '@/components/TransactionLabel.vue'
 
-/* ======================================================
- * ====== STORES ========================================
- * ====================================================== */
+// ============================================================================
+// TYPES & INTERFACES
+// ============================================================================
+
+interface DateRange {
+  start: CalendarDate | null
+  end: CalendarDate | null
+}
+
+interface FilterState {
+  search: string
+  statuses: string[]
+  creators: string[]
+  activators: string[]
+  tokens: string[]
+  dateRange: DateRange
+  amountMin: number | null
+  amountMax: number | null
+  hasActivator: string[]
+}
+
+interface FilterOptions {
+  statuses: Set<string>
+  creators: Set<string>
+  activators: Set<string>
+  tokens: Set<string>
+}
+
+// ============================================================================
+// STORES & COMPOSABLES
+// ============================================================================
+
 const historyStore = useHistoryStore()
 const authStore = useAuthStore()
 
-const search = ref<string>('')
-const isFocused = ref<boolean>(false)
+const { isLoading, hasError, transactions, historyError } = storeToRefs(historyStore)
 
-const { 
-  isLoading, 
-  hasError, 
-  hasTransactions,  // Changed from hasHistory to hasTransactions
-  transactions,
-  historyError,
-  isCacheValid 
-} = storeToRefs(historyStore)
+// ============================================================================
+// STATE MANAGEMENT
+// ============================================================================
 
-const checkTransactions = computed(() => {
-  return transactions.value.filter((tx) => {
-    const isCheck = tx.type && tx.type.toLowerCase() === 'check'
-    return isCheck
-  })
+const isSearchFocused = ref(false)
+const isFilterOpen = ref(false)
+
+// Temporary filters (edited in the slideover, not applied yet)
+const tempFilters = reactive<FilterState>({
+  search: '',
+  statuses: [],
+  creators: [],
+  activators: [],
+  tokens: [],
+  dateRange: { start: null, end: null },
+  amountMin: 0.00,
+  amountMax: 0.10,
+  hasActivator: []
 })
 
-const filteredChecks = computed(() => {
-  const checksOnly = checkTransactions.value || []
-
-  if (checksOnly.length === 0) return []
-
-  const term = search.value.trim().toLowerCase()
-
-  if (!term) return checksOnly
-
-  const filtered = checksOnly.filter((check) => {
-    const matches = check.publicId && check.publicId.toLowerCase().includes(term)
-    return matches
-  })
-  return filtered
+// Applied filters (actually used for filtering the checks)
+const appliedFilters = reactive<FilterState>({
+  search: '',
+  statuses: [],
+  creators: [],
+  activators: [],
+  tokens: [],
+  dateRange: { start: null, end: null },
+  amountMin: 0.00,
+  amountMax: 0.10,
+  hasActivator: []
 })
+
+// ============================================================================
+// COMPUTED PROPERTIES - DATA EXTRACTION
+// ============================================================================
+
+const checkTransactions = computed<TransactionUI[]>(() => {
+  return transactions.value.filter((tx) => 
+    tx.type?.toLowerCase() === 'check'
+  )
+})
+
+const filterOptions = computed<FilterOptions>(() => {
+  const options: FilterOptions = {
+    statuses: new Set(),
+    creators: new Set(),
+    activators: new Set(),
+    tokens: new Set()
+  }
+
+  checkTransactions.value.forEach((check) => {
+    if (check.statusCheck) {
+      options.statuses.add(normalizeStatus(check.statusCheck))
+    }
+
+    if (check.creatorTelegramUsername) {
+      options.creators.add(check.creatorTelegramUsername)
+    }
+
+    if (check.activatedByUsername) {
+      options.activators.add(check.activatedByUsername)
+    }
+
+    if (check.token) {
+      options.tokens.add(check.token.toUpperCase())
+    }
+  })
+
+  return options
+})
+
+// ============================================================================
+// COMPUTED PROPERTIES - UI OPTIONS
+// ============================================================================
+
+const statusOptions = computed<SelectItem[]>(() => [
+  {
+    label: 'Active',
+    value: 'active',
+    id: 'active',
+    chip: { color: 'success' }
+  },
+  {
+    label: 'Activated',
+    value: 'activated',
+    id: 'activated',
+    chip: { color: 'primary' }
+  },
+  {
+    label: 'Cancelled',
+    value: 'cancelled',
+    id: 'cancelled',
+    chip: { color: 'error' }
+  },
+  {
+    label: 'Expired',
+    value: 'expired',
+    id: 'expired',
+    chip: { color: 'warning' }
+  }
+])
+
+const creatorOptions = computed(() => 
+  Array.from(filterOptions.value.creators).map(creator => ({
+    label: `@${creator}`,
+    value: creator
+  }))
+)
+
+const activatorOptions = computed(() => 
+  Array.from(filterOptions.value.activators).map(activator => ({
+    label: `@${activator}`,
+    value: activator
+  }))
+)
+
+const tokenOptions = computed(() => 
+  Array.from(filterOptions.value.tokens).map(token => ({
+    label: token,
+    value: token
+  }))
+)
+
+const activatorCheckboxOptions: CheckboxGroupItem[] = [
+  { label: 'Yes', id: 'yes' },
+  { label: 'No', id: 'no' }
+]
+
+const searchPlaceholder = computed(() => 
+  isSearchFocused.value ? '' : $t('searchCheck')
+)
 
 const userId = computed(() => authStore.user?.id || 0)
+
 const errorMessage = computed(() => historyError.value || $t('unknownError'))
 
-/* ======================================================
- * ====== LOAD HISTORY ==================================
- * ====================================================== */
-onMounted(async () => {
-  // Fetch all history data to populate the transactions array
-  await historyStore.refreshHistory()
+const hasActiveFilters = computed(() => {
+  return (
+    appliedFilters.search.trim() !== '' ||
+    appliedFilters.statuses.length > 0 ||
+    appliedFilters.creators.length > 0 ||
+    appliedFilters.activators.length > 0 ||
+    appliedFilters.tokens.length > 0 ||
+    appliedFilters.dateRange.start !== null ||
+    appliedFilters.dateRange.end !== null ||
+    appliedFilters.amountMin !== null ||
+    appliedFilters.amountMax !== null ||
+    appliedFilters.hasActivator.length > 0
+  )
+})
+
+// ============================================================================
+// COMPUTED PROPERTIES - FILTERING LOGIC (uses appliedFilters)
+// ============================================================================
+
+const displayedChecks = computed<TransactionUI[]>(() => {
+  let filtered = [...checkTransactions.value]
+
+  // Use appliedFilters instead of tempFilters
+  filtered = applySearchFilter(filtered, appliedFilters.search)
+  filtered = applyStatusFilter(filtered, appliedFilters.statuses)
+  filtered = applyCreatorFilter(filtered, appliedFilters.creators)
+  filtered = applyActivatorFilter(filtered, appliedFilters.activators)
+  filtered = applyTokenFilter(filtered, appliedFilters.tokens)
+  filtered = applyDateRangeFilter(filtered, appliedFilters.dateRange)
+  filtered = applyAmountRangeFilter(filtered, appliedFilters.amountMin, appliedFilters.amountMax)
+  filtered = applyHasActivatorFilter(filtered, appliedFilters.hasActivator)
+
+  return sortByDate(filtered)
+})
+
+// ============================================================================
+// PURE UTILITY FUNCTIONS
+// ============================================================================
+
+function normalizeStatus(status: string): string {
+  return status.trim().toLowerCase()
+}
+
+function calendarDateToDate(calendarDate: CalendarDate): Date {
+  return calendarDate.toDate(getLocalTimeZone())
+}
+
+function isDateInRange(date: Date, start: Date | null, end: Date | null): boolean {
+  if (!start && !end) return true
+  if (start && date < start) return false
+  if (end && date > end) return false
+  return true
+}
+
+function isAmountInRange(amount: number, min: number | null, max: number | null): boolean {
+  if (min !== null && amount < min) return false
+  if (max !== null && amount > max) return false
+  return true
+}
+
+function formatDateRange(dateRange: DateRange): string {
+  if (!dateRange.start && !dateRange.end) {
+    return $t('pickADate')
+  }
+
+  if (dateRange.start && !dateRange.end) {
+    return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
+      calendarDateToDate(dateRange.start)
+    )
+  }
+
+  if (dateRange.start && dateRange.end) {
+    const startFormatted = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
+      calendarDateToDate(dateRange.start)
+    )
+    const endFormatted = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
+      calendarDateToDate(dateRange.end)
+    )
+    return `${startFormatted} - ${endFormatted}`
+  }
+
+  return $t('pickADate')
+}
+
+function sortByDate(checks: TransactionUI[]): TransactionUI[] {
+  return checks.sort((a, b) => {
+    const dateA = new Date(a.date).getTime()
+    const dateB = new Date(b.date).getTime()
+    return dateB - dateA
+  })
+}
+
+// ============================================================================
+// FILTER FUNCTIONS (PURE)
+// ============================================================================
+
+function applySearchFilter(checks: TransactionUI[], search: string): TransactionUI[] {
+  const term = search.trim().toLowerCase()
+  if (!term) return checks
+
+  return checks.filter(check => 
+    check.publicId?.toLowerCase().includes(term)
+  )
+}
+
+function applyStatusFilter(checks: TransactionUI[], statuses: string[]): TransactionUI[] {
+  if (statuses.length === 0) return checks
+
+  const normalizedStatuses = statuses.map(s => normalizeStatus(s))
+  return checks.filter(check => 
+    normalizedStatuses.includes(normalizeStatus(check.statusCheck || ''))
+  )
+}
+
+function applyCreatorFilter(checks: TransactionUI[], creators: string[]): TransactionUI[] {
+  if (creators.length === 0) return checks
+
+  const normalizedCreators = creators.map(c => c.toLowerCase().trim())
+  return checks.filter(check => 
+    normalizedCreators.includes((check.creatorTelegramUsername || '').toLowerCase().trim())
+  )
+}
+
+function applyActivatorFilter(checks: TransactionUI[], activators: string[]): TransactionUI[] {
+  if (activators.length === 0) return checks
+
+  const normalizedActivators = activators.map(a => a.toLowerCase().trim())
+  return checks.filter(check => 
+    normalizedActivators.includes((check.activatedByUsername || '').toLowerCase().trim())
+  )
+}
+
+function applyTokenFilter(checks: TransactionUI[], tokens: string[]): TransactionUI[] {
+  if (tokens.length === 0) return checks
+
+  const normalizedTokens = tokens.map(t => t.toUpperCase())
+  return checks.filter(check => 
+    normalizedTokens.includes(check.token?.toUpperCase() || '')
+  )
+}
+
+function applyDateRangeFilter(checks: TransactionUI[], dateRange: DateRange): TransactionUI[] {
+  if (!dateRange.start && !dateRange.end) return checks
+
+  const startDate = dateRange.start ? calendarDateToDate(dateRange.start) : null
+  const endDate = dateRange.end ? calendarDateToDate(dateRange.end) : null
+
+  if (startDate) startDate.setHours(0, 0, 0, 0)
+  if (endDate) endDate.setHours(23, 59, 59, 999)
+
+  return checks.filter(check => {
+    const checkDate = new Date(check.date)
+    return isDateInRange(checkDate, startDate, endDate)
+  })
+}
+
+function applyAmountRangeFilter(
+  checks: TransactionUI[], 
+  amountMin: number | null, 
+  amountMax: number | null
+): TransactionUI[] {
+  if (amountMin === null && amountMax === null) return checks
+
+  return checks.filter(check => 
+    isAmountInRange(check.amount, amountMin, amountMax)
+  )
+}
+
+function applyHasActivatorFilter(checks: TransactionUI[], hasActivator: string[]): TransactionUI[] {
+  if (hasActivator.length === 0) return checks
+
+  const includeYes = hasActivator.includes('yes')
+  const includeNo = hasActivator.includes('no')
+
+  if (includeYes && includeNo) return checks
+
+  return checks.filter(check => {
+    const hasActivatorValue = !!(check.activatedByTelegramId)
+    return (includeYes && hasActivatorValue) || (includeNo && !hasActivatorValue)
+  })
+}
+
+// ============================================================================
+// ACTIONS
+// ============================================================================
+
+function openFilterPanel(): void {
+  // Copy current applied filters to temporary filters when opening the panel
+  tempFilters.statuses = [...appliedFilters.statuses]
+  tempFilters.creators = [...appliedFilters.creators]
+  tempFilters.activators = [...appliedFilters.activators]
+  tempFilters.tokens = [...appliedFilters.tokens]
+  tempFilters.dateRange = { ...appliedFilters.dateRange }
+  tempFilters.amountMin = appliedFilters.amountMin
+  tempFilters.amountMax = appliedFilters.amountMax
+  tempFilters.hasActivator = [...appliedFilters.hasActivator]
   
-  // Convert raw history data to TransactionUI format
+  isFilterOpen.value = true
+}
+
+function clearFilters(): void {
+  // Clear temporary filters
+  tempFilters.statuses = []
+  tempFilters.creators = []
+  tempFilters.activators = []
+  tempFilters.tokens = []
+  tempFilters.dateRange = { start: null, end: null }
+  tempFilters.amountMin = null
+  tempFilters.amountMax = null
+  tempFilters.hasActivator = []
+}
+
+function applyFilters(): void {
+  // Copy temporary filters to applied filters
+  appliedFilters.statuses = [...tempFilters.statuses]
+  appliedFilters.creators = [...tempFilters.creators]
+  appliedFilters.activators = [...tempFilters.activators]
+  appliedFilters.tokens = [...tempFilters.tokens]
+  appliedFilters.dateRange = { ...tempFilters.dateRange }
+  appliedFilters.amountMin = tempFilters.amountMin
+  appliedFilters.amountMax = tempFilters.amountMax
+  appliedFilters.hasActivator = [...tempFilters.hasActivator]
+  
+  // Close the filter panel
+  isFilterOpen.value = false
+}
+
+// ============================================================================
+// LIFECYCLE HOOKS
+// ============================================================================
+
+onMounted(async () => {
+  await historyStore.refreshHistory()
   await historyStore.convertHistoryToTransactions()
 })
 </script>
+
+<style scoped>
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1d1d1d;
+}
+
+.header-frosted {
+  backdrop-filter: blur(20px) contrast(1.0) saturate(40%);
+  -webkit-backdrop-filter: blur(20px) contrast(1.0) saturate(40%);
+  background: linear-gradient(
+    to bottom,
+    rgba(29, 29, 29, 0.4),
+    rgba(29, 29, 29, 0.2)
+  );
+}
+</style>
