@@ -106,6 +106,7 @@
   "invoiceIsPaid": "Invoice is paid",
   "activator": "Activator",
   "token": "Token",
+  "searchInvoice": "Search invoice",
   "pickADate": "Pick a date",
   "hasActivator": "Has activator",
   "amountRange": "Amount range",

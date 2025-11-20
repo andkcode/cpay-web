@@ -87,6 +87,7 @@
   "activator": "激活者",
   "token": "代币",
   "pickADate": "选择日期",
+  "searchInvoice": "搜索发票",
   "amountRange": "金额范围",
   "hasActivator": "有激活者",
   "insufficientBalance": "余额不足",

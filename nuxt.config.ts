@@ -3,17 +3,18 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   runtimeConfig: {
     public: {
-      apiBase: process.env.API_BASE || 'https://cpay-api-4fyr.onrender.com/api/v1',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:9091/api/v1',
       tokenImagesBase: '/api/images/tokens/',
-      botSecret: process.env.BOT_SECRET || 'some_test_token',
+      botSecret: process.env.NUXT_PUBLIC_BOT_SECRET || 'some_test_token',
+      devMode: process.env.NUXT_PUBLIC_DEV_MODE === 'true',
+      devTelegramId: process.env.NUXT_PUBLIC_DEV_TELEGRAM_ID || null,
     },
   },
 
   vite: {
     server: {
       proxy: {
-        '/api/images/tokens/': 'https://cpay-api-4fyr.onrender.com/images/tokens/',
-        '/avatars/': 'https://cpay-api-4fyr.onrender.com/avatars/',
+        '/api/images/tokens/': 'http://localhost:9091/images/tokens/',
       },
     },
   },
@@ -27,9 +28,9 @@ export default defineNuxtConfig({
   },
 
   plugins: [
-    '../plugins/history-store.client.ts',
     '../plugins/initAuth.client.ts',
-    '../plugins/persistedState.client.ts'
+    '../plugins/persistedState.client.ts',
+    '../plugins/history-store.client.ts',
   ],
 
   modules: [
@@ -85,40 +86,41 @@ export default defineNuxtConfig({
         'script-src': [
           "'self'",
           "'unsafe-inline'",
+          "http://localhost:9091",
           'https://telegram.org',
           "'nonce-telegram-web-app'",
-          'https://cpay-api-4fyr.onrender.com',
           "'sha256-n9bStvNIImG+4oVoAMrvKX/V5R5UovVgWLC5aLtdDZo='",
           "'sha256-3XXqWxI9OTxtuDlp6lPd/HCl8h/55xBZ5KCDXGLEL1g='",
-          "'sha256-PNbOhyo/90mlOdTzddmadkebIRFEXmlBVQ7uPC8R1qk='",
+          "'sha256-PNbOhyo/90mlOTzddmadkebIRFEXmlBVQ7uPC8R1qk='",
           "'sha256-vfmkgeJHzpIa0hOTii+o2j2q0uR9M3/uSBMEsFp8/e4='",
         ],
         'script-src-elem': [
           "'self'",
           "'unsafe-inline'",
           'https://telegram.org',
-          'https://cpay-api-4fyr.onrender.com',
+          "http://localhost:9091",
           "'nonce-telegram-web-app'",
         ],
         'img-src': [
           "'self'",
           'data:',
           'https:',
+          "http://localhost:9091",
           'https://api.iconify.design',
-          'https://cpay-api-4fyr.onrender.com',
           'https://www.gravatar.com',
           'https://*.netlify.app',
         ],
         'frame-ancestors': [
           "'self'",
           'https://web.telegram.org',
+          "http://localhost:9091",
           'https://*.telegram.org',
           'https://*.t.me',
           'https://cpay-mini-app.netlify.app',
         ],
         'connect-src': [
           "'self'",
-          'https://cpay-api-4fyr.onrender.com',
+          "http://localhost:9091",
           'https://cpay-mini-app.netlify.app',
           'https:',
           'wss:',

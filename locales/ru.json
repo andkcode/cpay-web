@@ -25,6 +25,7 @@
   "via": "через",
   "toThisAddress": "на этот адрес, иначе монеты будут потеряны.",
   "minDeposit": "Минимальный депозит:",
+  "searchInvoice": "Поиск счёта",
   "shareAddress": "Поделиться адресом",
   "depositAddress": "Адрес для депозита",
   "depositFromTON": "Депозит с кошелька TON",
