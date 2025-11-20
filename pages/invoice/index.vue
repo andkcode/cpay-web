@@ -1,7 +1,7 @@
 <template>
-  <div class="flex flex-col items-center justify-center w-full mt-5">
+  <div class="flex flex-col items-center justify-center w-full mt-16">
     <!-- Header -->
-    <section class="fixed flex-row flex header-frosted top-0 h-20 px-10 z-100 header-extreme max-w-[100%] w-full justify-between items-center">
+    <section class="fixed flex-row flex header-frosted top-0 h-20 px-12 z-100 header-extreme max-w-[100%] w-full justify-between items-center">
       <div class="flex flex-row space-x-2 px-4 py-2 bg-[#1d1d1d] border-2 border-[#2c2c2c] rounded-full">
         <UButton 
           class="text-base duration-400 hover:text-blue-600 active:text-blue-800 cursor-pointer px-0 py-0 bg-transparent active:bg-transparent hover:bg-transparent font-semibold uppercase text-[#9b9b9b]" 
@@ -690,17 +690,13 @@ onMounted(async () => {
 }
 
 .header-frosted {
-  backdrop-filter: blur(30px) contrast(1.1) saturate(150%);
-  -webkit-backdrop-filter: blur(30px) contrast(1.1) saturate(150%);
+  backdrop-filter: blur(20px) contrast(1.0) saturate(40%);
+  -webkit-backdrop-filter: blur(20px) contrast(1.0) saturate(40%);
   background: linear-gradient(
     to bottom,
-    rgba(29, 29, 29, 0.7),
-    rgba(29, 29, 29, 0.5)
+    rgba(29, 29, 29, 0.4),
+    rgba(29, 29, 29, 0.2)
   );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 
-    0 4px 30px rgba(0, 0, 0, 0.4),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.1);
 }
 
 
