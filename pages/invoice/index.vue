@@ -393,14 +393,14 @@ const statusOptions = computed<SelectItem[]>(() => [
 
 const creatorOptions = computed(() => 
   Array.from(filterOptions.value.creators).map(creator => ({
-    label: `${creator}`,
+    label: `@${creator}`,
     value: creator
   }))
 )
 
 const activatorOptions = computed(() => 
   Array.from(filterOptions.value.activators).map(activator => ({
-    label: `${activator}`,
+    label: `@${activator}`,
     value: activator
   }))
 )

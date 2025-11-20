@@ -341,6 +341,7 @@ export const useHistoryStore = defineStore('history', {
             creatorTelegramId: invoice.creatorTelegramId,
             activatedByUsername: invoice.activatedByUsername,
             activatedByTelegramId: invoice.activatedByTelegramId,
+            creatorTelegramUsername: invoice.creatorTelegramUsername,
           } as TransactionUI)
         })
 
