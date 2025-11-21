@@ -113,7 +113,7 @@
 
           <div
             class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
-            v-if="transaction.type === 'invoice'"
+            v-if="transaction.type === 'invoice' && transaction.description"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton
@@ -123,7 +123,7 @@
               </UButton>
               <div class="flex flex-col items-start space-y-0.5 justify-center">
                 <span class="text-xs text-[#9b9b9b]">{{ $t('description') }}</span>
-                <h3 class="text-sm text-white font-semibold">
+                <h3 class="flex flex-col items-start max-w-[62rem] break-all whitespace-pre-wrap">
                   {{ transaction.description }}
                 </h3>
               </div>
@@ -132,7 +132,7 @@
 
           <div
             class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
-            v-if="transaction.type === 'check' && transaction.note !== ''"
+            v-if="transaction.type === 'check' && transaction.note"
           >
             <div class="flex flex-row space-x-3 items-center">
               <UButton

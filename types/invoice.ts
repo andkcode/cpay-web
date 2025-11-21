@@ -3,6 +3,7 @@
 
 export interface InvoiceRequest {
   tokenSymbol: string
+  description: string
   amount: number
 }
 
