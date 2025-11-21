@@ -68,7 +68,6 @@
               ${{ (checkData.amount * getTokenPrice(checkData.token)).toFixed(2) }}
             </p>
           </div>
-          
         </div>
 
         <!-- Check ID Section -->
@@ -82,15 +81,15 @@
               <p class="font-semibold py-0.5 text-white text-sm truncate">
                 {{ formatCheckId(checkData.publicId) }}
               </p>
-            <Transition name="fade-scale" mode="out-in">
-              <UIcon
-                :key="copiedId"
-                :name="copiedId ? 'fluent-mdl2:accept-medium' : 'ci:copy'"
-                class="w-5 h-5 cursor-pointer rounded-sm text-[#9b9b9b] p-1 duration-300"
-                :class="copiedId ? 'bg-blue-600 text-white' : 'hover:bg-blue-600'"
-                @click="copyCheckId"
-              />
-            </Transition>
+              <Transition name="fade-scale" mode="out-in">
+                <UIcon
+                  :key="copiedId"
+                  :name="copiedId ? 'fluent-mdl2:accept-medium' : 'ci:copy'"
+                  class="w-5 h-5 cursor-pointer rounded-sm text-[#9b9b9b] p-1 duration-300"
+                  :class="copiedId ? 'bg-blue-600 text-white' : 'hover:bg-blue-600'"
+                  @click="copyCheckId"
+                />
+              </Transition>
             </div>
           </div>
         </div>
@@ -108,19 +107,33 @@
           </div>
         </div>
 
+        <!-- Creator Section -->
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
-          <img
-            class="rounded-full w-full h-full object-cover"
-            :src="avatar"
-            alt="User avatar"
-            loading="lazy"
-          />
+            <img
+              class="rounded-full w-full h-full object-cover"
+              :src="avatar"
+              alt="User avatar"
+              loading="lazy"
+            />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('checkCreator') }}</p>
             <p class="font-semibold text-white">
               @{{ checkData.creatorTelegramUsername }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Note Section -->
+        <div class="flex items-center space-x-3" v-if="checkData.type === 'create' && checkData.note">
+          <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
+            <UIcon name="streamline-plump:description-remix" class="text-white w-6 h-6" />
+          </div>
+          <div class="flex-1">
+            <p class="text-sm text-[#9b9b9b]">{{ $t('note') }}</p>
+            <p class="font-semibold text-white">
+              {{ checkData.note }}
             </p>
           </div>
         </div>
@@ -158,14 +171,14 @@
       v-if="!isLoading && !errorMessage" 
       class="w-full items-center justify-center flex flex-col from-black via-black to-transparent pt-6"
     >
-    <button
-      @click="shareCheck"
-      v-if="checkData.type === 'create'"
-      class="w-[calc(100%-2rem)] flex items-center justify-center gap-1 cursor-pointer mb-2 rounded-sm bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
-    >
-      <span>{{ $t('shareCheck') }}</span>
-      <UIcon name="material-symbols:share" class="w-4 h-4" />
-    </button>
+      <button
+        @click="shareCheck"
+        v-if="checkData.type === 'create'"
+        class="w-[calc(100%-2rem)] flex items-center justify-center gap-1 cursor-pointer mb-2 rounded-sm bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors"
+      >
+        <span>{{ $t('shareCheck') }}</span>
+        <UIcon name="material-symbols:share" class="w-4 h-4" />
+      </button>
       
       <button
         @click="goToHome"
@@ -228,6 +241,8 @@ const checkData = computed(() => {
   }
 })
 
+console.log(checkData.value)
+
 // ===========================
 // COMPUTED PROPERTIES
 // ===========================
@@ -270,7 +285,7 @@ const timeRemaining = computed(() => {
   if (hours > 0) {
     return `${hours}h ${minutes}m`
   } else if (minutes > 0) {
-    return `${minutes}m `
+    return `${minutes}m`
   } else {
     const seconds = Math.floor((diff % (1000 * 60)) / 1000)
     return `${seconds}s`
@@ -344,22 +359,22 @@ const copyCheckId = async () => {
 // Multilingual messages for sharing
 const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string) => string> = {
   en: (amount, token, checkId, username) =>
-    `\n💸 Amount: **${amount} ${token}**\n💎 Check ID:\`${checkId}\`\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
+    `\n💸 Amount: **${amount} ${token}**\n💎 Check ID: \`${checkId}\`\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
 
   es: (amount, token, checkId, username) =>
-    `\n💸 Cantidad: **${amount} ${token}**\n💎 ID del cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
+    `\n💸 Cantidad: **${amount} ${token}**\n💎 ID del cheque: \`${checkId}\`\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
 
   pr: (amount, token, checkId, username) =>
-    `\n💸 Quantia: **${amount} ${token}**\n💎 ID do cheque:\`${checkId}\`\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
+    `\n💸 Quantia: **${amount} ${token}**\n💎 ID do cheque: \`${checkId}\`\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
 
   ru: (amount, token, checkId, username) =>
-    `\n💸 Сумма: **${amount} ${token}**\n💎 ID чека:\`${checkId}\`\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
+    `\n💸 Сумма: **${amount} ${token}**\n💎 ID чека: \`${checkId}\`\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
 
   ar: (amount, token, checkId, username) =>
-    `\n💸 المبلغ: **${amount} ${token}**\n💎 معرف الشيك:\`${checkId}\`\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
+    `\n💸 المبلغ: **${amount} ${token}**\n💎 معرف الشيك: \`${checkId}\`\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
 
   zh: (amount, token, checkId, username) =>
-    `\n💸 金额: **${amount} ${token}**\n💎 支票ID:\`${checkId}\`\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
+    `\n💸 金额: **${amount} ${token}**\n💎 支票ID: \`${checkId}\`\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
 }
 
 /**
