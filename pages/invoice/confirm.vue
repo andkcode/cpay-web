@@ -21,7 +21,7 @@
         <img
           :src="getTokenIcon(token.symbol)"
           alt="token"
-          class="w-10 h-10 rounded-full"
+          class="w-11 h-11 rounded-full"
         />
         <div class="">
           <p class="text-sm text-[#9b9b9b]">{{ $t('totalAmount') }}</p>
@@ -54,7 +54,7 @@
       <!-- Creator Info -->
       <div class="flex items-center space-x-3">
         <div
-          class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full"
+          class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full"
         >
           <img
             class="rounded-full w-full h-full object-cover"
@@ -66,6 +66,18 @@
         <div class="flex flex-col items-start justify-between w-full">
           <p class="text-sm text-[#9b9b9b]">{{ $t('invoiceCreator') }}</p>
           <p class="font-semibold">@{{ telegramUsername }}</p>
+        </div>
+      </div>
+
+      <div class="flex items-start space-x-3">
+        <div
+          class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full"
+        >
+        <UIcon name="streamline-plump:description-remix" class="text-2xl" />
+        </div>
+        <div class="flex flex-col items-start max-w-[62rem] break-all whitespace-pre-wrap">
+          <p class="text-sm text-[#9b9b9b]">{{ $t('description') }}</p>
+          <p class="font-semibold">{{ description }}</p>
         </div>
       </div>
     </section>
@@ -111,16 +123,16 @@ const token = computed(() => {
   return tokenStore.getTokenBySymbol(symbol)
 })
 
+const description = computed(() => {
+  return String(route.query.description || '')
+})
+
 const invoiceAmount = computed(() => {
   return Number(route.query.amount || 0)
 })
 
 const fullAmount = computed(() => {
   return invoiceAmount.value
-})
-
-const description = computed(() => {
-  return String(route.query.description || '')
 })
 
 const telegramUsername = computed(() => {
@@ -160,6 +172,7 @@ const confirmInvoice = async () => {
             publicId: newInvoice.publicId,
             token: newInvoice.token,
             amount: newInvoice.amount,
+            description: newInvoice.description,
             creatorTelegramUsername: newInvoice.creatorTelegramUsername,
             statusInvoice: newInvoice.statusInvoice,
             createdAt: newInvoice.createdAt,
