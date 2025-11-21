@@ -342,24 +342,24 @@ const copyInvoiceId = async () => {
 }
 
 // Multilingual messages for sharing
-const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string) => string> = {
-  en: (amount, token, checkId, username) =>
-    `\n💰 Amount: **${amount} ${token}**\n🔖 Invoice ID: \`${checkId}\`\n👤 Issued by: @${username}`,
+const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string, description: string) => string> = {
+  en: (amount, token, checkId, username, description) =>
+    `\n💰 Amount: **${amount} ${token}**\n🔖 Invoice ID: \`${checkId}\`\n👤 Issued by: @${username}${description ? `\n📝 Description: ${description}` : ''}`,
 
-  es: (amount, token, checkId, username) =>
-    `\n💰 Monto: **${amount} ${token}**\n🔖 ID de Factura: \`${checkId}\`\n👤 Emitido por: @${username}`,
+  es: (amount, token, checkId, username, description) =>
+    `\n💰 Monto: **${amount} ${token}**\n🔖 ID de Factura: \`${checkId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descripción: ${description}` : ''}`,
 
-  pr: (amount, token, checkId, username) =>
-    `\n💰 Valor: **${amount} ${token}**\n🔖 ID da Fatura: \`${checkId}\`\n👤 Emitido por: @${username}`,
+  pr: (amount, token, checkId, username, description) =>
+    `\n💰 Valor: **${amount} ${token}**\n🔖 ID da Fatura: \`${checkId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descrição: ${description}` : ''}`,
 
-  ru: (amount, token, checkId, username) =>
-    `\n💰 Сумма: **${amount} ${token}**\n🔖 ID Счета: \`${checkId}\`\n👤 Выдан: @${username}`,
+  ru: (amount, token, checkId, username, description) =>
+    `\n💰 Сумма: **${amount} ${token}**\n🔖 ID Счета: \`${checkId}\`\n👤 Выдан: @${username}${description ? `\n📝 Описание: ${description}` : ''}`,
 
-  ar: (amount, token, checkId, username) =>
-    `\n💰 المبلغ: **${amount} ${token}**\n🔖 معرف الفاتورة: \`${checkId}\`\n👤 صادرة من: @${username}`,
+  ar: (amount, token, checkId, username, description) =>
+    `\n💰 المبلغ: **${amount} ${token}**\n🔖 معرف الفاتورة: \`${checkId}\`\n👤 صادرة من: @${username}${description ? `\n📝 الوصف: ${description}` : ''}`,
 
-  zh: (amount, token, checkId, username) =>
-    `\n💰 金额: **${amount} ${token}**\n🔖 发票ID: \`${checkId}\`\n👤 发行人: @${username}`,
+  zh: (amount, token, checkId, username, description) =>
+    `\n💰 金额: **${amount} ${token}**\n🔖 发票ID: \`${checkId}\`\n👤 发行人: @${username}${description ? `\n📝 描述: ${description}` : ''}`,
 }
 
 /**
@@ -373,7 +373,8 @@ const shareCheck = () => {
     invoiceData.value.amount,
     invoiceData.value.token,
     invoiceData.value.publicId,
-    telegramUsername.value
+    telegramUsername.value,
+    invoiceData.value.description
   )
   
   if (window.Telegram?.WebApp) {

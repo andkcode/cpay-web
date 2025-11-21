@@ -357,26 +357,25 @@ const copyCheckId = async () => {
 }
 
 // Multilingual messages for sharing
-const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string) => string> = {
-  en: (amount, token, checkId, username) =>
-    `\n💸 Amount: **${amount} ${token}**\n💎 Check ID: \`${checkId}\`\n👤 From: @${username}\n\n⏰ Claim it before it expires!`,
+const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string, note: string) => string> = {
+  en: (amount, token, checkId, username, note) =>
+    `\n💸 Amount: **${amount} ${token}**\n💎 Check ID: \`${checkId}\`\n👤 From: @${username}${note ? `\n📝 Note: ${note}` : ''}\n\n⏰ Claim it before it expires!`,
 
-  es: (amount, token, checkId, username) =>
-    `\n💸 Cantidad: **${amount} ${token}**\n💎 ID del cheque: \`${checkId}\`\n👤 De: @${username}\n\n⏰ ¡Reclámalo antes de que caduque!`,
+  es: (amount, token, checkId, username, note) =>
+    `\n💸 Cantidad: **${amount} ${token}**\n💎 ID del cheque: \`${checkId}\`\n👤 De: @${username}${note ? `\n📝 Nota: ${note}` : ''}\n\n⏰ ¡Reclámalo antes de que caduque!`,
 
-  pr: (amount, token, checkId, username) =>
-    `\n💸 Quantia: **${amount} ${token}**\n💎 ID do cheque: \`${checkId}\`\n👤 De: @${username}\n\n⏰ Reivindique antes que expire!`,
+  pr: (amount, token, checkId, username, note) =>
+    `\n💸 Quantia: **${amount} ${token}**\n💎 ID do cheque: \`${checkId}\`\n👤 De: @${username}${note ? `\n📝 Nota: ${note}` : ''}\n\n⏰ Reivindique antes que expire!`,
 
-  ru: (amount, token, checkId, username) =>
-    `\n💸 Сумма: **${amount} ${token}**\n💎 ID чека: \`${checkId}\`\n👤 От: @${username}\n\n⏰ Получите его до истечения срока!`,
+  ru: (amount, token, checkId, username, note) =>
+    `\n💸 Сумма: **${amount} ${token}**\n💎 ID чека: \`${checkId}\`\n👤 От: @${username}${note ? `\n📝 Примечание: ${note}` : ''}\n\n⏰ Получите его до истечения срока!`,
 
-  ar: (amount, token, checkId, username) =>
-    `\n💸 المبلغ: **${amount} ${token}**\n💎 معرف الشيك: \`${checkId}\`\n👤 من: @${username}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
+  ar: (amount, token, checkId, username, note) =>
+    `\n💸 المبلغ: **${amount} ${token}**\n💎 معرف الشيك: \`${checkId}\`\n👤 من: @${username}${note ? `\n📝 ملاحظة: ${note}` : ''}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
 
-  zh: (amount, token, checkId, username) =>
-    `\n💸 金额: **${amount} ${token}**\n💎 支票ID: \`${checkId}\`\n👤 来自: @${username}\n\n⏰ 在过期前领取!`,
+  zh: (amount, token, checkId, username, note) =>
+    `\n💸 金额: **${amount} ${token}**\n💎 支票ID: \`${checkId}\`\n👤 来自: @${username}${note ? `\n📝 备注: ${note}` : ''}\n\n⏰ 在过期前领取!`,
 }
-
 /**
  * Share check via Telegram - matches deposit page implementation
  */
@@ -388,7 +387,8 @@ const shareCheck = () => {
     checkData.value.amount,
     checkData.value.token,
     checkData.value.publicId,
-    telegramUsername.value
+    telegramUsername.value,
+    checkData.value.note
   )
   
   if (window.Telegram?.WebApp) {
