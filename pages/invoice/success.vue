@@ -125,7 +125,8 @@
           </div>
         </div>
 
-        <div class="flex items-center space-x-3" v-if="invoiceData.type === 'create'">
+
+        <div class="flex items-center space-x-3" v-if="invoiceData.type === 'create' && invoiceData.description || invoiceData.type === 'activate' && invoiceData.description">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
             <UIcon name="streamline-plump:description-remix" class="text-white w-6 h-6" />
           </div>
@@ -226,8 +227,6 @@ const invoiceData = computed(() => {
     return null
   }
 })
-
-console.log(invoiceData.value)
 
 // ===========================
 // COMPUTED PROPERTIES

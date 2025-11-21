@@ -159,6 +159,7 @@ const handleActivate = async () => {
             token: activateInvoice.token,
             amount: activateInvoice.amount,
             creatorTelegramUsername: activateInvoice.creatorTelegramUsername,
+            description: activateInvoice.description,
             type: 'activate',
           }),
         },
