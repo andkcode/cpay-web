@@ -126,13 +126,13 @@
         </div>
 
 
-        <div class="flex items-center space-x-3" v-if="invoiceData.type === 'create' && invoiceData.description || invoiceData.type === 'activate' && invoiceData.description">
+        <div class="flex items-start space-x-3" v-if="invoiceData.type === 'create' && invoiceData.description || invoiceData.type === 'activate' && invoiceData.description">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
             <UIcon name="streamline-plump:description-remix" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('description') }}</p>
-            <p class="font-semibold text-white">
+            <p class="font-semibold text-white flex flex-col items-start max-w-[62rem] break-all whitespace-pre-wrap">
               {{ invoiceData.description }}
             </p>
           </div>
