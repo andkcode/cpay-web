@@ -126,13 +126,13 @@
         </div>
 
         <!-- Note Section -->
-        <div class="flex items-center space-x-3" v-if="checkData.type === 'create' && checkData.note || checkData.type === 'activate' && checkData.note">
+        <div class="flex items-start space-x-3" v-if="checkData.type === 'create' && checkData.note || checkData.type === 'activate' && checkData.note">
           <div class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full flex-shrink-0">
             <UIcon name="streamline-plump:description-remix" class="text-white w-6 h-6" />
           </div>
           <div class="flex-1">
             <p class="text-sm text-[#9b9b9b]">{{ $t('note') }}</p>
-            <p class="font-semibold text-white">
+            <p class="font-semibold text-white flex flex-col items-start max-w-[62rem] break-all whitespace-pre-wrap">
               {{ checkData.note }}
             </p>
           </div>
