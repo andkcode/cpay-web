@@ -21,7 +21,7 @@
         <img
           :src="getTokenIcon(token.symbol)"
           alt="token"
-          class="w-10 h-10 rounded-full"
+          class="w-11 h-11 rounded-full"
         />
         <div class="">
           <p class="text-sm text-[#9b9b9b]">{{ $t('totalAmount') }}</p>
@@ -54,7 +54,7 @@
       <!-- Recipient Info -->
       <div class="flex items-center space-x-3">
         <div
-          class="w-9 h-9 flex items-center justify-center bg-blue-600 rounded-full"
+          class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full"
         >
           <img
             class="rounded-full w-full h-full object-cover"
@@ -69,11 +69,25 @@
         </div>
       </div>
 
+      <!-- Note Section -->
+      <div class="flex items-start space-x-3" v-if="note">
+        <div
+          class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full"
+        >
+          <UIcon name="streamline-plump:description-remix" class="text-2xl" />
+        </div>
+        <div class="flex flex-col items-start max-w-[62rem] break-all whitespace-pre-wrap">
+          <p class="text-sm text-[#9b9b9b]">{{ $t('note') }}</p>
+          <p class="font-semibold">{{ note }}</p>
+        </div>
+      </div>
+
+      <!-- Expiration Date -->
       <div class="flex items-center space-x-3">
         <div
-          class="w-9 h-9 flex items-center justify-center bg-yellow-600 rounded-full"
+          class="w-10 h-10 flex items-center justify-center bg-yellow-600 rounded-full"
         >
-        <UIcon
+          <UIcon
             name="pajamas:expire"
             class="text-white text-xl"
           />
@@ -126,6 +140,10 @@ const token = computed(() => {
   return tokenStore.getTokenBySymbol(symbol)
 })
 
+const note = computed(() => {
+  return String(route.query.note || '')
+})
+
 const checkAmount = computed(() => {
   return Number(route.query.amount || 0)
 })
@@ -164,11 +182,13 @@ const confirmCheck = async () => {
     console.log('Creating check with:', {
       amount: checkAmount.value,
       tokenSymbol: token.value.symbol,
+      note: note.value,
     })
     
     const newCheck = await createCheck({
       amount: checkAmount.value,
       tokenSymbol: token.value.symbol,
+      note: note.value,
     })
 
     console.log('Check created successfully:', newCheck)
@@ -181,6 +201,7 @@ const confirmCheck = async () => {
             publicId: newCheck.publicId,
             token: newCheck.token,
             amount: newCheck.amount,
+            note: newCheck.note,
             creatorTelegramUsername: newCheck.creatorTelegramUsername,
             statusCheck: newCheck.statusCheck,
             createdAt: newCheck.createdAt,
