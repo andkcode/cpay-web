@@ -159,6 +159,7 @@ const handleActivate = async () => {
             token: activateCheck.token,
             amount: activateCheck.amount,
             creatorTelegramUsername: activateCheck.creatorTelegramUsername,
+            note: activateCheck.note,
             type: 'activate',
           }),
         },
