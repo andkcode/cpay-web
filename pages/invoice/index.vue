@@ -41,11 +41,13 @@
           title="Filter Invoices"
           :close="{ color: 'neutral', variant: 'outline', class: 'rounded-full cursor-pointer' }"
         >
+          <UChip :color="hasActiveFilters ? 'primary' : 'error'" size="sm">
           <UButton
-            icon="solar:filter-linear"
-            class="cursor-pointer px-0 py-0 mx-4 text-[1.5rem] bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
+            icon="heroicons-outline:filter"
+            class="cursor-pointer primary flex self-center z-100 justify-self-center px-0 py-0 pr-4 bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
             @click="openFilterPanel"
           />
+          </UChip>
           
           <template #body>
             <div class="flex flex-col space-y-4">
@@ -60,19 +62,10 @@
                   :value-key="'id'"
                   color="secondary"
                   variant="soft"
+                  class="text-[1rem] w-full"
                   icon="i-lucide-search"
                   :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                 >
-                  <template #leading="{ modelValue, ui }">
-                    <UChip
-                      v-if="modelValue"
-                      v-bind="modelValue.chip"
-                      inset
-                      standalone
-                      :size="ui.itemLeadingChipSize()"
-                      :class="ui.itemLeadingChip()"
-                    />
-                  </template>
                 </USelect>
               </div>
 
@@ -80,7 +73,6 @@
               <div class="flex flex-col space-y-2">
                 <h1 class="text-white text-[1rem]">{{ $t('creator') }}</h1>
                 <div class="flex flex-row text-center items-center justify-start space-x-2">
-                  <span class="text-[1rem] bg-blue-600 text-center rounded-[0.5rem] px-1.5 py-0.5">@</span>
                   <UInputMenu
                     v-model="tempFilters.creators"
                     placeholder="Creator"
@@ -89,8 +81,8 @@
                     :items="creatorOptions"
                     color="secondary"
                     variant="soft"
-                    icon="i-lucide-search"
-                    class="w-full"
+                    icon="basil:user-outline"
+                    class="w-full text-[1rem]"
                     :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                   />
                 </div>
@@ -100,7 +92,6 @@
               <div class="flex flex-col space-y-2">
                 <h1 class="text-white text-[1rem]">{{ $t('activator') }}</h1>
                 <div class="flex flex-row text-center items-center justify-start space-x-2">
-                <span class="text-[1rem] bg-blue-600 text-center rounded-[0.5rem] px-1.5 py-0.5">@</span>
                 <UInputMenu
                   v-model="tempFilters.activators"
                   placeholder="Activator"
@@ -109,8 +100,8 @@
                   :items="activatorOptions"
                   color="secondary"
                   variant="soft"
-                  class="w-full"
-                  icon="i-lucide-search"
+                  class="text-[1rem] w-full"
+                  icon="material-symbols:check-rounded"
                   :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                 />
                   </div>
@@ -127,7 +118,8 @@
                   :items="tokenOptions"
                   color="secondary"
                   variant="soft"
-                  icon="i-lucide-search"
+                  icon="tabler:coin"
+                  class="text-[1rem] w-full"
                   :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                 />
               </div>
@@ -135,8 +127,9 @@
               <!-- Date Range Filter -->
               <div class="flex flex-col space-y-2">
                 <h1 class="text-white text-[1rem]">{{ $t('date') }}</h1>
-                <UPopover>
-                  <UButton color="neutral" variant="subtle" icon="i-lucide-calendar">
+                <div class="flex flex-row space-x-2">
+                <UPopover class="flex-1">
+                  <UButton variant="soft" color="secondary" class="w-full text-[1rem] text-[#5c7089] bg-[#152034] " icon="i-lucide-calendar">
                     {{ formatDateRange(tempFilters.dateRange) }}
                   </UButton>
                   <template #content>
@@ -148,6 +141,8 @@
                     />
                   </template>
                 </UPopover>
+                 <UButton v-if="tempFilters.dateRange.end !== null" icon="proicons:cancel" class="py-1 px-1.5 cursor-pointer text-[1.5rem] bg-blue-600 rounded-sm active:bg-blue-800 hover:bg-blue-600 text-white" @click="clearDateRange"/>
+                </div>
               </div>
 
               <!-- Amount Range Filter -->
@@ -158,7 +153,7 @@
                       v-model="tempFilters.amountMin"
                       :min="0"
                       :step="0.1"
-                      :default-value="0.00"
+                      :default-value="0.10"
                       variant="soft"
                       placeholder="Min"
                       color="secondary"
@@ -173,9 +168,10 @@
                       :increment="{ color: 'secondary', variant: 'solid', size: 'xs' }"
                       :decrement="{ color: 'secondary', variant: 'solid', size: 'xs' }"
                     />
+                    <UButton icon="proicons:cancel" class="py-1 px-1.5 cursor-pointer text-[1.5rem] bg-blue-600 rounded-sm active:bg-blue-800 hover:bg-blue-600 text-white" @click="clearAmountRange"/>
                     <UInputNumber
                       v-model="tempFilters.amountMax"
-                      :min="tempFilters.amountMin || 0.1"
+                      :min="tempFilters.amountMin || 0"
                       variant="soft"
                       :default-value="0.00"
                       :step="0.1"
@@ -196,7 +192,7 @@
                 </div>
 
               <!-- Has Activator Filter -->
-              <div class="flex flex-col space-y-2">
+              <div class="flex flex-col space-y-2 w-full">
                 <h1 class="text-white text-[1rem]">{{ $t('hasActivator') }}</h1>
                 <UCheckboxGroup
                   v-model="tempFilters.hasActivator"
@@ -206,6 +202,11 @@
                   orientation="horizontal"
                   :items="activatorCheckboxOptions"
                   color="secondary"
+                  :ui="{
+                    container: 'flex w-full items-center justify-center',
+                    item: 'flex text-start h-[2.5rem] justify-center self-center w-full cursor-pointer',
+                    label: 'top-[7px] absolute',
+                  }"
                 />
               </div>
             </div>
@@ -322,8 +323,8 @@ const tempFilters = reactive<FilterState>({
   activators: [],
   tokens: [],
   dateRange: { start: null, end: null },
-  amountMin: 0.00,
-  amountMax: 0.10,
+  amountMin: null,
+  amountMax: null,
   hasActivator: []
 })
 
@@ -335,8 +336,8 @@ const appliedFilters = reactive<FilterState>({
   activators: [],
   tokens: [],
   dateRange: { start: null, end: null },
-  amountMin: 0.00,
-  amountMax: 0.10,
+  amountMin: null,
+  amountMax: null,
   hasActivator: []
 })
 
@@ -429,6 +430,15 @@ const activatorCheckboxOptions: CheckboxGroupItem[] = [
   { label: 'Yes', id: 'yes' },
   { label: 'No', id: 'no' }
 ]
+
+const clearDateRange = () => {
+  tempFilters.dateRange = { start: null, end: null }
+}
+
+const clearAmountRange = () => {
+  tempFilters.amountMin = null
+  tempFilters.amountMax = null
+}
 
 const searchPlaceholder = computed(() => 
   isSearchFocused.value ? '' : $t('searchInvoice')
@@ -673,6 +683,7 @@ onMounted(async () => {
   await historyStore.refreshHistory()
   await historyStore.convertHistoryToTransactions()
 })
+
 </script>
 
 <style scoped>
