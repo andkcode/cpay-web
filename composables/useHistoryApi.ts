@@ -13,6 +13,8 @@ export interface TransactionUI {
   publicId: string
   amount: number
   chain: string
+  note: string
+  description: string
   token: string
   tokenId: number
   tokenPrice: number
@@ -139,6 +141,8 @@ export function useHistoryApi() {
     const chain = read<string>(txRaw, ['chain', 'network', 'blockchain', 'chain_name'], '') ?? ''
     const publicId = read<string>(txRaw, ['publicId', 'public_id'], '') ?? ''
     const amount = Number(read(txRaw, ['amount', 'value'], 0) as unknown) || 0
+    const note = read<string>(txRaw, ['note'], '') ?? ''
+    const description = read<string>(txRaw, ['description'], '') ?? ''
     const tokenId = Number(read(txRaw, ['tokenId', 'token_id'], tokenIdFromArg) as unknown) || Number(tokenIdFromArg || 0)
     const tokenPrice = Number(read(txRaw, ['tokenPrice', 'price', 'token_price'], 0) as unknown) || 0
     const date = (read<string>(txRaw, ['createdAt', 'created_at', 'timestamp'], new Date().toISOString()) ?? '') as string
@@ -155,8 +159,10 @@ export function useHistoryApi() {
       publicId,
       chain,
       amount,
+      note,
       token: symbol,
       tokenId,
+      description,
       tokenPrice,
       date,
       status: normalizeStatus(rawStatus),

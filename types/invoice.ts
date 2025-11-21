@@ -26,6 +26,7 @@ export interface Invoice {
   activatedByTelegramId: number
   activatedByUsername: string
   amount: number
+  description: string
   createdAt: string
   creatorTelegramId: number
   creatorTelegramUsername: string
