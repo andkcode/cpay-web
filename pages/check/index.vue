@@ -385,10 +385,10 @@ const filterOptions = computed<FilterOptions>(() => {
 
 const statusOptions = computed<SelectItem[]>(() => [
   {
-    label: 'Active',
-    value: 'active',
-    id: 'active',
-    chip: { color: 'success' }
+    label: 'Pending',
+    value: 'pending',
+    id: 'pending',
+    chip: { color: 'warning' }
   },
   {
     label: 'Activated',
@@ -406,7 +406,7 @@ const statusOptions = computed<SelectItem[]>(() => [
     label: 'Expired',
     value: 'expired',
     id: 'expired',
-    chip: { color: 'warning' }
+    chip: { color: 'neutral' }
   }
 ])
 
