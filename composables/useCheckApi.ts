@@ -13,6 +13,7 @@ export interface Check {
   activatedByTelegramId: number
   activatedByUsername: string
   amount: number
+  note: string
   createdAt: string
   creatorTelegramId: number
   creatorTelegramUsername: string
@@ -23,6 +24,7 @@ export interface Check {
 export interface CheckPayload {
   amount: number
   tokenSymbol: string
+  note: string
   [key: string]: any
 }
 
