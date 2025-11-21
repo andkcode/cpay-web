@@ -351,6 +351,8 @@ const invoiceTransactions = computed<TransactionUI[]>(() => {
   )
 })
 
+console.log(invoiceTransactions.value)
+
 const filterOptions = computed<FilterOptions>(() => {
   const options: FilterOptions = {
     statuses: new Set(),

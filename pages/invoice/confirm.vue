@@ -69,7 +69,7 @@
         </div>
       </div>
 
-      <div class="flex items-start space-x-3">
+      <div class="flex items-start space-x-3" v-if="description">
         <div
           class="w-10 h-10 flex items-center justify-center bg-blue-600 rounded-full"
         >
@@ -151,15 +151,10 @@ const confirmInvoice = async () => {
   }
 
   try {
-    console.log('Creating invoice with:', {
-      amount: invoiceAmount.value,
-      tokenSymbol: token.value.symbol,
-      description: description.value,
-    })
-    
     const newInvoice = await createInvoice({
       amount: invoiceAmount.value,
       tokenSymbol: token.value.symbol,
+      description: description.value,
     })
 
     console.log('Invoice created successfully:', newInvoice)
