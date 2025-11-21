@@ -113,6 +113,44 @@
 
           <div
             class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+            v-if="transaction.type === 'invoice'"
+          >
+            <div class="flex flex-row space-x-3 items-center">
+              <UButton
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+              >
+                <UIcon name="streamline-plump:description-remix" class="w-6 h-6" />
+              </UButton>
+              <div class="flex flex-col items-start space-y-0.5 justify-center">
+                <span class="text-xs text-[#9b9b9b]">{{ $t('description') }}</span>
+                <h3 class="text-sm text-white font-semibold">
+                  {{ transaction.description }}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
+            v-if="transaction.type === 'check' && transaction.note !== ''"
+          >
+            <div class="flex flex-row space-x-3 items-center">
+              <UButton
+                class="flex items-center justify-center rounded-full w-10 h-10 bg-blue-800 text-white transition-colors duration-200 hover:bg-blue-700 active:bg-blue-600"
+              >
+                <UIcon name="streamline-plump:description-remix" class="w-6 h-6" />
+              </UButton>
+              <div class="flex flex-col items-start space-y-0.5 justify-center">
+                <span class="text-xs text-[#9b9b9b]">{{ $t('note') }}</span>
+                <h3 class="text-sm text-white font-semibold">
+                  {{ transaction.note }}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="flex flex-row items-center w-full justify-between space-x-2 overflow-hidden cursor-default rounded-xl transition-colors duration-200"
             v-if="transaction.activatedByUsername && (transaction.type === 'invoice' || transaction.type === 'check')"
           >
             <div class="flex flex-row space-x-3 items-center">
