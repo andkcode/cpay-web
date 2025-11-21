@@ -57,8 +57,8 @@
                 placeholder=" "
                 id="amount"
                 class="peer w-full py-2.5 px-4 outline-none bg-transparent"
-                @input="validateAmountAfterDot"
-                @paste="validateAmountAfterDot"
+                @input="validateCheckAmount"
+                @paste="validateCheckAmount"
               />
               <label
                 for="amount"
@@ -80,17 +80,81 @@
               {{ amountError }}
             </p>
           </div>
+
+          <UButton 
+            @click="showNote = true" 
+            v-if="!showNote"
+            class="bg-transparent font-semibold cursor-pointer hover:bg-transparent active:bg-transparent px-0 py-0 text-blue-600"
+            :label="$t('addNote')"
+            icon="ic:round-plus" 
+          />
+          
+          <div class="space-y-2" v-if="showNote">
+            <div
+              class="relative w-full rounded-[0.8rem] border-2 transition-all duration-200"
+              :class="noteClass"
+            >
+              <textarea
+                v-model="note"
+                autoresize
+                rows="6"
+                maxrows="10"
+                placeholder=" "
+                id="note"
+                name="note"
+                class="peer w-full py-2.5 px-4 bg-transparent outline-none resize-none"
+              />
+              <label
+                for="note"
+                class="absolute left-4 top-2.5 text-sm transition-all peer-placeholder-shown:top-2.5 peer-focus:left-3 peer-placeholder-shown:text-base peer-placeholder-shown:text-[#9b9b9b] peer-focus:top-[-0.55rem] peer-focus:px-1 peer-focus:bg-[#1d1d1d] peer-focus:font-semibold peer-focus:text-xs peer-[&:not(:placeholder-shown)]:top-[-0.55rem] peer-[&:not(:placeholder-shown)]:bg-[#1d1d1d] peer-[&:not(:placeholder-shown)]:left-3 peer-[&:not(:placeholder-shown)]:text-xs peer-[&:not(:placeholder-shown)]:px-1 peer-[&:not(:placeholder-shown)]:text-[#9b9b9b] peer-[&:not(:placeholder-shown)]:font-semibold"
+              >
+                {{ $t('note') }}
+              </label>
+            </div>
+            <p v-if="noteError" class="text-red-500 text-sm px-4">
+              {{ noteError }}
+            </p>
+            
+            <!-- Remove Note Button (OUTSIDE the modal) -->
+            <div class="flex justify-end">
+              <UButton
+                @click="!note.trim() ? removeNote() : (modalRef = true)"
+                class="bg-transparent justify-self-end font-semibold cursor-pointer hover:bg-blue-700 active:bg-blue-700 transition-colors rounded-sm duration-200 px-2 py-2 bg-blue-600 text-white"
+                :label="$t('removeNote')"
+                icon="material-symbols:delete-outline" 
+              />
+            </div>
+          </div>
         </div>
       </div>
 
       <p v-if="createError" class="text-red-500 text-sm">{{ createError }}</p>
     </section>
 
+    <!-- Modal for confirming note removal -->
+    <UModal v-model:open="modalRef"
+      title="Are you sure you want to remove your note?"
+      description="Seems like you have something here..."
+      :close="{
+        color: 'neutral',
+        variant: 'outline',
+        class: 'rounded-full cursor-pointer'
+      }"
+      scrollable
+    >
+      <template #body>
+        <Placeholder class="flex items-center justify-between space-x-6 flex-row">
+          <UButton label="Close" @click="closeModal" class="cursor-pointer px-2 py-2 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-700"/>
+          <UButton label="Remove" class="cursor-pointer px-2 py-2 bg-red-600 hover:bg-red-700 active:bg-red-700 text-white" @click="removeNote" />
+        </Placeholder>
+      </template>
+    </UModal>
+
     <!-- Continue Button -->
     <button
       @click="confirmCheck"
       class="bottom-2 w-[calc(100%-2rem)] cursor-pointer fixed rounded-sm justify-center items-center bg-blue-600 hover:bg-blue-800 active:bg-blue-800 text-white font-semibold py-2 px-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600"
-      :disabled="isCreatingCheck"
+      :disabled="!isValid || isCreatingCheck"
     >
       {{ isCreatingCheck ? $t('creating') : $t('continue') }}
     </button>
@@ -108,7 +172,22 @@ import { useAuthStore } from '@/stores/useAuthStore'
 
 // ---------- STATE ----------
 const checkAmount = ref('')
+const note = ref('')
+const noteError = ref('')
 const amountError = ref('')
+const showNote = ref(false)
+const modalRef = ref(false)
+
+// ---------- METHODS ----------
+const closeModal = () => {
+  modalRef.value = false
+}
+
+const removeNote = () => {
+  note.value = ''
+  showNote.value = false
+  modalRef.value = false
+}
 
 // ---------- STORES ----------
 const route = useRoute()
@@ -169,27 +248,56 @@ const amountInputClass = computed(() =>
   amountError.value ? 'border-red-500' : 'border-[#2c2c2c] focus-within:border-blue-600'
 )
 
-// ---------- METHODS ----------
-const validateAmountInput = () => {
-  const value = checkAmount.value
+const noteClass = computed(() =>
+  noteError.value
+    ? 'border-red-500'
+    : 'border-[#2c2c2c] focus-within:border-blue-600'
+)
 
-  // Check total length of the input (excluding decimal point)
+// ---------- METHODS ----------
+const validateCheckAmount = () => {
+  let raw = checkAmount.value
+
+  // Always convert to string because input type=number may produce a number
+  let value = String(raw).trim()
+
+  // Replace commas with dots
+  value = value.replace(',', '.')
+
+  // Prevent invalid characters
+  if (!/^\d*\.?\d*$/.test(value)) {
+    amountError.value = 'Invalid characters in amount'
+    return false
+  }
+
+  // Prevent multiple dots
+  if ((value.match(/\./g) || []).length > 1) {
+    amountError.value = 'Invalid decimal format'
+    return false
+  }
+
+  // Limit to 19 digits (excluding dot)
   const digitsOnly = value.replace('.', '')
   if (digitsOnly.length > 19) {
     amountError.value = 'Amount cannot exceed 19 digits'
-    checkAmount.value = value.slice(0, -1) // Remove last character
+    return false
+  }
+
+  // Prevent "." or empty
+  if (!value || value === '.') {
+    amountError.value = 'Amount must be greater than 0'
     return false
   }
 
   const amount = Number(value)
 
-  if (!value || isNaN(amount) || amount <= 0) {
+  if (isNaN(amount) || amount <= 0) {
     amountError.value = 'Amount must be greater than 0'
     return false
   }
 
   if (!token.value) {
-    amountError.value = 'Invalid token'
+    amountError.value = 'Invalid token selected'
     return false
   }
 
@@ -199,7 +307,7 @@ const validateAmountInput = () => {
   }
 
   if (token.value.minCheck && amount < token.value.minCheck) {
-    amountError.value = `Min. amount is ${token.value.minWithdrawal} ${token.value.symbol}`
+    amountError.value = `Min. amount is ${token.value.minCheck} ${token.value.symbol}`
     return false
   }
 
@@ -207,29 +315,42 @@ const validateAmountInput = () => {
   return true
 }
 
+const validateNote = () => {
+  if (note.value.length > 1000) {
+    noteError.value = 'Note is too long'
+    return false
+  }
+  noteError.value = ''
+  return true
+}
+
 const confirmCheck = async () => {
-  // Clear previous errors
   amountError.value = ''
-  
-  // Validate inputs
-  const isAmountValid = validateAmountInput()
+  noteError.value = ''
+
+  const isAmountValid = validateCheckAmount()
+  const isNoteValid = validateNote()
 
   if (!token.value) {
     amountError.value = 'Invalid token selected'
     return
   }
 
-  if (!isAmountValid) {
-    return
-  }
+  if (!isAmountValid || !isNoteValid) return
 
   try {
+    const query: Record<string, string> = {
+      token: token.value.symbol,
+      amount: checkAmount.value,
+    }
+
+    if (note.value.trim() !== '') {
+      query.note = note.value
+    }
+
     router.push({
       path: '/check/confirm',
-      query: {
-        token: token.value.symbol,
-        amount: checkAmount.value,
-      },
+      query,
     })
   } catch (error) {
     console.error('[CheckCreate] Failed to create check:', error)
@@ -251,5 +372,22 @@ input::-webkit-inner-spin-button {
 }
 input[type='number'] {
   -moz-appearance: textfield;
+}
+
+textarea::-webkit-scrollbar {
+  width: 4px;
+}
+
+textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+textarea::-webkit-scrollbar-thumb {
+  background: #2c2c2c;
+  border-radius: 2px;
+}
+
+textarea::-webkit-scrollbar-thumb:hover {
+  background: #3c3c3c;
 }
 </style>
