@@ -102,6 +102,7 @@
   "checkActivated": "Check Activated",
   "requestedAnInvoice": "Requested an invoice",
   "paidAnInvoice": "Paid an invoice",
+  "searchCheck": "Search check",
   "insufficientBalance": "Insufficient balance",
   "invoiceIsPaid": "Invoice is paid",
   "activator": "Activator",

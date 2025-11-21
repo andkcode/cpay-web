@@ -85,6 +85,7 @@
   "invoiceHasBeenActivatedSuccessfully": "发票已成功激活",
   "check": "支票",
   "activator": "激活者",
+  "searchCheck": "搜索支票",
   "token": "代币",
   "pickADate": "选择日期",
   "searchInvoice": "搜索发票",
