@@ -335,9 +335,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { CalendarDate, getLocalTimeZone } from '@internationalized/date'
 import type { SelectItem, CheckboxGroupItem } from '@nuxt/ui'
 import type { TransactionUI } from '@/composables/useHistoryApi'
-import Spinner from '@/components/Spinner.vue'
 import TransactionLabel from '@/components/TransactionLabel.vue'
-import type { Transaction } from 'ethers'
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -388,15 +386,6 @@ const isFilterOpen = ref(false)
 const currentSort = ref<SortOption>('date')
 const sortDirection = ref<SortDirection>('desc')
 
-function setSortOption(option: SortOption): void {
-  currentSort.value = option
-}
-
-function toggleSortDirection(): void {
-  sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
-}
-
-
 const sortOptions = [
   { label: 'Date', value: 'date' as SortOption, icon: 'heroicons:calendar-20-solid' },
   { label: 'Amount', value: 'amount' as SortOption, icon: 'heroicons:currency-dollar-20-solid' },
@@ -406,8 +395,7 @@ const sortOptions = [
   { label: 'Token', value: 'token' as SortOption, icon: 'heroicons:cube-20-solid' }
 ]
 
-
-// Temporary filters (edited in the slideover, not applied yet)
+// Temporary filters (edited in the slideover)
 const tempFilters = reactive<FilterState>({
   search: '',
   statuses: [],
@@ -420,7 +408,7 @@ const tempFilters = reactive<FilterState>({
   hasActivator: []
 })
 
-// Applied filters (actually used for filtering the checks)
+// Applied filters (actually used for filtering)
 const appliedFilters = reactive<FilterState>({
   search: '',
   statuses: [],
@@ -529,15 +517,6 @@ const activatorCheckboxOptions: CheckboxGroupItem[] = [
   { label: 'No', id: 'no' }
 ]
 
-const clearDateRange = () => {
-  tempFilters.dateRange = { start: null, end: null }
-}
-
-const clearAmountRange = () => {
-  tempFilters.amountMin = null
-  tempFilters.amountMax = null
-}
-
 const searchPlaceholder = computed(() => 
   isSearchFocused.value ? '' : $t('searchCheck')
 )
@@ -562,13 +541,13 @@ const hasActiveFilters = computed(() => {
 })
 
 // ============================================================================
-// COMPUTED PROPERTIES - FILTERING LOGIC (uses appliedFilters)
+// COMPUTED PROPERTIES - FILTERING & SORTING
 // ============================================================================
 
 const displayedChecks = computed<TransactionUI[]>(() => {
   let filtered = [...checkTransactions.value]
 
-  // Use appliedFilters instead of tempFilters
+  // Apply all filters
   filtered = applySearchFilter(filtered, appliedFilters.search)
   filtered = applyStatusFilter(filtered, appliedFilters.statuses)
   filtered = applyCreatorFilter(filtered, appliedFilters.creators)
@@ -578,11 +557,12 @@ const displayedChecks = computed<TransactionUI[]>(() => {
   filtered = applyAmountRangeFilter(filtered, appliedFilters.amountMin, appliedFilters.amountMax)
   filtered = applyHasActivatorFilter(filtered, appliedFilters.hasActivator)
 
+  // Sort the filtered results
   return sortChecks(filtered, currentSort.value, sortDirection.value)
 })
 
 // ============================================================================
-// PURE UTILITY FUNCTIONS
+// UTILITY FUNCTIONS
 // ============================================================================
 
 function normalizeStatus(status: string): string {
@@ -606,29 +586,9 @@ function isAmountInRange(amount: number, min: number | null, max: number | null)
   return true
 }
 
-function formatDateRange(dateRange: DateRange): string {
-  if (!dateRange.start && !dateRange.end) {
-    return $t('pickADate')
-  }
-
-  if (dateRange.start && !dateRange.end) {
-    return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-      calendarDateToDate(dateRange.start)
-    )
-  }
-
-  if (dateRange.start && dateRange.end) {
-    const startFormatted = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-      calendarDateToDate(dateRange.start)
-    )
-    const endFormatted = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(
-      calendarDateToDate(dateRange.end)
-    )
-    return `${startFormatted} - ${endFormatted}`
-  }
-
-  return $t('pickADate')
-}
+// ============================================================================
+// SORTING FUNCTION (FIXED)
+// ============================================================================
 
 function sortChecks(
   checks: TransactionUI[],
@@ -642,16 +602,25 @@ function sortChecks(
     let comparison = 0
 
     switch (sortBy) {
-      case 'date':
-        comparison = new Date(a.date).getTime() - new Date(b.date).getTime()
+      case 'date': {
+        const dateA = new Date(a.date).getTime()
+        const dateB = new Date(b.date).getTime()
+        comparison = dateA - dateB
         break
+      }
 
-      case 'amount':
+      case 'amount': {
         comparison = a.amount - b.amount
         break
+      }
 
       case 'status': {
-        const statusOrder = { 'pending': 1, 'activated': 2, 'cancelled': 3, 'expired': 4 }
+        const statusOrder: Record<string, number> = { 
+          'pending': 1, 
+          'activated': 2, 
+          'cancelled': 3, 
+          'expired': 4 
+        }
         const statusA = normalizeStatus(a.statusCheck || '')
         const statusB = normalizeStatus(b.statusCheck || '')
         comparison = (statusOrder[statusA] || 999) - (statusOrder[statusB] || 999)
@@ -659,15 +628,15 @@ function sortChecks(
       }
 
       case 'creator': {
-        const creatorA = (a.creatorTelegramId || '').toString().toLowerCase()
-        const creatorB = (b.creatorTelegramId || '').toString().toLowerCase()
+        const creatorA = (a.creatorTelegramUsername || '').toLowerCase()
+        const creatorB = (b.creatorTelegramUsername || '').toLowerCase()
         comparison = creatorA.localeCompare(creatorB)
         break
       }
 
       case 'activator': {
-        const activatorA = (a.activatedByTelegramId || '').toString().toLowerCase()
-        const activatorB = (b.activatedByTelegramId || '').toString().toLowerCase()
+        const activatorA = (a.activatedByUsername || '').toLowerCase()
+        const activatorB = (b.activatedByUsername || '').toLowerCase()
         comparison = activatorA.localeCompare(activatorB)
         break
       }
@@ -678,9 +647,6 @@ function sortChecks(
         comparison = tokenA.localeCompare(tokenB)
         break
       }
-
-      default:
-        comparison = 0
     }
 
     return comparison * multiplier
@@ -690,7 +656,7 @@ function sortChecks(
 }
 
 // ============================================================================
-// FILTER FUNCTIONS (PURE)
+// FILTER FUNCTIONS
 // ============================================================================
 
 function applySearchFilter(checks: TransactionUI[], search: string): TransactionUI[] {
@@ -783,45 +749,66 @@ function applyHasActivatorFilter(checks: TransactionUI[], hasActivator: string[]
 // ACTIONS
 // ============================================================================
 
+function setSortOption(option: SortOption): void {
+  currentSort.value = option
+}
+
+function toggleSortDirection(): void {
+  sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
+}
+
 function openFilterPanel(): void {
-  // Copy current applied filters to temporary filters when opening the panel
-  tempFilters.statuses = [...appliedFilters.statuses]
-  tempFilters.creators = [...appliedFilters.creators]
-  tempFilters.activators = [...appliedFilters.activators]
-  tempFilters.tokens = [...appliedFilters.tokens]
-  tempFilters.dateRange = { ...appliedFilters.dateRange }
-  tempFilters.amountMin = appliedFilters.amountMin
-  tempFilters.amountMax = appliedFilters.amountMax
-  tempFilters.hasActivator = [...appliedFilters.hasActivator]
+  // Copy current applied filters to temporary filters
+  Object.assign(tempFilters, {
+    statuses: [...appliedFilters.statuses],
+    creators: [...appliedFilters.creators],
+    activators: [...appliedFilters.activators],
+    tokens: [...appliedFilters.tokens],
+    dateRange: { ...appliedFilters.dateRange },
+    amountMin: appliedFilters.amountMin,
+    amountMax: appliedFilters.amountMax,
+    hasActivator: [...appliedFilters.hasActivator]
+  })
   
   isFilterOpen.value = true
 }
 
 function clearFilters(): void {
-  // Clear temporary filters
-  tempFilters.statuses = []
-  tempFilters.creators = []
-  tempFilters.activators = []
-  tempFilters.tokens = []
-  tempFilters.dateRange = { start: null, end: null }
-  tempFilters.amountMin = null
-  tempFilters.amountMax = null
-  tempFilters.hasActivator = []
+  Object.assign(tempFilters, {
+    statuses: [],
+    creators: [],
+    activators: [],
+    tokens: [],
+    dateRange: { start: null, end: null },
+    amountMin: null,
+    amountMax: null,
+    hasActivator: []
+  })
 }
 
 function applyFilters(): void {
   // Copy temporary filters to applied filters
-  appliedFilters.statuses = [...tempFilters.statuses]
-  appliedFilters.creators = [...tempFilters.creators]
-  appliedFilters.activators = [...tempFilters.activators]
-  appliedFilters.tokens = [...tempFilters.tokens]
-  appliedFilters.dateRange = { ...tempFilters.dateRange }
-  appliedFilters.amountMin = tempFilters.amountMin
-  appliedFilters.amountMax = tempFilters.amountMax
-  appliedFilters.hasActivator = [...tempFilters.hasActivator]
+  Object.assign(appliedFilters, {
+    statuses: [...tempFilters.statuses],
+    creators: [...tempFilters.creators],
+    activators: [...tempFilters.activators],
+    tokens: [...tempFilters.tokens],
+    dateRange: { ...tempFilters.dateRange },
+    amountMin: tempFilters.amountMin,
+    amountMax: tempFilters.amountMax,
+    hasActivator: [...tempFilters.hasActivator]
+  })
   
-  // Close the filter panel
   isFilterOpen.value = false
+}
+
+function clearDateRange(): void {
+  tempFilters.dateRange = { start: null, end: null }
+}
+
+function clearAmountRange(): void {
+  tempFilters.amountMin = null
+  tempFilters.amountMax = null
 }
 
 // ============================================================================
