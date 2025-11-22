@@ -342,24 +342,24 @@ const copyInvoiceId = async () => {
 }
 
 // Multilingual messages for sharing
-const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string, description: string) => string> = {
-  en: (amount, token, checkId, username, description) =>
-    `\n💰 Amount: **${amount} ${token}**\n🔖 Invoice ID: \`${checkId}\`\n👤 Issued by: @${username}${description ? `\n📝 Description: ${description}` : ''}`,
+const shareMessages: Record<string, (amount: string, token: string, invoiceId: string, username: string, description: string, paymentLink: string) => string> = {
+  en: (amount, token, invoiceId, username, description, paymentLink) =>
+    `\n💰 Amount: **${amount} ${token}**\n🔖 Invoice ID: \`${invoiceId}\`\n👤 Issued by: @${username}${description ? `\n📝 Description: ${description}` : ''}\n\n💳 Click to pay: ${paymentLink}`,
 
-  es: (amount, token, checkId, username, description) =>
-    `\n💰 Monto: **${amount} ${token}**\n🔖 ID de Factura: \`${checkId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descripción: ${description}` : ''}`,
+  es: (amount, token, invoiceId, username, description, paymentLink) =>
+    `\n💰 Monto: **${amount} ${token}**\n🔖 ID de Factura: \`${invoiceId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descripción: ${description}` : ''}\n\n💳 Clic para pagar: ${paymentLink}`,
 
-  pr: (amount, token, checkId, username, description) =>
-    `\n💰 Valor: **${amount} ${token}**\n🔖 ID da Fatura: \`${checkId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descrição: ${description}` : ''}`,
+  pr: (amount, token, invoiceId, username, description, paymentLink) =>
+    `\n💰 Valor: **${amount} ${token}**\n🔖 ID da Fatura: \`${invoiceId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descrição: ${description}` : ''}\n\n💳 Clique para pagar: ${paymentLink}`,
 
-  ru: (amount, token, checkId, username, description) =>
-    `\n💰 Сумма: **${amount} ${token}**\n🔖 ID Счета: \`${checkId}\`\n👤 Выдан: @${username}${description ? `\n📝 Описание: ${description}` : ''}`,
+  ru: (amount, token, invoiceId, username, description, paymentLink) =>
+    `\n💰 Сумма: **${amount} ${token}**\n🔖 ID Счета: \`${invoiceId}\`\n👤 Выдан: @${username}${description ? `\n📝 Описание: ${description}` : ''}\n\n💳 Нажмите для оплаты: ${paymentLink}`,
 
-  ar: (amount, token, checkId, username, description) =>
-    `\n💰 المبلغ: **${amount} ${token}**\n🔖 معرف الفاتورة: \`${checkId}\`\n👤 صادرة من: @${username}${description ? `\n📝 الوصف: ${description}` : ''}`,
+  ar: (amount, token, invoiceId, username, description, paymentLink) =>
+    `\n💰 المبلغ: **${amount} ${token}**\n🔖 معرف الفاتورة: \`${invoiceId}\`\n👤 صادرة من: @${username}${description ? `\n📝 الوصف: ${description}` : ''}\n\n💳 انقر للدفع: ${paymentLink}`,
 
-  zh: (amount, token, checkId, username, description) =>
-    `\n💰 金额: **${amount} ${token}**\n🔖 发票ID: \`${checkId}\`\n👤 发行人: @${username}${description ? `\n📝 描述: ${description}` : ''}`,
+  zh: (amount, token, invoiceId, username, description, paymentLink) =>
+    `\n💰 金额: **${amount} ${token}**\n🔖 发票ID: \`${invoiceId}\`\n👤 发行人: @${username}${description ? `\n📝 描述: ${description}` : ''}\n\n💳 点击支付: ${paymentLink}`,
 }
 
 /**
@@ -368,13 +368,18 @@ const shareMessages: Record<string, (amount: string, token: string, checkId: str
 const shareCheck = () => {
   if (!invoiceData.value) return
 
+  const botUsername = 'wal_loc_bot'
+
+  const paymentLink = `https://t.me/${botUsername}?start=invoice_${invoiceData.value.publicId}`
+
   const makeMessage = shareMessages[currentLang] || shareMessages.en
   const message = makeMessage(
     invoiceData.value.amount,
     invoiceData.value.token,
     invoiceData.value.publicId,
     telegramUsername.value,
-    invoiceData.value.description
+    invoiceData.value.description,
+    paymentLink
   )
   
   if (window.Telegram?.WebApp) {
