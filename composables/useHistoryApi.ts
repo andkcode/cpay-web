@@ -435,6 +435,7 @@ export function useHistoryApi() {
       const isPayer = Number(tx.activatedByTelegramId) === Number(userId)
 
       if ((tx.statusInvoice === 'PENDING' || tx.statusInvoice === 'Pending' || tx.statusInvoice === 'pending') || (tx.statusInvoice === 'CANCELLED' || tx.statusInvoice === 'Cancelled' || tx.statusInvoice === 'cancelled')) return ''
+      if (isCreator === isPayer) return ''
       return isCreator ? '+' : isPayer ? '-' : ''
     }
 
