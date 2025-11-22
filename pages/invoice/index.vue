@@ -18,134 +18,200 @@
         </UButton>
       </div>
 
-          <!-- Title Section -->
-        <h2 class="text-base font-semibold justify-center text-center self-center flex px-0 py-0 uppercase text-[#9b9b9b]">
-          {{ $t('myInvoices') }}
-        </h2>
+      <!-- Title Section -->
+      <h2 class="text-base font-semibold justify-center text-center self-center flex px-0 py-0 uppercase text-[#9b9b9b]">
+        {{ $t('myInvoices') }}
+      </h2>
 
-
-      <!-- Search & Filter Bar -->
-      <div class="flex items-center border-2 w-[30rem] bg-[#1d1d1d] rounded-full border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600">
-        <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#9b9b9b]" />
-        <input
-          v-model="appliedFilters.search"
-          type="text"
-          :placeholder="searchPlaceholder"
-          @focus="isSearchFocused = true"
-          @blur="isSearchFocused = false"
-          class="w-full text-white py-2 outline-none bg-transparent"
-        />
-        
-        <USlideover
-          v-model:open="isFilterOpen"
-          title="Filter Invoices"
-          :close="{ color: 'neutral', variant: 'outline', class: 'rounded-full cursor-pointer' }"
-        >
-          <UChip :color="hasActiveFilters ? 'primary' : 'error'" size="sm">
-          <UButton
-            icon="heroicons-outline:filter"
-            class="cursor-pointer primary flex self-center z-100 justify-self-center px-0 py-0 pr-4 bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
-            @click="openFilterPanel"
-          />
-          </UChip>
+      <div class="flex flex-row items-center space-x-4">
+        <!-- Sort Menu -->
+        <UPopover :ui="{ content: 'w-64' }">
+          <UButton 
+            class="bg-transparent hover:bg-transparent active:bg-transparent text-[#9b9b9b] cursor-pointer px-0 py-0"
+          >
+            <UIcon name="flowbite:sort-outline" class="text-[1.7rem] hover:text-blue-600 duration-200" />
+          </UButton>
           
-          <template #body>
-            <div class="flex flex-col space-y-4">
-              <!-- Status Filter -->
-              <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('selectStatus') }}</h1>
-                <USelect
-                  v-model="tempFilters.statuses"
-                  placeholder="Select status"
-                  multiple
-                  :items="statusOptions"
-                  :value-key="'id'"
-                  color="secondary"
-                  variant="soft"
-                  class="text-[1rem] w-full"
-                  icon="i-lucide-search"
-                  :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+          <template #content>
+            <div class="p-3 bg-[#1d1d1d] border border-[#2c2c2c] rounded-lg">
+              <h3 class="text-white font-semibold mb-3 text-sm uppercase">Sort By</h3>
+              
+              <div class="flex flex-col space-y-1">
+                <button
+                  v-for="option in sortOptions"
+                  :key="option.value"
+                  @click="setSortOption(option.value)"
+                  class="flex items-center justify-between px-3 py-2 rounded-md transition-colors duration-200 hover:bg-[#2c2c2c] group"
+                  :class="{ 'bg-[#2c2c2c]': currentSort === option.value }"
                 >
-                </USelect>
+                  <div class="flex items-center space-x-2">
+                    <UIcon 
+                      :name="option.icon" 
+                      class="text-lg"
+                      :class="currentSort === option.value ? 'text-blue-500' : 'text-[#9b9b9b] group-hover:text-blue-400'"
+                    />
+                    <span 
+                      class="text-sm"
+                      :class="currentSort === option.value ? 'text-white font-medium' : 'text-[#9b9b9b] group-hover:text-white'"
+                    >
+                      {{ option.label }}
+                    </span>
+                  </div>
+                  
+                  <UIcon
+                    v-if="currentSort === option.value"
+                    name="heroicons:check-20-solid"
+                    class="text-blue-500"
+                  />
+                </button>
               </div>
 
-              <!-- Creator Filter -->
-              <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('creator') }}</h1>
-                <div class="flex flex-row text-center items-center justify-start space-x-2">
-                  <UInputMenu
-                    v-model="tempFilters.creators"
-                    placeholder="Creator"
+              <div class="mt-3 pt-3 border-t border-[#2c2c2c]">
+                <button
+                  @click="toggleSortDirection"
+                  class="flex items-center justify-between w-full px-3 py-2 rounded-md transition-colors duration-200 hover:bg-[#2c2c2c]"
+                >
+                  <div class="flex items-center space-x-2">
+                    <UIcon 
+                      :name="sortDirection === 'asc' ? 'heroicons:arrow-up-20-solid' : 'heroicons:arrow-down-20-solid'" 
+                      class="text-lg text-[#9b9b9b]"
+                    />
+                    <span class="text-sm text-[#9b9b9b]">
+                      {{ sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
+                    </span>
+                  </div>
+                  
+                  <UIcon
+                    name="heroicons:arrow-path-20-solid"
+                    class="text-[#9b9b9b]"
+                  />
+                </button>
+              </div>
+            </div>
+          </template>
+        </UPopover>
+
+        <!-- Search & Filter Bar -->
+        <div class="flex items-center border-2 w-[30rem] bg-[#1d1d1d] rounded-full border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600">
+          <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#9b9b9b]" />
+          <input
+            v-model="appliedFilters.search"
+            type="text"
+            :placeholder="searchPlaceholder"
+            @focus="isSearchFocused = true"
+            @blur="isSearchFocused = false"
+            class="w-full text-white py-2 outline-none bg-transparent"
+          />
+          
+          <USlideover
+            v-model:open="isFilterOpen"
+            title="Filter Invoices"
+            :close="{ color: 'neutral', variant: 'outline', class: 'rounded-full cursor-pointer' }"
+          >
+            <UChip :color="hasActiveFilters ? 'primary' : 'error'" size="sm">
+              <UButton
+                icon="heroicons-outline:filter"
+                class="cursor-pointer primary flex self-center z-100 justify-self-center px-0 py-0 pr-4 bg-transparent active:bg-transparent hover:bg-transparent text-[#9b9b9b]"
+                @click="openFilterPanel"
+              />
+            </UChip>
+            
+            <template #body>
+              <div class="flex flex-col space-y-4">
+                <!-- Status Filter -->
+                <div class="flex flex-col space-y-2">
+                  <h1 class="text-white text-[1rem]">{{ $t('selectStatus') }}</h1>
+                  <USelect
+                    v-model="tempFilters.statuses"
+                    placeholder="Select status"
                     multiple
-                    value-key="value"
-                    :items="creatorOptions"
+                    :items="statusOptions"
+                    :value-key="'id'"
                     color="secondary"
                     variant="soft"
-                    icon="basil:user-outline"
-                    class="w-full text-[1rem]"
+                    class="text-[1rem] w-full"
+                    icon="i-lucide-search"
                     :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                   />
                 </div>
-              </div>
 
-              <!-- Activator Filter -->
-              <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('activator') }}</h1>
-                <div class="flex flex-row text-center items-center justify-start space-x-2">
-                <UInputMenu
-                  v-model="tempFilters.activators"
-                  placeholder="Activator"
-                  multiple
-                  value-key="value"
-                  :items="activatorOptions"
-                  color="secondary"
-                  variant="soft"
-                  class="text-[1rem] w-full"
-                  icon="material-symbols:check-rounded"
-                  :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
-                />
-                  </div>
-              </div>
-
-              <!-- Token Filter -->
-              <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('token') }}</h1>
-                <UInputMenu
-                  v-model="tempFilters.tokens"
-                  placeholder="Token"
-                  multiple
-                  value-key="value"
-                  :items="tokenOptions"
-                  color="secondary"
-                  variant="soft"
-                  icon="tabler:coin"
-                  class="text-[1rem] w-full"
-                  :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
-                />
-              </div>
-
-              <!-- Date Range Filter -->
-              <div class="flex flex-col space-y-2">
-                <h1 class="text-white text-[1rem]">{{ $t('date') }}</h1>
-                <div class="flex flex-row space-x-2">
-                <UPopover class="flex-1">
-                  <UButton variant="soft" color="secondary" class="w-full text-[1rem] text-[#5c7089] bg-[#152034] " icon="i-lucide-calendar">
-                    {{ formatDateRange(tempFilters.dateRange) }}
-                  </UButton>
-                  <template #content>
-                    <UCalendar 
-                      v-model="tempFilters.dateRange" 
-                      class="p-2" 
-                      :number-of-months="2" 
-                      range 
+                <!-- Creator Filter -->
+                <div class="flex flex-col space-y-2">
+                  <h1 class="text-white text-[1rem]">{{ $t('creator') }}</h1>
+                  <div class="flex flex-row text-center items-center justify-start space-x-2">
+                    <UInputMenu
+                      v-model="tempFilters.creators"
+                      placeholder="Creator"
+                      multiple
+                      value-key="value"
+                      :items="creatorOptions"
+                      color="secondary"
+                      variant="soft"
+                      icon="basil:user-outline"
+                      class="w-full text-[1rem]"
+                      :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
                     />
-                  </template>
-                </UPopover>
-                 <UButton v-if="tempFilters.dateRange.end !== null" icon="proicons:cancel" class="py-1 px-1.5 cursor-pointer text-[1.5rem] bg-blue-600 rounded-sm active:bg-blue-800 hover:bg-blue-600 text-white" @click="clearDateRange"/>
+                  </div>
                 </div>
-              </div>
 
-              <!-- Amount Range Filter -->
+                <!-- Activator Filter -->
+                <div class="flex flex-col space-y-2">
+                  <h1 class="text-white text-[1rem]">{{ $t('activator') }}</h1>
+                  <div class="flex flex-row text-center items-center justify-start space-x-2">
+                    <UInputMenu
+                      v-model="tempFilters.activators"
+                      placeholder="Activator"
+                      multiple
+                      value-key="value"
+                      :items="activatorOptions"
+                      color="secondary"
+                      variant="soft"
+                      class="text-[1rem] w-full"
+                      icon="material-symbols:check-rounded"
+                      :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                    />
+                  </div>
+                </div>
+
+                <!-- Token Filter -->
+                <div class="flex flex-col space-y-2">
+                  <h1 class="text-white text-[1rem]">{{ $t('token') }}</h1>
+                  <UInputMenu
+                    v-model="tempFilters.tokens"
+                    placeholder="Token"
+                    multiple
+                    value-key="value"
+                    :items="tokenOptions"
+                    color="secondary"
+                    variant="soft"
+                    icon="tabler:coin"
+                    class="text-[1rem] w-full"
+                    :ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200' }"
+                  />
+                </div>
+
+                <!-- Date Range Filter -->
+                <div class="flex flex-col space-y-2">
+                  <h1 class="text-white text-[1rem]">{{ $t('date') }}</h1>
+                  <div class="flex flex-row space-x-2">
+                    <UPopover class="flex-1">
+                      <UButton variant="soft" color="secondary" class="w-full text-[1rem] text-[#5c7089] bg-[#152034]" icon="i-lucide-calendar">
+                        {{ formatDateRange(tempFilters.dateRange) }}
+                      </UButton>
+                      <template #content>
+                        <UCalendar 
+                          v-model="tempFilters.dateRange" 
+                          class="p-2" 
+                          :number-of-months="2" 
+                          range 
+                        />
+                      </template>
+                    </UPopover>
+                    <UButton v-if="tempFilters.dateRange.end !== null" icon="proicons:cancel" class="py-1 px-1.5 cursor-pointer text-[1.5rem] bg-blue-600 rounded-sm active:bg-blue-800 hover:bg-blue-600 text-white" @click="clearDateRange"/>
+                  </div>
+                </div>
+
+                <!-- Amount Range Filter -->
                 <div class="flex flex-col space-y-2">
                   <h1 class="text-white text-[1rem]">{{ $t('amountRange') }}</h1>
                   <div class="flex flex-row space-x-2">
@@ -191,42 +257,43 @@
                   </div>
                 </div>
 
-              <!-- Has Activator Filter -->
-              <div class="flex flex-col space-y-2 w-full">
-                <h1 class="text-white text-[1rem]">{{ $t('hasActivator') }}</h1>
-                <UCheckboxGroup
-                  v-model="tempFilters.hasActivator"
-                  value-key="id"
-                  variant="table"
-                  indicator="hidden"
-                  orientation="horizontal"
-                  :items="activatorCheckboxOptions"
-                  color="secondary"
-                  :ui="{
-                    container: 'flex w-full items-center justify-center',
-                    item: 'flex text-start h-[2.5rem] justify-center self-center w-full cursor-pointer',
-                    label: 'top-[7px] absolute',
-                  }"
+                <!-- Has Activator Filter -->
+                <div class="flex flex-col space-y-2 w-full">
+                  <h1 class="text-white text-[1rem]">{{ $t('hasActivator') }}</h1>
+                  <UCheckboxGroup
+                    v-model="tempFilters.hasActivator"
+                    value-key="id"
+                    variant="table"
+                    indicator="hidden"
+                    orientation="horizontal"
+                    :items="activatorCheckboxOptions"
+                    color="secondary"
+                    :ui="{
+                      container: 'flex w-full items-center justify-center',
+                      item: 'flex text-start h-[2.5rem] justify-center self-center w-full cursor-pointer',
+                      label: 'top-[7px] absolute',
+                    }"
+                  />
+                </div>
+              </div>
+            </template>
+
+            <template #footer>
+              <div class="flex w-full flex-row justify-between items-center">
+                <UButton 
+                  label="Clear" 
+                  class="cursor-pointer px-2 py-2 bg-red-600 hover:bg-red-700 active:bg-red-700 text-white" 
+                  @click="clearFilters"
+                />
+                <UButton 
+                  label="Apply" 
+                  class="cursor-pointer px-2 py-2 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-700" 
+                  @click="applyFilters"
                 />
               </div>
-            </div>
-          </template>
-
-          <template #footer>
-            <div class="flex w-full flex-row justify-between items-center">
-              <UButton 
-                label="Clear" 
-                class="cursor-pointer px-2 py-2 bg-red-600 hover:bg-red-700 active:bg-red-700 text-white" 
-                @click="clearFilters"
-              />
-              <UButton 
-                label="Apply" 
-                class="cursor-pointer px-2 py-2 text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-700" 
-                @click="applyFilters"
-              />
-            </div>
-          </template>
-        </USlideover>
+            </template>
+          </USlideover>
+        </div>
       </div>
     </section>
 
@@ -299,6 +366,9 @@ interface FilterOptions {
   tokens: Set<string>
 }
 
+type SortOption = 'date' | 'amount' | 'status' | 'creator' | 'token'
+type SortDirection = 'asc' | 'desc'
+
 // ============================================================================
 // STORES & COMPOSABLES
 // ============================================================================
@@ -314,6 +384,16 @@ const { isLoading, hasError, transactions, historyError } = storeToRefs(historyS
 
 const isSearchFocused = ref(false)
 const isFilterOpen = ref(false)
+const currentSort = ref<SortOption>('date')
+const sortDirection = ref<SortDirection>('desc')
+
+const sortOptions = [
+  { label: 'Date', value: 'date' as SortOption, icon: 'heroicons:calendar-20-solid' },
+  { label: 'Amount', value: 'amount' as SortOption, icon: 'heroicons:currency-dollar-20-solid' },
+  { label: 'Status', value: 'status' as SortOption, icon: 'heroicons:check-circle-20-solid' },
+  { label: 'Creator', value: 'creator' as SortOption, icon: 'heroicons:user-20-solid' },
+  { label: 'Token', value: 'token' as SortOption, icon: 'heroicons:cube-20-solid' }
+]
 
 // Temporary filters (edited in the slideover, not applied yet)
 const tempFilters = reactive<FilterState>({
@@ -350,8 +430,6 @@ const invoiceTransactions = computed<TransactionUI[]>(() => {
     tx.type?.toLowerCase() === 'invoice'
   )
 })
-
-console.log(invoiceTransactions.value)
 
 const filterOptions = computed<FilterOptions>(() => {
   const options: FilterOptions = {
@@ -433,15 +511,6 @@ const activatorCheckboxOptions: CheckboxGroupItem[] = [
   { label: 'No', id: 'no' }
 ]
 
-const clearDateRange = () => {
-  tempFilters.dateRange = { start: null, end: null }
-}
-
-const clearAmountRange = () => {
-  tempFilters.amountMin = null
-  tempFilters.amountMax = null
-}
-
 const searchPlaceholder = computed(() => 
   isSearchFocused.value ? '' : $t('searchInvoice')
 )
@@ -466,13 +535,13 @@ const hasActiveFilters = computed(() => {
 })
 
 // ============================================================================
-// COMPUTED PROPERTIES - FILTERING LOGIC (uses appliedFilters)
+// COMPUTED PROPERTIES - FILTERING & SORTING LOGIC
 // ============================================================================
 
 const displayedInvoices = computed<TransactionUI[]>(() => {
   let filtered = [...invoiceTransactions.value]
 
-  // Use appliedFilters instead of tempFilters
+  // Apply filters
   filtered = applySearchFilter(filtered, appliedFilters.search)
   filtered = applyStatusFilter(filtered, appliedFilters.statuses)
   filtered = applyCreatorFilter(filtered, appliedFilters.creators)
@@ -482,7 +551,8 @@ const displayedInvoices = computed<TransactionUI[]>(() => {
   filtered = applyAmountRangeFilter(filtered, appliedFilters.amountMin, appliedFilters.amountMax)
   filtered = applyHasActivatorFilter(filtered, appliedFilters.hasActivator)
 
-  return sortByDate(filtered)
+  // Apply sorting
+  return sortInvoices(filtered, currentSort.value, sortDirection.value)
 })
 
 // ============================================================================
@@ -534,12 +604,13 @@ function formatDateRange(dateRange: DateRange): string {
   return $t('pickADate')
 }
 
-function sortByDate(invoices: TransactionUI[]): TransactionUI[] {
-  return invoices.sort((a, b) => {
-    const dateA = new Date(a.date).getTime()
-    const dateB = new Date(b.date).getTime()
-    return dateB - dateA
-  })
+function clearDateRange(): void {
+  tempFilters.dateRange = { start: null, end: null }
+}
+
+function clearAmountRange(): void {
+  tempFilters.amountMin = null
+  tempFilters.amountMax = null
 }
 
 // ============================================================================
@@ -633,7 +704,75 @@ function applyHasActivatorFilter(invoices: TransactionUI[], hasActivator: string
 }
 
 // ============================================================================
-// ACTIONS
+// SORT FUNCTIONS
+// ============================================================================
+
+function sortInvoices(
+  invoices: TransactionUI[], 
+  sortBy: SortOption, 
+  direction: SortDirection
+): TransactionUI[] {
+  const sorted = [...invoices]
+  const multiplier = direction === 'asc' ? 1 : -1
+
+  sorted.sort((a, b) => {
+    let comparison = 0
+
+    switch (sortBy) {
+      case 'date':
+        comparison = new Date(a.date).getTime() - new Date(b.date).getTime()
+        break
+
+      case 'amount':
+        comparison = a.amount - b.amount
+        break
+
+      case 'status': {
+        const statusOrder = { 'paid': 1, 'pending': 2, 'cancelled': 3 }
+        const statusA = normalizeStatus(a.statusInvoice || '')
+        const statusB = normalizeStatus(b.statusInvoice || '')
+        comparison = (statusOrder[statusA] || 999) - (statusOrder[statusB] || 999)
+        break
+      }
+
+      case 'creator': {
+        const creatorA = (a.creatorTelegramUsername || '').toLowerCase()
+        const creatorB = (b.creatorTelegramUsername || '').toLowerCase()
+        comparison = creatorA.localeCompare(creatorB)
+        break
+      }
+
+      case 'token': {
+        const tokenA = (a.token || '').toUpperCase()
+        const tokenB = (b.token || '').toUpperCase()
+        comparison = tokenA.localeCompare(tokenB)
+        break
+      }
+
+      default:
+        comparison = 0
+    }
+
+    return comparison * multiplier
+  })
+
+  return sorted
+}
+
+// ============================================================================
+// SORT ACTIONS
+// ============================================================================
+
+function setSortOption(option: SortOption): void {
+  currentSort.value = option
+}
+
+function toggleSortDirection(): void {
+  sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
+}
+
+// ============================================================================
+// FILTER ACTIONS
 // ============================================================================
 
 function openFilterPanel(): void {
@@ -711,6 +850,4 @@ onMounted(async () => {
     rgba(29, 29, 29, 0.2)
   );
 }
-
-
-</style>  
+</style>
