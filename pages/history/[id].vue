@@ -361,6 +361,7 @@
         </section>
       </section>
 
+      <div class="w-full justify-center flex-row flex space-x-6 fixed bottom-4 right-0 left-0" v-if="transaction.type === 'check' && transaction.statusCheck === 'pending' || transaction.type === 'invoice' && transaction.statusInvoice === 'pending'">
       <!-- Cancel Button (Fixed Position) -->
        <UModal v-model:open="modalRef"
        title="Are you sure you want to cancel this transaction?" 
@@ -374,7 +375,7 @@
        >
       <div 
         v-if="showCancelButton" 
-        class="fixed bottom-4 left-0 right-0 flex justify-center items-center px-4 z-50"
+        class=""
       >
         <UButton 
           class="px-6 py-3 rounded-full flex flex-row text-sm items-center justify-center cursor-pointer text-center duration-300 hover:bg-red-700 active:bg-red-800 bg-red-600 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
@@ -390,7 +391,7 @@
       <!-- Cancel Error Message -->
       <div 
         v-if="cancelError" 
-        class="fixed bottom-20 left-0 right-0 flex justify-center items-center px-4 z-50"
+        class=""
       >
         <div class="bg-red-600 text-white px-4 py-2 rounded-lg shadow-lg">
           {{ cancelError }}
@@ -403,6 +404,18 @@
           </Placeholder>
         </template>
       </UModal>
+
+        <UButton v-if="transaction.type === 'check' && transaction.statusCheck === 'pending' || transaction.type === 'invoice' && transaction.statusInvoice === 'pending'"
+        @click="transaction.type === 'check' ? shareCheck() : shareInvoice()"
+          class="px-6 py-3 rounded-full flex flex-row text-sm items-center justify-center cursor-pointer text-center duration-300 hover:bg-blue-700 active:bg-blue-700 bg-blue-600 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="cancelling"
+        >
+          <span v-if="cancelling">{{ $t('cancelling') }}...</span>
+          <span v-else>
+            {{ transaction.type === 'check' ? $t('SHARE CHECK') : $t('SHARE INVOICE') }}
+          </span>
+        </UButton>
+      </div>
     </div>
   </div>
 </template>
@@ -432,6 +445,9 @@ const props = defineProps<{
   userId?: number | string
 }>()
 
+const langCookie = useCookie('i18n_redirected')
+const currentLang = langCookie.value || 'en'
+
 const router = useRouter()
 const checkStore = useCheckStore()
 const invoiceStore = useInvoiceStore()
@@ -452,6 +468,11 @@ const cancelError = ref<string | null>(null)
 
 const resolvedUserId = computed(() => props.userId ?? authApi.devTelegramId)
 
+const telegramUsername = computed(() => {
+  return user.value?.username || 'Unknown User'
+})
+
+
 const telegramUser = ref<any>(
   JSON.parse(localStorage.getItem('telegramUser') || 'null')
 )
@@ -465,6 +486,8 @@ const {
   getStatusBgClass,
   getStatusLabel
 } = historyApi
+
+const { user } = storeToRefs(authStore)
 
 // Chain explorers mapping
 const chainExplorers: Record<string, string> = {
@@ -505,6 +528,221 @@ const chainExplorers: Record<string, string> = {
   BSCTEST: 'https://testnet.bscscan.com/tx/',
   ARBSEPOLIA: 'https://sepolia.arbiscan.io/tx/',
   OPSEPOLIA: 'https://sepolia-optimism.etherscan.io/tx/',
+}
+
+// Multilingual messages for sharing
+const shareMessages: Record<string, (amount: string, token: string, checkId: string, username: string, description: string) => string> = {
+  en: (amount, token, checkId, username, description) =>
+    `\n💰 Amount: **${amount} ${token}**\n🔖 Invoice ID: \`${checkId}\`\n👤 Issued by: @${username}${description ? `\n📝 Description: ${description}` : ''}`,
+
+  es: (amount, token, checkId, username, description) =>
+    `\n💰 Monto: **${amount} ${token}**\n🔖 ID de Factura: \`${checkId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descripción: ${description}` : ''}`,
+
+  pr: (amount, token, checkId, username, description) =>
+    `\n💰 Valor: **${amount} ${token}**\n🔖 ID da Fatura: \`${checkId}\`\n👤 Emitido por: @${username}${description ? `\n📝 Descrição: ${description}` : ''}`,
+
+  ru: (amount, token, checkId, username, description) =>
+    `\n💰 Сумма: **${amount} ${token}**\n🔖 ID Счета: \`${checkId}\`\n👤 Выдан: @${username}${description ? `\n📝 Описание: ${description}` : ''}`,
+
+  ar: (amount, token, checkId, username, description) =>
+    `\n💰 المبلغ: **${amount} ${token}**\n🔖 معرف الفاتورة: \`${checkId}\`\n👤 صادرة من: @${username}${description ? `\n📝 الوصف: ${description}` : ''}`,
+
+  zh: (amount, token, checkId, username, description) =>
+    `\n💰 金额: **${amount} ${token}**\n🔖 发票ID: \`${checkId}\`\n👤 发行人: @${username}${description ? `\n📝 描述: ${description}` : ''}`,
+}
+
+/**
+ * Share check via Telegram - matches deposit page implementation
+ */
+const shareInvoice = () => {
+  if (!transaction.value) return
+
+  const makeMessage = shareMessages[currentLang] || shareMessages.en
+  const message = makeMessage(
+    transaction.value.amount,
+    transaction.value.token,
+    transaction.value.publicId,
+    telegramUsername.value,
+    transaction.value.description
+  )
+  
+  if (window.Telegram?.WebApp) {
+    const platform = window.Telegram.WebApp.platform
+    if (['android', 'ios', 'mobile'].includes(platform)) {
+      shareInvoiceMobile(message)
+    } else {
+      shareInvoiceDesktop(message)
+    }
+  } else {
+    // Fallback to native share or Telegram web
+    if (window.innerWidth <= 768) {
+      shareInvoiceMobile(message)
+    } else {
+      shareInvoiceDesktop(message)
+    }
+  }
+}
+
+async function shareInvoiceMobile(message: string) {
+  const translatedText = {
+    en: '💳 Cpay Wallet Invoice 💳',
+    es: '💳 Factura de Cpay Wallet 💳',
+    pr: '💳 Fatura da Cpay Wallet 💳',
+    ru: '💳 Счет Cpay Wallet 💳',
+    ar: '💳 فاتورة محفظة Cpay 💳',
+    zh: '💳 Cpay 钱包发票 💳',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLinkMobile = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
+
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openTelegramLink(telegramLinkMobile)
+    return
+  }
+
+  // Try native Web Share API
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Check Created',
+        text: message,
+      })
+      return
+    } catch (err) {
+      console.error('Share failed:', err)
+    }
+  }
+
+  // Fallback to opening Telegram
+  window.open(telegramLinkMobile, '_blank')
+}
+
+function shareInvoiceDesktop(message: string) {
+  const translatedText = {
+    en: '💳 Cpay Wallet Invoice 💳',
+    es: '💳 Factura de Cpay Wallet 💳',
+    pr: '💳 Fatura da Cpay Wallet 💳',
+    ru: '💳 Счет Cpay Wallet 💳',
+    ar: '💳 فاتورة محفظة Cpay 💳',
+    zh: '💳 Cpay 钱包发票 💳',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLink = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
+  
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openLink(telegramLink)
+  } else {
+    window.open(telegramLink, '_blank')
+  }
+}
+
+// Multilingual messages for sharing
+const shareMessagesCheck: Record<string, (amount: string, token: string, checkId: string, username: string, note: string) => string> = {
+  en: (amount, token, checkId, username, note) =>
+    `\n💸 Amount: **${amount} ${token}**\n💎 Check ID: \`${checkId}\`\n👤 From: @${username}${note ? `\n📝 Note: ${note}` : ''}\n\n⏰ Claim it before it expires!`,
+
+  es: (amount, token, checkId, username, note) =>
+    `\n💸 Cantidad: **${amount} ${token}**\n💎 ID del cheque: \`${checkId}\`\n👤 De: @${username}${note ? `\n📝 Nota: ${note}` : ''}\n\n⏰ ¡Reclámalo antes de que caduque!`,
+
+  pr: (amount, token, checkId, username, note) =>
+    `\n💸 Quantia: **${amount} ${token}**\n💎 ID do cheque: \`${checkId}\`\n👤 De: @${username}${note ? `\n📝 Nota: ${note}` : ''}\n\n⏰ Reivindique antes que expire!`,
+
+  ru: (amount, token, checkId, username, note) =>
+    `\n💸 Сумма: **${amount} ${token}**\n💎 ID чека: \`${checkId}\`\n👤 От: @${username}${note ? `\n📝 Примечание: ${note}` : ''}\n\n⏰ Получите его до истечения срока!`,
+
+  ar: (amount, token, checkId, username, note) =>
+    `\n💸 المبلغ: **${amount} ${token}**\n💎 معرف الشيك: \`${checkId}\`\n👤 من: @${username}${note ? `\n📝 ملاحظة: ${note}` : ''}\n\n⏰ اطلبه قبل انتهاء صلاحيته!`,
+
+  zh: (amount, token, checkId, username, note) =>
+    `\n💸 金额: **${amount} ${token}**\n💎 支票ID: \`${checkId}\`\n👤 来自: @${username}${note ? `\n📝 备注: ${note}` : ''}\n\n⏰ 在过期前领取!`,
+}
+/**
+ * Share check via Telegram - matches deposit page implementation
+ */
+const shareCheck = () => {
+  if (!transaction.value) return
+
+  const makeMessage = shareMessagesCheck[currentLang] || shareMessagesCheck.en
+  const message = makeMessage(
+    transaction.value.amount,
+    transaction.value.token,
+    transaction.value.publicId,
+    telegramUsername.value,
+    transaction.value.note
+  )
+  
+  if (window.Telegram?.WebApp) {
+    const platform = window.Telegram.WebApp.platform
+    if (['android', 'ios', 'mobile'].includes(platform)) {
+      shareCheckMobile(message)
+    } else {
+      shareCheckDesktop(message)
+    }
+  } else {
+    // Fallback to native share or Telegram web
+    if (window.innerWidth <= 768) {
+      shareCheckMobile(message)
+    } else {
+      shareCheckDesktop(message)
+    }
+  }
+}
+
+async function shareCheckMobile(message: string) {
+  const translatedText = {
+    en: '🎁 Cpay Wallet Check 🎁',
+    es: '🎁 Cheque de Cpay Wallet 🎁',
+    pr: '🎁 Cheque da Cpay Wallet 🎁',
+    ru: '🎁 Чек Cpay Wallet 🎁',
+    ar: '🎁 شيك محفظة Cpay 🎁',
+    zh: '🎁 Cpay 钱包支票 🎁',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLinkMobile = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
+
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openTelegramLink(telegramLinkMobile)
+    return
+  }
+
+  // Try native Web Share API
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Check Created',
+        text: message,
+      })
+      return
+    } catch (err) {
+      console.error('Share failed:', err)
+    }
+  }
+
+  // Fallback to opening Telegram
+  window.open(telegramLinkMobile, '_blank')
+}
+
+function shareCheckDesktop(message: string) {
+  const translatedText = {
+    en: '🎁 Cpay Wallet Check 🎁',
+    es: '🎁 Cheque de Cpay Wallet 🎁',
+    pr: '🎁 Cheque da Cpay Wallet 🎁',
+    ru: '🎁 Чек Cpay Wallet 🎁',
+    ar: '🎁 شيك محفظة Cpay 🎁',
+    zh: '🎁 Cpay 钱包支票 🎁',
+  }
+
+  const textToShare = translatedText[currentLang] || translatedText.en
+  const telegramLink = `https://t.me/share/url?url=${encodeURIComponent(textToShare)}&text=${encodeURIComponent(message)}`
+  
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.openLink(telegramLink)
+  } else {
+    window.open(telegramLink, '_blank')
+  }
 }
 
 const timeRemaining = computed(() => {
