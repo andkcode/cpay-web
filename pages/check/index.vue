@@ -24,6 +24,73 @@
       </h2>
 
       <!-- Search & Filter Bar -->
+      <div class="flex flex-row items-center space-x-4">
+        <!-- Sort Menu -->
+        <UPopover :ui="{ content: 'w-64' }">
+          <UButton 
+            class="bg-transparent hover:bg-transparent active:bg-transparent text-[#9b9b9b] cursor-pointer px-0 py-0"
+          >
+            <UIcon name="flowbite:sort-outline" class="text-[1.7rem] hover:text-blue-600 duration-200" />
+          </UButton>
+          
+          <template #content>
+            <div class="p-3 bg-[#1d1d1d] border border-[#2c2c2c] rounded-lg">
+              <h3 class="text-white font-semibold mb-3 text-sm uppercase">Sort By</h3>
+              
+              <div class="flex flex-col space-y-1">
+                <button
+                  v-for="option in sortOptions"
+                  :key="option.value"
+                  @click="setSortOption(option.value)"
+                  class="flex items-center justify-between px-3 py-2 rounded-md transition-colors duration-200 hover:bg-[#2c2c2c] group"
+                  :class="{ 'bg-[#2c2c2c]': currentSort === option.value }"
+                >
+                  <div class="flex items-center space-x-2">
+                    <UIcon 
+                      :name="option.icon" 
+                      class="text-lg"
+                      :class="currentSort === option.value ? 'text-blue-500' : 'text-[#9b9b9b] group-hover:text-blue-400'"
+                    />
+                    <span 
+                      class="text-sm"
+                      :class="currentSort === option.value ? 'text-white font-medium' : 'text-[#9b9b9b] group-hover:text-white'"
+                    >
+                      {{ option.label }}
+                    </span>
+                  </div>
+                  
+                  <UIcon
+                    v-if="currentSort === option.value"
+                    name="heroicons:check-20-solid"
+                    class="text-blue-500"
+                  />
+                </button>
+              </div>
+
+              <div class="mt-3 pt-3 border-t border-[#2c2c2c]">
+                <button
+                  @click="toggleSortDirection"
+                  class="flex items-center justify-between w-full px-3 py-2 rounded-md transition-colors duration-200 hover:bg-[#2c2c2c]"
+                >
+                  <div class="flex items-center space-x-2">
+                    <UIcon 
+                      :name="sortDirection === 'asc' ? 'heroicons:arrow-up-20-solid' : 'heroicons:arrow-down-20-solid'" 
+                      class="text-lg text-[#9b9b9b]"
+                    />
+                    <span class="text-sm text-[#9b9b9b]">
+                      {{ sortDirection === 'asc' ? 'Ascending' : 'Descending' }}
+                    </span>
+                  </div>
+                  
+                  <UIcon
+                    name="heroicons:arrow-path-20-solid"
+                    class="text-[#9b9b9b]"
+                  />
+                </button>
+              </div>
+            </div>
+          </template>
+        </UPopover>
       <div class="flex items-center border-2 w-[30rem] bg-[#1d1d1d] rounded-full border-[#2c2c2c] transition-all duration-200 focus-within:border-blue-600">
         <UIcon name="iconamoon:search-fill" class="mx-4 text-[1.5rem] text-[#9b9b9b]" />
         <input
@@ -227,6 +294,7 @@
           </template>
         </USlideover>
       </div>
+      </div>
     </section>
 
     <!-- Main Content -->
@@ -269,6 +337,7 @@ import type { SelectItem, CheckboxGroupItem } from '@nuxt/ui'
 import type { TransactionUI } from '@/composables/useHistoryApi'
 import Spinner from '@/components/Spinner.vue'
 import TransactionLabel from '@/components/TransactionLabel.vue'
+import type { Transaction } from 'ethers'
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -298,6 +367,9 @@ interface FilterOptions {
   tokens: Set<string>
 }
 
+type SortOption = 'date' | 'amount' | 'status' | 'creator' | 'token'
+type SortDirection = 'asc' | 'desc'
+
 // ============================================================================
 // STORES & COMPOSABLES
 // ============================================================================
@@ -313,6 +385,26 @@ const { isLoading, hasError, transactions, historyError } = storeToRefs(historyS
 
 const isSearchFocused = ref(false)
 const isFilterOpen = ref(false)
+const currentSort = ref<SortOption>('date')
+const sortDirection = ref<SortDirection>('desc')
+
+function setSortOption(option: SortOption): void {
+  currentSort.value = option
+}
+
+function toggleSortDirection(): void {
+  sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
+}
+
+
+const sortOptions = [
+  { label: 'Date', value: 'date' as SortOption, icon: 'heroicons:calendar-20-solid' },
+  { label: 'Amount', value: 'amount' as SortOption, icon: 'heroicons:currency-dollar-20-solid' },
+  { label: 'Status', value: 'status' as SortOption, icon: 'heroicons:check-circle-20-solid' },
+  { label: 'Creator', value: 'creator' as SortOption, icon: 'heroicons:user-20-solid' },
+  { label: 'Token', value: 'token' as SortOption, icon: 'heroicons:cube-20-solid' }
+]
+
 
 // Temporary filters (edited in the slideover, not applied yet)
 const tempFilters = reactive<FilterState>({
@@ -485,7 +577,7 @@ const displayedChecks = computed<TransactionUI[]>(() => {
   filtered = applyAmountRangeFilter(filtered, appliedFilters.amountMin, appliedFilters.amountMax)
   filtered = applyHasActivatorFilter(filtered, appliedFilters.hasActivator)
 
-  return sortByDate(filtered)
+  return sortChecks(filtered, currentSort.value, sortDirection.value)
 })
 
 // ============================================================================
@@ -537,12 +629,56 @@ function formatDateRange(dateRange: DateRange): string {
   return $t('pickADate')
 }
 
-function sortByDate(checks: TransactionUI[]): TransactionUI[] {
-  return checks.sort((a, b) => {
-    const dateA = new Date(a.date).getTime()
-    const dateB = new Date(b.date).getTime()
-    return dateB - dateA
+function sortChecks(
+  checks: TransactionUI[],
+  sortBy: SortOption,
+  direction: SortDirection
+): TransactionUI[] {
+  const sorted = [...checks]
+  const multiplier = direction === 'asc' ? 1 : -1
+
+  sorted.sort((a, b) => {
+    let comparison = 0
+
+    switch (sortBy) {
+      case 'date':
+        comparison = new Date(a.date).getTime() - new Date(b.date).getTime()
+        break
+
+      case 'amount':
+        comparison = a.amount - b.amount
+        break
+
+      case 'status': {
+        const statusOrder = { 'activated': 1, 'pending': 2, 'cancelled': 3, 'expired': 4 }
+        const statusA = normalizeStatus(a.statusCheck || '')
+        const statusB = normalizeStatus(b.statusCheck || '')
+        comparison = (statusOrder[statusA] || 999) - (statusOrder[statusB] || 999)
+        break
+      }
+
+      case 'creator': {
+        const creatorA = (a.creatorTelegramUsername || '').toLowerCase()
+        const creatorB = (b.creatorTelegramUsername || '').toLowerCase()
+        comparison = creatorA.localeCompare(creatorB)
+        break
+      }
+
+      case 'token': {
+        const tokenA = (a.token || '').toLowerCase()
+        const tokenB = (b.token || '').toLowerCase()
+        comparison = tokenA.localeCompare(tokenB)
+        break
+      }
+
+      default:
+        comparison = 0
+    }
+
+    return comparison * multiplier
   })
+  
+  return sorted
 }
 
 // ============================================================================
