@@ -367,7 +367,7 @@ interface FilterOptions {
   tokens: Set<string>
 }
 
-type SortOption = 'date' | 'amount' | 'status' | 'creator' | 'token'
+type SortOption = 'date' | 'amount' | 'status' | 'creator' | 'activator' | 'token'
 type SortDirection = 'asc' | 'desc'
 
 // ============================================================================
@@ -402,6 +402,7 @@ const sortOptions = [
   { label: 'Amount', value: 'amount' as SortOption, icon: 'heroicons:currency-dollar-20-solid' },
   { label: 'Status', value: 'status' as SortOption, icon: 'heroicons:check-circle-20-solid' },
   { label: 'Creator', value: 'creator' as SortOption, icon: 'heroicons:user-20-solid' },
+  { label: 'Activator', value: 'activator' as SortOption, icon: 'material-symbols:check-rounded' },
   { label: 'Token', value: 'token' as SortOption, icon: 'heroicons:cube-20-solid' }
 ]
 
@@ -650,7 +651,7 @@ function sortChecks(
         break
 
       case 'status': {
-        const statusOrder = { 'activated': 1, 'pending': 2, 'cancelled': 3, 'expired': 4 }
+        const statusOrder = { 'pending': 1, 'activated': 2, 'cancelled': 3, 'expired': 4 }
         const statusA = normalizeStatus(a.statusCheck || '')
         const statusB = normalizeStatus(b.statusCheck || '')
         comparison = (statusOrder[statusA] || 999) - (statusOrder[statusB] || 999)
@@ -658,9 +659,16 @@ function sortChecks(
       }
 
       case 'creator': {
-        const creatorA = (a.creatorTelegramUsername || '').toLowerCase()
-        const creatorB = (b.creatorTelegramUsername || '').toLowerCase()
+        const creatorA = (a.creatorTelegramId || '').toString().toLowerCase()
+        const creatorB = (b.creatorTelegramId || '').toString().toLowerCase()
         comparison = creatorA.localeCompare(creatorB)
+        break
+      }
+
+      case 'activator': {
+        const activatorA = (a.activatedByTelegramId || '').toString().toLowerCase()
+        const activatorB = (b.activatedByTelegramId || '').toString().toLowerCase()
+        comparison = activatorA.localeCompare(activatorB)
         break
       }
 

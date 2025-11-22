@@ -728,7 +728,7 @@ function sortInvoices(
         break
 
       case 'status': {
-        const statusOrder = { 'paid': 1, 'pending': 2, 'cancelled': 3 }
+        const statusOrder = { 'pending': 1, 'paid': 2, 'cancelled': 3 }
         const statusA = normalizeStatus(a.statusInvoice || '')
         const statusB = normalizeStatus(b.statusInvoice || '')
         comparison = (statusOrder[statusA] || 999) - (statusOrder[statusB] || 999)
